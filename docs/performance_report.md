@@ -193,8 +193,8 @@ RGA 仍会生成 640×640 NV12 resize buffer 和 RGB888 推理输入 buffer；Re
 |---|---|---|
 | Decode latency P50/P95/P99 | 未采集 | packet 入 MPP 到对应 Frame 出队的 PTS 关联埋点 |
 | Queue wait P50/P95/P99 | 未采集 | Frame 入队、出队时间戳 |
-| RGA latency P50/P95/P99 | 未采集 | `RgaProcessor::process` 前后单调时钟 |
-| RKNN latency P50/P95/P99 | 未采集 | input set、run、output get 分段埋点 |
+| RGA latency P50/P95/P99 | 已采集平均值、最小值、最大值；未采集分位数 | 保持当前 `steady_clock` 分段统计，后续增加固定容量采样或直方图 |
+| RKNN latency P50/P95/P99 | 已采集 API 分段平均值、最小值、最大值；未采集分位数 | 保持当前 `steady_clock` 分段统计，后续增加固定容量采样或直方图 |
 | Encode latency P50/P95/P99 | 未采集 | MPP encode put/get 前后埋点 |
 | E2E latency P50/P95/P99 | 未采集 | 输入 packet 到 Sink write 的跨线程时间戳 |
 | NPU 利用率 | 未采集 | 使用板端可用 RKNN/NPU 监控接口 |
@@ -223,3 +223,112 @@ RGA 仍会生成 640×640 NV12 resize buffer 和 RGB888 推理输入 buffer；Re
 - 测试前记录系统负载、温度和可用内存。
 - 性能运行期间不要同时执行 FFmpeg 软件解码；输出完整性检查应在程序退出后进行。
 - 至少重复三次并报告中位数后，才能将数据作为稳定的对外 Benchmark；本报告当前记录的是一次可复现基线运行。
+
+## 2026-08-27 AI Pipeline 分解与第一轮低风险优化
+
+本节使用异步 Video/AI 架构后的标准实时环境，输入固定为
+`/home/jzl/RK3568/workspace/mediamtx/test.mp4`。Ubuntu 使用 MediaMTX
+将该文件以循环 RTSP 发布为 `live/input`；RK3568 从
+`rtsp://192.168.50.10:8554/live/input` 读取，以
+`rtmp://192.168.50.10:1935/live/demo` 发布。实测输入为 H.264
+768×576、10 fps。所有样本均使用同一 `yolov5n.rknn`、`labels.txt`、
+640×640 模型输入、confidence=0.25、NMS=0.45、视频队列容量 3、AI
+队列容量 1、`max-frames=600`。
+
+性能统计在 AI 线程中使用 `std::chrono::steady_clock`，只在 Pipeline
+结束后汇总 count、average、minimum、maximum，不逐帧打印。检测详情仅在
+第 1 次和每 30 次推理时打印，避免日志 I/O 干扰基准。
+
+### RKNN Runtime 与张量
+
+| 项目 | 实测值 |
+|---|---|
+| RKNN Runtime | 1.4.0 (a10f100eb@2022-09-09T09:07:14) |
+| RKNN Driver | 0.9.6 |
+| 输入 tensor | index 0，1×640×640×3，FP16，NHWC，AFFINE，scale=1，zp=0 |
+| output 0 | 1×25200×85×1，2,142,000 elements，FP16，NCHW，AFFINE，scale=1，zp=0 |
+| output 1 | 1×3×80×80×85，1,632,000 elements，FP16，UNDEFINED，AFFINE，scale=1，zp=0 |
+| output 2 | 1×3×40×40×85，408,000 elements，FP16，UNDEFINED，AFFINE，scale=1，zp=0 |
+| output 3 | 1×3×20×20×85，102,000 elements，FP16，UNDEFINED，AFFINE，scale=1，zp=0 |
+
+模型公开 tensor 属性确认是 FP16/AFFINE，不是 INT8。当前调用仍使用
+`want_float=1` 和 `is_prealloc=0`；因此 `rknn_outputs_get` 会请求 Runtime
+提供 float 输出，并由 Runtime 管理输出 buffer。
+
+SDK 实际提供 `RKNN_QUERY_PERF_RUN` 和 `RKNN_QUERY_PERF_DETAIL`。本轮在
+每次 `rknn_outputs_get` 后成功记录前者；它的平均值与应用侧 `rknn_run`
+计时一致。`RKNN_QUERY_PERF_DETAIL` 需要在 `rknn_init` 时设置
+`RKNN_FLAG_COLLECT_PERF_MASK`，而当前 SDK 头文件明确说明该标志会降低帧率，
+故没有把它加入代表性吞吐基准。
+
+### 默认构建基线
+
+基线构建的 `CMAKE_BUILD_TYPE` 为空；实际 C++ flags 是
+`-Wall -Wextra -std=gnu++11`，没有 `-O` 优化。600 个视频输出帧期间完成
+107 次 AI 推理：
+
+| AI 阶段 | count | average (ms) | min (ms) | max (ms) |
+|---|---:|---:|---:|---:|
+| RGA resize | 107 | 1.439 | 1.356 | 1.674 |
+| RGA NV12→RGB | 107 | 0.978 | 0.900 | 1.144 |
+| RGA preprocess total | 107 | 2.427 | 2.317 | 3.323 |
+| `rknn_inputs_set` | 107 | 61.958 | 61.431 | 63.084 |
+| `rknn_run` | 107 | 440.847 | 431.891 | 446.306 |
+| `rknn_outputs_get` | 107 | 49.916 | 47.339 | 51.049 |
+| RKNN inference API total（inputs_set 至 outputs_get） | 107 | 552.736 | 540.782 | 559.002 |
+| YOLO decode / candidate generation | 107 | 7.121 | 6.190 | 8.016 |
+| YOLO sort + NMS | 107 | 0.337 | 0.174 | 0.555 |
+| YOLO postprocess total | 107 | 7.460 | 6.367 | 8.384 |
+| RKNN Runtime reported NPU run | 107 | 440.840 | 431.884 | 446.283 |
+| AI Pipeline total | 107 | 566.979 | 555.315 | 572.213 |
+
+基线 Video Output FPS=9.946，AI Inference FPS=1.764，CPU=54%，最大
+RSS=268,912 KB。视频队列仅丢弃 1 帧；AI 队列按设计丢弃 495 帧，最大深度
+为 1，优先给 NPU 提供较新的画面。AI 推理共产生 1,033 个检测，抽样中持续
+出现 person、car、truck、bird 等正确类别。
+
+### 保留的优化：规范 Release 构建
+
+新增 `CMakePresets.json` 的 `rk3568-release` preset，固定使用现有
+`../common/toolchain.cmake`、`CMAKE_BUILD_TYPE=Release`、`-Wall -Wextra`。
+实际编译 flags 为 `-Wall -Wextra -O3 -DNDEBUG -std=gnu++11`，未使用
+`-ffast-math` 或特定 Cortex-A55 架构参数。
+
+| 指标 | 默认构建 | Release | 变化 |
+|---|---:|---:|---:|
+| Video Output FPS | 9.946 | 9.949 | +0.03% |
+| AI Inference FPS | 1.764 | 1.772 | +0.45% |
+| AI Pipeline total | 566.979 ms | 564.289 ms | -0.47% |
+| YOLO postprocess total | 7.460 ms | 4.220 ms | -43.4% |
+| CPU | 54% | 54% | 无变化 |
+| 最大 RSS | 268,912 KB | 268,608 KB | -304 KB |
+
+Release 实测完成 107 次 AI 推理，RGA preprocess=2.436 ms，
+`rknn_inputs_set`=61.868 ms，`rknn_run`=441.631 ms，
+`rknn_outputs_get`=49.730 ms，RKNN API total=553.234 ms，decode/candidate
+=4.137 ms，sort+NMS=0.082 ms。抽样检测与基线同样持续产生 person、car、
+truck、bird，AI 检测总数为 1,103；由于异步队列选择的是实时新帧，两个运行的
+检测总数不能逐帧一一对应，但未出现类别、坐标或数量异常。
+
+该优化独立提交为 `build: add reproducible RK3568 release preset`。
+
+### 已回退实验：按 index 获取三个 YOLO detection head
+
+后处理只使用 outputs 1、2、3；output 0（25200×85）未被读取。为评估
+`want_float=1` 造成的额外转换/分配，本轮实测向 `rknn_outputs_get` 请求 3 个
+`rknn_output`，并将它们的 index 设为 1、2、3。当前 RKNN Runtime 1.4.0
+没有按这些 index 返回子集：第一个返回 buffer 仍对应 output 0（2,142,000
+elements），使 head 0 尺寸校验失败。该实验立即回退，没有提交，也没有保留
+任何功能代码。故本轮不能安全地省略 output 0，也没有对 `is_prealloc=0` 作出
+未经独立验证的修改。
+
+### 本轮结论与下一步
+
+当前首要瓶颈是 RKNN：`rknn_run` 约 441 ms，占 AI Pipeline 约 78%，其次是
+`rknn_inputs_set` 约 62 ms 和 `rknn_outputs_get` 约 50 ms。RGA（约 2.4 ms）
+和 Release 后的 CPU 后处理（约 4.2 ms）不是限制 AI FPS 的主要因素。
+
+下一轮应先在不改变模型输入尺寸、阈值、Video/AI 线程和 Overlay/Encode 的前提下，
+独立评估安全的 output preallocation 或 RKNN native tensor memory 路径；必须先用
+当前 Runtime 的完整输出验证检测正确性和实际收益。若要获得更高 AI FPS，仍需在
+单独阶段评估模型/运行时层面的方案，不能用伪造视频时间戳或降低检测阈值替代。
