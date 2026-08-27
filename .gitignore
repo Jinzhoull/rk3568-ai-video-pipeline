@@ -1,0 +1,64 @@
+# CMake and compiler output
+/build/
+/build-*/
+/cmake-build-*/
+/ai_stream_demo
+compile_commands.json
+CMakeCache.txt
+CMakeFiles/
+cmake_install.cmake
+*.o
+*.obj
+*.a
+*.so
+*.so.*
+*.d
+
+# Runtime logs, diagnostics, and crash output
+*.log
+*.trace
+*.framemd5
+*.pcap
+*.pcapng
+core
+core.*
+perf.data
+perf.data.*
+
+# Generated video and raw frame output
+*.flv
+*.mp4
+*.mkv
+*.avi
+*.mov
+*.ts
+*.h264
+*.h265
+*.hevc
+*.yuv
+*.nv12
+*.rgb
+*.rgba
+*.raw
+
+# Temporary files and caches
+/tmp/
+/temp/
+/output/
+/outputs/
+*.tmp
+*.temp
+*.bak
+*.swp
+*.swo
+*~
+.cache/
+__pycache__/
+.pytest_cache/
+
+# IDE and operating-system files
+.idea/
+.vscode/
+*.code-workspace
+.DS_Store
+Thumbs.db
