@@ -1,0 +1,23 @@
+{
+  "version": 3,
+  "configurePresets": [
+    {
+      "name": "rk3568-release",
+      "displayName": "RK3568 Release",
+      "generator": "Unix Makefiles",
+      "binaryDir": "${sourceDir}/build-release",
+      "cacheVariables": {
+        "CMAKE_TOOLCHAIN_FILE": "${sourceDir}/../common/toolchain.cmake",
+        "CMAKE_BUILD_TYPE": "Release",
+        "CMAKE_CXX_FLAGS": "-Wall -Wextra"
+      }
+    }
+  ],
+  "buildPresets": [
+    {
+      "name": "rk3568-release",
+      "configurePreset": "rk3568-release",
+      "jobs": 4
+    }
+  ]
+}
