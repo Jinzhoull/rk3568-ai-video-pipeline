@@ -55,10 +55,15 @@ bool PipelineManager::runAll()
             status.success = false;
             status.decoded_frames = 0;
             status.processed_frames = 0;
+            status.inference_frames = 0;
             status.dropped_frames = 0;
             status.maximum_queue_depth = 0;
+            status.inference_dropped_frames = 0;
+            status.inference_maximum_queue_depth = 0;
             status.direct_rga_frames = 0;
             status.copied_rga_frames = 0;
+            status.video_output_fps = 0.0;
+            status.inference_fps = 0.0;
 
             try
             {
@@ -67,10 +72,17 @@ bool PipelineManager::runAll()
                 status.success = pipeline.run(config);
                 status.decoded_frames = pipeline.decodedFrameCount();
                 status.processed_frames = pipeline.frameCount();
+                status.inference_frames = pipeline.inferenceFrameCount();
                 status.dropped_frames = pipeline.droppedFrameCount();
                 status.maximum_queue_depth = pipeline.maximumQueueDepth();
+                status.inference_dropped_frames =
+                    pipeline.inferenceDroppedFrameCount();
+                status.inference_maximum_queue_depth =
+                    pipeline.inferenceMaximumQueueDepth();
                 status.direct_rga_frames = pipeline.directRgaFrameCount();
                 status.copied_rga_frames = pipeline.copiedRgaFrameCount();
+                status.video_output_fps = pipeline.videoOutputFps();
+                status.inference_fps = pipeline.inferenceFps();
                 status.message = status.success
                     ? "completed"
                     : "pipeline returned failure";
@@ -86,12 +98,18 @@ bool PipelineManager::runAll()
 
             statuses_[index] = status;
             printf(
-                "[%s] worker %s, decoded=%d processed=%d dropped=%zu\n",
+                "[%s] worker %s, decoded=%d processed=%d "
+                "ai_inference=%d video_fps=%.3f ai_fps=%.3f "
+                "video_dropped=%zu ai_dropped=%zu\n",
                 config.name.c_str(),
                 status.success ? "completed" : "failed",
                 status.decoded_frames,
                 status.processed_frames,
-                status.dropped_frames);
+                status.inference_frames,
+                status.video_output_fps,
+                status.inference_fps,
+                status.dropped_frames,
+                status.inference_dropped_frames);
         });
     }
 
@@ -139,14 +157,22 @@ void PipelineManager::printSummary() const
             ++successful_streams;
 
         printf(
-            "  %s: %s, decoded=%d processed=%d dropped=%zu "
-            "max_queue_depth=%zu rga_direct=%zu rga_copied=%zu, detail=%s\n",
+            "  %s: %s, decoded=%d processed=%d ai_inference=%d "
+            "video_fps=%.3f ai_fps=%.3f video_dropped=%zu "
+            "video_max_queue_depth=%zu ai_dropped=%zu "
+            "ai_max_queue_depth=%zu rga_direct=%zu rga_copied=%zu, "
+            "detail=%s\n",
             status.name.c_str(),
             status.success ? "success" : "failed",
             status.decoded_frames,
             status.processed_frames,
+            status.inference_frames,
+            status.video_output_fps,
+            status.inference_fps,
             status.dropped_frames,
             status.maximum_queue_depth,
+            status.inference_dropped_frames,
+            status.inference_maximum_queue_depth,
             status.direct_rga_frames,
             status.copied_rga_frames,
             status.message.c_str());

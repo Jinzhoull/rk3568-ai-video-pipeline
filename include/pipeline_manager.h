@@ -12,10 +12,15 @@ struct PipelineStatus
     bool success;
     int decoded_frames;
     int processed_frames;
+    int inference_frames;
     size_t dropped_frames;
     size_t maximum_queue_depth;
+    size_t inference_dropped_frames;
+    size_t inference_maximum_queue_depth;
     size_t direct_rga_frames;
     size_t copied_rga_frames;
+    double video_output_fps;
+    double inference_fps;
     std::string message;
 };
 

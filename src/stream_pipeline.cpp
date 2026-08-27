@@ -1,12 +1,12 @@
 #include "stream_pipeline.h"
 
-#include <string.h>
 #include <stdio.h>
+#include <string.h>
 #include <thread>
 
 namespace
 {
-const int kRealtimeOutputFps = 2;
+const size_t kInferenceQueueCapacity = 1;
 
 bool isRealtimeOutput(const std::string& output_url)
 {
@@ -18,12 +18,22 @@ bool isRealtimeOutput(const std::string& output_url)
 StreamPipeline::StreamPipeline()
     : frame_count_(0),
       decoded_frame_count_(0),
+      inference_frame_count_(0),
       last_output_pts_(-1),
       output_initialized_(false),
+      output_pacing_started_(false),
       stop_requested_(false),
-      decode_failed_(false)
+      decode_failed_(false),
+      inference_failed_(false),
+      video_timing_started_(false),
+      inference_timing_started_(false)
 {
     memset(&queue_stats_, 0, sizeof(queue_stats_));
+    memset(&inference_queue_stats_, 0, sizeof(inference_queue_stats_));
+    latest_detection_.source_pts = -1;
+    latest_detection_.frame_width = 0;
+    latest_detection_.frame_height = 0;
+    latest_detection_.valid = false;
 }
 
 bool StreamPipeline::run(const PipelineConfig& config)
@@ -31,23 +41,41 @@ bool StreamPipeline::run(const PipelineConfig& config)
     config_ = config;
     frame_count_ = 0;
     decoded_frame_count_ = 0;
+    inference_frame_count_ = 0;
     last_output_pts_ = -1;
     output_initialized_ = false;
+    output_pacing_started_ = false;
     stop_requested_ = false;
     decode_failed_ = false;
+    inference_failed_ = false;
+    video_timing_started_ = false;
+    inference_timing_started_ = false;
     memset(&queue_stats_, 0, sizeof(queue_stats_));
+    memset(&inference_queue_stats_, 0, sizeof(inference_queue_stats_));
+
+    {
+        std::lock_guard<std::mutex> lock(detection_mutex_);
+        latest_detection_.detections.clear();
+        latest_detection_.source_pts = -1;
+        latest_detection_.frame_width = 0;
+        latest_detection_.frame_height = 0;
+        latest_detection_.valid = false;
+    }
 
     if(config_.queue_capacity <= 0)
         config_.queue_capacity = 3;
 
     frame_queue_.reset(
         new BoundedQueue<ManagedVideoFrame>(config_.queue_capacity));
+    inference_queue_.reset(
+        new BoundedQueue<ManagedVideoFrame>(kInferenceQueueCapacity));
 
     printf(
-        "[%s] pipeline initializing, frame_queue_capacity=%d, "
-        "drop_policy=drop-oldest\n",
+        "[%s] pipeline initializing, video_queue_capacity=%d, "
+        "inference_queue_capacity=%zu, drop_policy=drop-oldest\n",
         name(),
-        config_.queue_capacity);
+        config_.queue_capacity,
+        kInferenceQueueCapacity);
 
     if(!source_.open(config_.input_url))
         return false;
@@ -66,11 +94,18 @@ bool StreamPipeline::run(const PipelineConfig& config)
 
     bool failed = false;
     std::thread decode_thread(&StreamPipeline::decodeLoop, this);
+    std::thread inference_thread(&StreamPipeline::inferenceLoop, this);
 
     ManagedVideoFrame managed_frame;
     while(frame_queue_->waitPop(managed_frame))
     {
-        if(!processFrame(managed_frame.frame()))
+        if(inference_failed_)
+        {
+            failed = true;
+            break;
+        }
+
+        if(!processVideoFrame(managed_frame.frame()))
         {
             failed = true;
             break;
@@ -87,43 +122,40 @@ bool StreamPipeline::run(const PipelineConfig& config)
         stop_requested_ = true;
 
     frame_queue_->close();
+    inference_queue_->close();
     decode_thread.join();
+    inference_thread.join();
     queue_stats_ = frame_queue_->stats();
+    inference_queue_stats_ = inference_queue_->stats();
 
     sink_.close();
 
-    if(failed || decode_failed_ || frame_count_ == 0)
-    {
-        printf(
-            "[%s] pipeline failed: decoded=%d processed=%d dropped=%zu "
-            "max_queue_depth=%zu rga_direct=%zu rga_copied=%zu "
-            "overlay_frames=%zu overlay_detections=%zu\n",
-            name(),
-            decoded_frame_count_,
-            frame_count_,
-            queue_stats_.dropped,
-            queue_stats_.maximum_depth,
-            rga_processor_.directFrameCount(),
-            rga_processor_.sourceCopyCount(),
-            overlay_.renderedFrameCount(),
-            overlay_.renderedDetectionCount());
-        return false;
-    }
-
+    const bool pipeline_failed = failed || decode_failed_ ||
+                                 inference_failed_ || frame_count_ == 0 ||
+                                 inference_frame_count_ == 0;
     printf(
-        "[%s] pipeline completed: decoded=%d processed=%d dropped=%zu "
-        "max_queue_depth=%zu rga_direct=%zu rga_copied=%zu "
+        "[%s] pipeline %s: decoded=%d processed=%d ai_inference=%d "
+        "video_fps=%.3f ai_fps=%.3f video_dropped=%zu "
+        "video_max_queue_depth=%zu ai_dropped=%zu "
+        "ai_max_queue_depth=%zu rga_direct=%zu rga_copied=%zu "
         "overlay_frames=%zu overlay_detections=%zu\n",
         name(),
+        pipeline_failed ? "failed" : "completed",
         decoded_frame_count_,
         frame_count_,
+        inference_frame_count_,
+        videoOutputFps(),
+        inferenceFps(),
         queue_stats_.dropped,
         queue_stats_.maximum_depth,
+        inference_queue_stats_.dropped,
+        inference_queue_stats_.maximum_depth,
         rga_processor_.directFrameCount(),
         rga_processor_.sourceCopyCount(),
         overlay_.renderedFrameCount(),
         overlay_.renderedDetectionCount());
-    return true;
+
+    return !pipeline_failed;
 }
 
 int StreamPipeline::frameCount() const
@@ -136,6 +168,11 @@ int StreamPipeline::decodedFrameCount() const
     return decoded_frame_count_;
 }
 
+int StreamPipeline::inferenceFrameCount() const
+{
+    return inference_frame_count_;
+}
+
 size_t StreamPipeline::droppedFrameCount() const
 {
     return queue_stats_.dropped;
@@ -146,6 +183,16 @@ size_t StreamPipeline::maximumQueueDepth() const
     return queue_stats_.maximum_depth;
 }
 
+size_t StreamPipeline::inferenceDroppedFrameCount() const
+{
+    return inference_queue_stats_.dropped;
+}
+
+size_t StreamPipeline::inferenceMaximumQueueDepth() const
+{
+    return inference_queue_stats_.maximum_depth;
+}
+
 size_t StreamPipeline::directRgaFrameCount() const
 {
     return rga_processor_.directFrameCount();
@@ -154,6 +201,24 @@ size_t StreamPipeline::directRgaFrameCount() const
 size_t StreamPipeline::copiedRgaFrameCount() const
 {
     return rga_processor_.sourceCopyCount();
+}
+
+double StreamPipeline::videoOutputFps() const
+{
+    return calculateFps(
+        frame_count_,
+        video_timing_started_,
+        first_video_output_time_,
+        last_video_output_time_);
+}
+
+double StreamPipeline::inferenceFps() const
+{
+    return calculateFps(
+        inference_frame_count_,
+        inference_timing_started_,
+        first_inference_time_,
+        last_inference_time_);
 }
 
 void StreamPipeline::decodeLoop()
@@ -224,6 +289,67 @@ void StreamPipeline::decodeLoop()
     }
 
     frame_queue_->close();
+    inference_queue_->close();
+}
+
+void StreamPipeline::inferenceLoop()
+{
+    ManagedVideoFrame managed_frame;
+    while(inference_queue_->waitPop(managed_frame))
+    {
+        if(stop_requested_)
+            break;
+
+        const VideoFrame& frame = managed_frame.frame();
+        uint8_t* rgb_data = nullptr;
+        size_t rgb_size = 0;
+        if(!rga_processor_.process(frame, rgb_data, rgb_size))
+        {
+            inference_failed_ = true;
+            break;
+        }
+
+        std::vector<Detection> detections;
+        if(!detector_.inference(
+            rgb_data,
+            rgb_size,
+            frame.width,
+            frame.height,
+            detections))
+        {
+            inference_failed_ = true;
+            break;
+        }
+
+        ++inference_frame_count_;
+        const std::chrono::steady_clock::time_point now =
+            std::chrono::steady_clock::now();
+        if(!inference_timing_started_)
+        {
+            first_inference_time_ = now;
+            inference_timing_started_ = true;
+        }
+        last_inference_time_ = now;
+
+        printDetections(detections, frame.pts, inference_frame_count_);
+
+        {
+            std::lock_guard<std::mutex> lock(detection_mutex_);
+            latest_detection_.detections = detections;
+            latest_detection_.source_pts = frame.pts;
+            latest_detection_.frame_width = frame.width;
+            latest_detection_.frame_height = frame.height;
+            latest_detection_.valid = true;
+        }
+    }
+
+    if(inference_failed_)
+    {
+        printf("[%s] inference thread failed\n", name());
+        stop_requested_ = true;
+        frame_queue_->close();
+        inference_queue_->close();
+    }
 }
 
 bool StreamPipeline::queueDecodedFrames(int timeout_ms)
@@ -241,17 +367,20 @@ bool StreamPipeline::queueDecodedFrames(int timeout_ms)
 
         if(frame.buffer)
         {
-            ManagedVideoFrame managed_frame(frame);
+            ManagedVideoFrame video_frame(frame);
+            ManagedVideoFrame inference_frame(frame);
             decoder_.releaseFrame();
 
-            if(!managed_frame.valid())
+            if(!video_frame.valid() || !inference_frame.valid())
             {
                 decode_failed_ = true;
                 return false;
             }
 
             ++decoded_frame_count_;
-            if(!frame_queue_->push(std::move(managed_frame)))
+            if(!frame_queue_->push(std::move(video_frame)))
+                return false;
+            if(!inference_queue_->push(std::move(inference_frame)))
                 return false;
         }
         else
@@ -266,29 +395,14 @@ bool StreamPipeline::queueDecodedFrames(int timeout_ms)
     return false;
 }
 
-bool StreamPipeline::processFrame(const VideoFrame& frame)
+bool StreamPipeline::processVideoFrame(const VideoFrame& frame)
 {
     if(!output_initialized_ && !initializeOutput(frame))
         return false;
 
-    uint8_t* rgb_data = nullptr;
-    size_t rgb_size = 0;
-    if(!rga_processor_.process(frame, rgb_data, rgb_size))
-        return false;
-
-    std::vector<Detection> detections;
-    if(!detector_.inference(
-        rgb_data,
-        rgb_size,
-        frame.width,
-        frame.height,
-        detections))
-    {
-        return false;
-    }
-
-    if(!detections.empty() || frame_count_ % 30 == 0)
-        printDetections(detections, frame.pts);
+    int64_t detection_pts = -1;
+    const std::vector<Detection> detections =
+        latestDetectionsForFrame(frame, detection_pts);
 
     VideoFrame output_frame = {};
     if(!overlay_.draw(frame, detections, output_frame))
@@ -303,21 +417,36 @@ bool StreamPipeline::processFrame(const VideoFrame& frame)
     if(!encoder_.encode(output_frame, output_pts, encoded_packet))
         return false;
 
+    paceRealtimeOutput();
+
     if(!sink_.write(encoded_packet))
         return false;
 
     ++frame_count_;
+    const std::chrono::steady_clock::time_point now =
+        std::chrono::steady_clock::now();
+    if(!video_timing_started_)
+    {
+        first_video_output_time_ = now;
+        video_timing_started_ = true;
+    }
+    last_video_output_time_ = now;
+
     if(frame_count_ % 30 == 0)
-        printf("[%s] processed %d frames\n", name(), frame_count_);
+    {
+        printf(
+            "[%s] video_output=%d latest_detection_pts=%lld\n",
+            name(),
+            frame_count_,
+            static_cast<long long>(detection_pts));
+    }
 
     return true;
 }
 
 bool StreamPipeline::initializeOutput(const VideoFrame& frame)
 {
-    const int output_fps = isRealtimeOutput(config_.output_url)
-                               ? kRealtimeOutputFps
-                               : source_.fps();
+    const int output_fps = source_.fps();
 
     if(!encoder_.init(
         frame.width,
@@ -347,14 +476,77 @@ bool StreamPipeline::initializeOutput(const VideoFrame& frame)
     return true;
 }
 
+void StreamPipeline::paceRealtimeOutput()
+{
+    if(!isRealtimeOutput(config_.output_url) || source_.fps() <= 0)
+        return;
+
+    std::chrono::steady_clock::time_point now =
+        std::chrono::steady_clock::now();
+    if(!output_pacing_started_)
+    {
+        output_pacing_started_ = true;
+        last_paced_output_time_ = now;
+        return;
+    }
+
+    const int64_t frame_interval_us = 1000000LL / source_.fps();
+    const std::chrono::steady_clock::time_point target_time =
+        last_paced_output_time_ +
+        std::chrono::microseconds(frame_interval_us);
+
+    if(target_time > now)
+    {
+        std::this_thread::sleep_until(target_time);
+        now = std::chrono::steady_clock::now();
+    }
+
+    last_paced_output_time_ = now;
+}
+
+std::vector<Detection> StreamPipeline::latestDetectionsForFrame(
+    const VideoFrame& frame,
+    int64_t& detection_pts) const
+{
+    std::lock_guard<std::mutex> lock(detection_mutex_);
+    detection_pts = latest_detection_.source_pts;
+
+    if(!latest_detection_.valid ||
+       latest_detection_.frame_width != frame.width ||
+       latest_detection_.frame_height != frame.height ||
+       latest_detection_.source_pts > frame.pts)
+    {
+        return std::vector<Detection>();
+    }
+
+    return latest_detection_.detections;
+}
+
+double StreamPipeline::calculateFps(
+    int frame_count,
+    bool timing_started,
+    const std::chrono::steady_clock::time_point& first_time,
+    const std::chrono::steady_clock::time_point& last_time)
+{
+    if(!timing_started || frame_count < 2)
+        return 0.0;
+
+    const double seconds =
+        std::chrono::duration_cast<std::chrono::microseconds>(
+            last_time - first_time)
+            .count() / 1000000.0;
+    return seconds > 0.0 ? (frame_count - 1) / seconds : 0.0;
+}
+
 void StreamPipeline::printDetections(
     const std::vector<Detection>& detections,
-    int64_t source_pts) const
+    int64_t source_pts,
+    int inference_index) const
 {
     printf(
-        "[%s] frame=%d source_pts=%lld detections=%zu",
+        "[%s] inference=%d source_pts=%lld detections=%zu",
         name(),
-        frame_count_,
+        inference_index,
         static_cast<long long>(source_pts),
         detections.size());
 
