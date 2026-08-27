@@ -19,6 +19,7 @@ StreamPipeline::StreamPipeline()
     : frame_count_(0),
       decoded_frame_count_(0),
       inference_frame_count_(0),
+      inference_detection_count_(0),
       last_output_pts_(-1),
       output_initialized_(false),
       output_pacing_started_(false),
@@ -42,6 +43,8 @@ bool StreamPipeline::run(const PipelineConfig& config)
     frame_count_ = 0;
     decoded_frame_count_ = 0;
     inference_frame_count_ = 0;
+    inference_detection_count_ = 0;
+    ai_pipeline_stats_.reset();
     last_output_pts_ = -1;
     output_initialized_ = false;
     output_pacing_started_ = false;
@@ -130,6 +133,10 @@ bool StreamPipeline::run(const PipelineConfig& config)
 
     sink_.close();
 
+    rga_processor_.printProfilingStats();
+    detector_.printProfilingStats();
+    printLatencyStats("AI Pipeline total", ai_pipeline_stats_);
+
     const bool pipeline_failed = failed || decode_failed_ ||
                                  inference_failed_ || frame_count_ == 0 ||
                                  inference_frame_count_ == 0;
@@ -138,7 +145,8 @@ bool StreamPipeline::run(const PipelineConfig& config)
         "video_fps=%.3f ai_fps=%.3f video_dropped=%zu "
         "video_max_queue_depth=%zu ai_dropped=%zu "
         "ai_max_queue_depth=%zu rga_direct=%zu rga_copied=%zu "
-        "overlay_frames=%zu overlay_detections=%zu\n",
+        "overlay_frames=%zu overlay_detections=%zu "
+        "ai_detections=%zu\n",
         name(),
         pipeline_failed ? "failed" : "completed",
         decoded_frame_count_,
@@ -153,7 +161,8 @@ bool StreamPipeline::run(const PipelineConfig& config)
         rga_processor_.directFrameCount(),
         rga_processor_.sourceCopyCount(),
         overlay_.renderedFrameCount(),
-        overlay_.renderedDetectionCount());
+        overlay_.renderedDetectionCount(),
+        inference_detection_count_);
 
     return !pipeline_failed;
 }
@@ -301,6 +310,8 @@ void StreamPipeline::inferenceLoop()
             break;
 
         const VideoFrame& frame = managed_frame.frame();
+        const std::chrono::steady_clock::time_point pipeline_start =
+            std::chrono::steady_clock::now();
         uint8_t* rgb_data = nullptr;
         size_t rgb_size = 0;
         if(!rga_processor_.process(frame, rgb_data, rgb_size))
@@ -320,8 +331,11 @@ void StreamPipeline::inferenceLoop()
             inference_failed_ = true;
             break;
         }
+        ai_pipeline_stats_.add(
+            std::chrono::steady_clock::now() - pipeline_start);
 
         ++inference_frame_count_;
+        inference_detection_count_ += detections.size();
         const std::chrono::steady_clock::time_point now =
             std::chrono::steady_clock::now();
         if(!inference_timing_started_)
@@ -543,6 +557,9 @@ void StreamPipeline::printDetections(
     int64_t source_pts,
     int inference_index) const
 {
+    if(inference_index != 1 && inference_index % 30 != 0)
+        return;
+
     printf(
         "[%s] inference=%d source_pts=%lld detections=%zu",
         name(),

@@ -25,6 +25,7 @@ public:
 
     int inputWidth() const;
     int inputHeight() const;
+    void printProfilingStats() const;
 
 private:
     bool loadLabels(const std::string& labels_path);
@@ -32,7 +33,7 @@ private:
         const std::vector<rknn_output>& outputs,
         int source_width,
         int source_height,
-        std::vector<Detection>& detections) const;
+        std::vector<Detection>& detections);
     static float intersectionOverUnion(const Detection& lhs, const Detection& rhs);
 
     rknn_context context_;
@@ -44,6 +45,15 @@ private:
     int input_height_;
     int input_channels_;
     bool initialized_;
+    bool runtime_perf_run_available_;
+    LatencyStats inputs_set_stats_;
+    LatencyStats rknn_run_stats_;
+    LatencyStats outputs_get_stats_;
+    LatencyStats inference_api_stats_;
+    LatencyStats runtime_perf_run_stats_;
+    LatencyStats candidate_generation_stats_;
+    LatencyStats sort_nms_stats_;
+    LatencyStats postprocess_stats_;
 };
 
 #endif

@@ -75,6 +75,7 @@ private:
     int frame_count_;
     int decoded_frame_count_;
     int inference_frame_count_;
+    size_t inference_detection_count_;
     int64_t last_output_pts_;
     bool output_initialized_;
     bool output_pacing_started_;
@@ -94,6 +95,7 @@ private:
     std::chrono::steady_clock::time_point last_paced_output_time_;
     std::chrono::steady_clock::time_point first_inference_time_;
     std::chrono::steady_clock::time_point last_inference_time_;
+    LatencyStats ai_pipeline_stats_;
 };
 
 #endif

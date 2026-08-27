@@ -1,5 +1,6 @@
 #include "rga_processor.h"
 
+#include <chrono>
 #include <cstring>
 #include <fcntl.h>
 #include <stdio.h>
@@ -106,6 +107,8 @@ bool RgaProcessor::process(
     uint8_t*& rgb_data,
     size_t& size)
 {
+    const std::chrono::steady_clock::time_point preprocess_start =
+        std::chrono::steady_clock::now();
     if(!frame.data)
         return false;
 
@@ -134,6 +137,8 @@ bool RgaProcessor::process(
 
     bool resize_success = false;
     IM_STATUS status = IM_STATUS_FAILED;
+    const std::chrono::steady_clock::time_point resize_start =
+        std::chrono::steady_clock::now();
 
     if(!direct_source_checked_ || direct_source_supported_)
     {
@@ -185,6 +190,10 @@ bool RgaProcessor::process(
         ++source_copy_count_;
     }
 
+    resize_stats_.add(std::chrono::steady_clock::now() - resize_start);
+
+    const std::chrono::steady_clock::time_point color_convert_start =
+        std::chrono::steady_clock::now();
     status = imcvtcolor(
         resized,
         rgb,
@@ -195,9 +204,14 @@ bool RgaProcessor::process(
         printf("RGA NV12 to RGB failed: %s\n", imStrError(status));
         return false;
     }
+    color_convert_stats_.add(
+        std::chrono::steady_clock::now() - color_convert_start);
 
     rgb_data = rgb_data_;
     size = rgb_size_;
+
+    preprocess_stats_.add(
+        std::chrono::steady_clock::now() - preprocess_start);
 
     return rgb_data != nullptr;
 }
@@ -210,6 +224,13 @@ size_t RgaProcessor::directFrameCount() const
 size_t RgaProcessor::sourceCopyCount() const
 {
     return source_copy_count_;
+}
+
+void RgaProcessor::printProfilingStats() const
+{
+    printLatencyStats("RGA resize", resize_stats_);
+    printLatencyStats("RGA NV12->RGB", color_convert_stats_);
+    printLatencyStats("RGA preprocess total", preprocess_stats_);
 }
 
 bool RgaProcessor::allocateBuffers(size_t source_size)

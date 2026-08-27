@@ -1,6 +1,7 @@
 #include "rknn_detector.h"
 
 #include <algorithm>
+#include <chrono>
 #include <cmath>
 #include <stdio.h>
 #include <stdlib.h>
@@ -20,7 +21,8 @@ RKNNDetector::RKNNDetector()
       input_width_(0),
       input_height_(0),
       input_channels_(0),
-      initialized_(false)
+      initialized_(false),
+      runtime_perf_run_available_(false)
 {
     memset(&io_count_, 0, sizeof(io_count_));
     memset(&input_attribute_, 0, sizeof(input_attribute_));
@@ -73,6 +75,20 @@ bool RKNNDetector::loadModel(
 
     initialized_ = true;
 
+    rknn_sdk_version sdk_version = {};
+    ret = rknn_query(
+        context_, RKNN_QUERY_SDK_VERSION,
+        &sdk_version, sizeof(sdk_version));
+    if(ret == 0)
+    {
+        printf("RKNN Runtime version: %s\n", sdk_version.api_version);
+        printf("RKNN Driver version: %s\n", sdk_version.drv_version);
+    }
+    else
+    {
+        printf("query RKNN Runtime/Driver version failed: %d\n", ret);
+    }
+
     ret = rknn_query(
         context_, RKNN_QUERY_IN_OUT_NUM, &io_count_, sizeof(io_count_));
     if(ret < 0 || io_count_.n_input != 1 || io_count_.n_output == 0)
@@ -124,14 +140,41 @@ bool RKNNDetector::loadModel(
     printf(
         "RKNN model loaded: input=%dx%dx%d, outputs=%u\n",
         input_width_, input_height_, input_channels_, io_count_.n_output);
+    printf("RKNN input: index=%u dims=", input_attribute_.index);
+    for(uint32_t dim = 0; dim < input_attribute_.n_dims; ++dim)
+        printf("%s%u", dim ? "x" : "", input_attribute_.dims[dim]);
+    printf(
+        " type=%s format=%s qnt_type=%s scale=%g zero_point=%d\n",
+        get_type_string(input_attribute_.type),
+        get_format_string(input_attribute_.fmt),
+        get_qnt_type_string(input_attribute_.qnt_type),
+        input_attribute_.scale,
+        input_attribute_.zp);
+
+    bool all_outputs_int8_affine = !output_attributes_.empty();
     for(uint32_t index = 0; index < io_count_.n_output; ++index)
     {
         const rknn_tensor_attr& attribute = output_attributes_[index];
         printf("RKNN output %u: dims=", index);
         for(uint32_t dim = 0; dim < attribute.n_dims; ++dim)
             printf("%s%u", dim ? "x" : "", attribute.dims[dim]);
-        printf(" elements=%u type=%d\n", attribute.n_elems, attribute.type);
+        printf(
+            " elements=%u type=%s format=%s qnt_type=%s scale=%g "
+            "zero_point=%d\n",
+            attribute.n_elems,
+            get_type_string(attribute.type),
+            get_format_string(attribute.fmt),
+            get_qnt_type_string(attribute.qnt_type),
+            attribute.scale,
+            attribute.zp);
+        all_outputs_int8_affine = all_outputs_int8_affine &&
+            attribute.type == RKNN_TENSOR_INT8 &&
+            attribute.qnt_type == RKNN_TENSOR_QNT_AFFINE_ASYMMETRIC;
     }
+    printf(
+        "RKNN model tensor quantization: %s\n",
+        all_outputs_int8_affine ? "INT8 affine outputs" :
+        "mixed or non-INT8 outputs");
 
     return input_width_ > 0 && input_height_ > 0 && input_channels_ == 3;
 }
@@ -158,14 +201,20 @@ bool RKNNDetector::inference(
     input.fmt = RKNN_TENSOR_NHWC;
     input.pass_through = 0;
 
+    const std::chrono::steady_clock::time_point api_start =
+        std::chrono::steady_clock::now();
+    std::chrono::steady_clock::time_point operation_start = api_start;
     int ret = rknn_inputs_set(context_, 1, &input);
+    inputs_set_stats_.add(std::chrono::steady_clock::now() - operation_start);
     if(ret < 0)
     {
         printf("rknn_inputs_set failed: %d\n", ret);
         return false;
     }
 
+    operation_start = std::chrono::steady_clock::now();
     ret = rknn_run(context_, nullptr);
+    rknn_run_stats_.add(std::chrono::steady_clock::now() - operation_start);
     if(ret < 0)
     {
         printf("rknn_run failed: %d\n", ret);
@@ -181,12 +230,26 @@ bool RKNNDetector::inference(
         outputs[index].is_prealloc = 0;
     }
 
+    operation_start = std::chrono::steady_clock::now();
     ret = rknn_outputs_get(
         context_, io_count_.n_output, outputs.data(), nullptr);
+    outputs_get_stats_.add(
+        std::chrono::steady_clock::now() - operation_start);
     if(ret < 0)
     {
         printf("rknn_outputs_get failed: %d\n", ret);
         return false;
+    }
+    inference_api_stats_.add(std::chrono::steady_clock::now() - api_start);
+
+    rknn_perf_run perf_run = {};
+    ret = rknn_query(
+        context_, RKNN_QUERY_PERF_RUN, &perf_run, sizeof(perf_run));
+    if(ret == 0 && perf_run.run_duration >= 0)
+    {
+        runtime_perf_run_available_ = true;
+        runtime_perf_run_stats_.add(std::chrono::microseconds(
+            perf_run.run_duration));
     }
 
     bool success = postprocessRawOutputs(
@@ -207,6 +270,23 @@ int RKNNDetector::inputWidth() const
 int RKNNDetector::inputHeight() const
 {
     return input_height_;
+}
+
+void RKNNDetector::printProfilingStats() const
+{
+    printLatencyStats("rknn_inputs_set", inputs_set_stats_);
+    printLatencyStats("rknn_run", rknn_run_stats_);
+    printLatencyStats("rknn_outputs_get", outputs_get_stats_);
+    printLatencyStats("RKNN inference API total (inputs_set through outputs_get)",
+                      inference_api_stats_);
+    printLatencyStats("YOLO decode / candidate generation",
+                      candidate_generation_stats_);
+    printLatencyStats("YOLO sort + NMS", sort_nms_stats_);
+    printLatencyStats("YOLO postprocess total", postprocess_stats_);
+    if(runtime_perf_run_available_)
+        printLatencyStats("RKNN runtime reported NPU run", runtime_perf_run_stats_);
+    else
+        printf("[AI profile] RKNN runtime reported NPU run: unavailable\n");
 }
 
 bool RKNNDetector::loadLabels(const std::string& labels_path)
@@ -242,7 +322,7 @@ bool RKNNDetector::postprocessRawOutputs(
     const std::vector<rknn_output>& outputs,
     int source_width,
     int source_height,
-    std::vector<Detection>& detections) const
+    std::vector<Detection>& detections)
 {
     if(outputs.size() < 4 || output_attributes_.size() < 4)
     {
@@ -270,6 +350,10 @@ bool RKNNDetector::postprocessRawOutputs(
         return 1.0f / (1.0f + std::exp(-value));
     };
 
+    const std::chrono::steady_clock::time_point postprocess_start =
+        std::chrono::steady_clock::now();
+    const std::chrono::steady_clock::time_point candidate_start =
+        std::chrono::steady_clock::now();
     for(int head_index = 0; head_index < 3; ++head_index)
     {
         const int grid = grids[head_index];
@@ -405,6 +489,11 @@ bool RKNNDetector::postprocessRawOutputs(
         }
     }
 
+    candidate_generation_stats_.add(
+        std::chrono::steady_clock::now() - candidate_start);
+
+    const std::chrono::steady_clock::time_point nms_start =
+        std::chrono::steady_clock::now();
     std::sort(
         candidates.begin(), candidates.end(),
         [](const Detection& lhs, const Detection& rhs)
@@ -432,6 +521,10 @@ bool RKNNDetector::postprocessRawOutputs(
                 break;
         }
     }
+
+    sort_nms_stats_.add(std::chrono::steady_clock::now() - nms_start);
+    postprocess_stats_.add(
+        std::chrono::steady_clock::now() - postprocess_start);
 
     return true;
 }

@@ -1,6 +1,7 @@
 #ifndef COMMON_H
 #define COMMON_H
 
+#include <chrono>
 #include <stdint.h>
 
 #include <string>
@@ -49,6 +50,24 @@ struct PipelineConfig
     int max_frames;
     int queue_capacity;
 };
+
+struct LatencyStats
+{
+    LatencyStats();
+
+    void reset();
+    void add(const std::chrono::steady_clock::duration& duration);
+    double averageMilliseconds() const;
+    double minimumMilliseconds() const;
+    double maximumMilliseconds() const;
+
+    uint64_t count;
+    uint64_t total_nanoseconds;
+    uint64_t minimum_nanoseconds;
+    uint64_t maximum_nanoseconds;
+};
+
+void printLatencyStats(const char* label, const LatencyStats& stats);
 
 class ManagedVideoFrame
 {
