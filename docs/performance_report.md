@@ -332,3 +332,41 @@ elements），使 head 0 尺寸校验失败。该实验立即回退，没有提�
 独立评估安全的 output preallocation 或 RKNN native tensor memory 路径；必须先用
 当前 Runtime 的完整输出验证检测正确性和实际收益。若要获得更高 AI FPS，仍需在
 单独阶段评估模型/运行时层面的方案，不能用伪造视频时间戳或降低检测阈值替代。
+
+## 2026-08-28：YOLOv5n INT8 模型量化
+
+本轮不重新训练，也不更换 YOLOv5n、视频线程、RGA、Overlay、MPP、RTMP、
+confidence=0.25 或 NMS=0.45。转换复用工程现有
+`model_convert/rknn_convert/yolov5n.onnx`（SHA-256
+`39f0f7e8e5dbb83fd05ebceff1df04662562727c830141d66eb4a108cdcd45dd`），
+该文件与现有 YOLOv5 目录中的 ONNX 一致；配套的本地预训练权重为
+`model_convert/yolov5/yolov5n.pt`。未从网络下载或重新训练模型。
+
+使用 SDK 自带 RKNN Toolkit2 `1.4.0-22dcfef4`、target `rk3568`、
+RGB/NHWC、mean `[0,0,0]`、std `[255,255,255]`、
+`asymmetric_quantized-8`、`normal`、`channel`。校准集从
+`/home/jzl/RK3568/workspace/mediamtx/test.mp4` 的 795 帧中均匀选取 80 张，
+约每秒一张，避免连续重复帧。新文件 `model/yolov5n_640_int8.rknn` 没有覆盖
+FP16 模型。
+
+在相同 600 输出帧的 RK3568 实时 A/B 中：
+
+| Metric | 640 FP16 | 640 INT8 |
+|---|---:|---:|
+| 模型大小 | 4,558,838 bytes | 2,445,879 bytes |
+| `rknn_inputs_set` | 61.699 ms | 1.080 ms |
+| `rknn_run` | 443.196 ms | 252.250 ms |
+| `rknn_outputs_get` | 51.055 ms | 43.125 ms |
+| RKNN API total | 555.954 ms | 296.459 ms |
+| AI Pipeline total | 566.739 ms | 307.460 ms |
+| AI FPS | 1.765 | 3.246 |
+| Video FPS | 9.950 | 9.947 |
+| CPU | 53% | 44% |
+| Max RSS | 264,672 KB | 215,792 KB |
+
+INT8 的 Runtime 输入为 INT8/NHWC/AFFINE（scale=0.00392157，zp=-128），
+三个 YOLO 检测头也是 INT8/AFFINE；现有 `want_float=1` 后处理路径保持不变。
+`rknn_run` 降低 43.1%，AI Pipeline total 降低 45.7%，AI FPS 提升 83.9%，
+而 Video FPS 基本不变。检测抽样持续出现 person、car、truck、bird，框坐标正常，
+未见 NaN、inf、异常框或明显漏检/误检增加。由于 AI 队列只保留新帧，107 个 FP16
+样本与 196 个 INT8 样本不是相同 source PTS 的逐帧精度比较。
