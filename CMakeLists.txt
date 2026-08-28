@@ -63,6 +63,8 @@ add_executable(
 
     src/rknn_detector.cpp
 
+    src/shared_npu_scheduler.cpp
+
     src/video_overlay.cpp
 
     src/stream_encoder.cpp

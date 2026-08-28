@@ -1,5 +1,7 @@
 #include "stream_pipeline.h"
 
+#include "shared_npu_scheduler.h"
+
 #include <stdio.h>
 #include <string.h>
 #include <thread>
@@ -16,7 +18,8 @@ bool isRealtimeOutput(const std::string& output_url)
 }
 
 StreamPipeline::StreamPipeline()
-    : frame_count_(0),
+    : npu_scheduler_(nullptr),
+      frame_count_(0),
       decoded_frame_count_(0),
       inference_frame_count_(0),
       inference_detection_count_(0),
@@ -37,9 +40,12 @@ StreamPipeline::StreamPipeline()
     latest_detection_.valid = false;
 }
 
-bool StreamPipeline::run(const PipelineConfig& config)
+bool StreamPipeline::run(
+    const PipelineConfig& config,
+    SharedNpuScheduler* npu_scheduler)
 {
     config_ = config;
+    npu_scheduler_ = npu_scheduler;
     frame_count_ = 0;
     decoded_frame_count_ = 0;
     inference_frame_count_ = 0;
@@ -86,11 +92,19 @@ bool StreamPipeline::run(const PipelineConfig& config)
     if(!decoder_.init())
         return false;
 
-    if(!detector_.loadModel(config_.model_path, config_.labels_path))
+    if(npu_scheduler_)
+    {
+        if(!npu_scheduler_->ready())
+            return false;
+    }
+    else if(!detector_.loadModel(config_.model_path, config_.labels_path))
+    {
         return false;
+    }
 
     if(!rga_processor_.init(
-        detector_.inputWidth(), detector_.inputHeight()))
+        npu_scheduler_ ? npu_scheduler_->inputWidth() : detector_.inputWidth(),
+        npu_scheduler_ ? npu_scheduler_->inputHeight() : detector_.inputHeight()))
     {
         return false;
     }
@@ -134,7 +148,8 @@ bool StreamPipeline::run(const PipelineConfig& config)
     sink_.close();
 
     rga_processor_.printProfilingStats();
-    detector_.printProfilingStats();
+    if(!npu_scheduler_)
+        detector_.printProfilingStats();
     printLatencyStats("AI Pipeline total", ai_pipeline_stats_);
 
     const bool pipeline_failed = failed || decode_failed_ ||
@@ -321,12 +336,21 @@ void StreamPipeline::inferenceLoop()
         }
 
         std::vector<Detection> detections;
-        if(!detector_.inference(
-            rgb_data,
-            rgb_size,
-            frame.width,
-            frame.height,
-            detections))
+        const bool inference_success = npu_scheduler_
+            ? npu_scheduler_->infer(
+                name(),
+                rgb_data,
+                rgb_size,
+                frame.width,
+                frame.height,
+                detections)
+            : detector_.inference(
+                rgb_data,
+                rgb_size,
+                frame.width,
+                frame.height,
+                detections);
+        if(!inference_success)
         {
             inference_failed_ = true;
             break;

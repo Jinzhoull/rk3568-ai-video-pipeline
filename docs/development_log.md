@@ -124,3 +124,45 @@ Video Output FPS=9.985、AI FPS=5.946、`rknn_run`=63.234 ms、AI Pipeline
 total=73.742 ms。输入 tensor 与 RGA 均确认是 320×320；日志持续检测到 person 和
 car，框位于 768×576 源视频范围，未出现 NaN、inf 或越界框。RTMP 发布的 `live/demo`
 已由 Ubuntu 通过 RTSP 连续拉取并解码 100 帧（约 9.4 秒媒体时间），Overlay 保持正常。
+
+## 2026-08-28：4 路 Shared NPU Scheduler
+
+目标是在不改变各路 Decode、Video Queue、RGA、Detection snapshot、Overlay、MPP Encode
+或 RTMP 的前提下，将多路模式的 RKNN 调用收敛为一个 `RKNNDetector` / 一个 RKNN context。
+单路位置参数模式保持既有独立 `RKNNDetector` 路径。
+
+实现新增 `SharedNpuScheduler`：`PipelineManager` 在多路启动前加载一次模型并启动一个 worker；
+每路 AI 线程继续完成自己的 RGA 预处理，然后把 RGB888 buffer、源分辨率和 stream 名提交给
+FIFO 队列并同步等待结果。worker 是唯一执行 `rknn_inputs_set`、`rknn_run`、
+`rknn_outputs_get` 和 YOLO 后处理的线程。每路只有一个在途 Scheduler task，RGA buffer 在
+任务完成前不会被复用；每路原有容量 1、drop-oldest 的 AI Queue 保留，因此 NPU 忙时会丢弃
+旧 AI Frame 而不会累计历史任务。task 在原 Pipeline 内同步返回，Detection snapshot、PTS、
+源分辨率和 Overlay 始终保持按 stream 隔离。关闭 Scheduler 时会取消并唤醒排队 task，随后
+join worker，避免悬挂等待。
+
+标准输入固定为 `mediamtx/test.mp4` 的循环 RTSP；每路输出 180 帧、队列容量 3、模型为
+320 INT8。优化前保留一次未修改架构基线，优化后只执行一次性能回归：
+
+| Metric | 优化前：4 个 RKNN context | Shared Scheduler：1 个 context |
+|---|---:|---:|
+| Video FPS / stream | 9.86–9.90 | 9.88–9.89 |
+| AI FPS / stream | 5.06–5.17 | 3.414（四路） |
+| Aggregate AI FPS | 20.460（各路 steady-state FPS 之和） | 13.657 |
+| CPU | 86% | 42% |
+| Max RSS | 288,416 KB | 193,904 KB |
+| Scheduler 最大队列深度 | 不适用 | 3 |
+| 每路 AI Queue dropped | 87–89 | 117–118 |
+
+Shared Scheduler 回归中四路的推理次数为 63/63/62/63，差异最多 1 次；所有 Video Queue
+均无丢帧，AI Queue 最大深度均为 1。共享 worker 的 `rknn_run` 平均 64.071 ms，RKNN API
+total 平均 71.640 ms，Aggregate AI FPS=13.657。日志持续出现 person 和 car，坐标都处于
+768×576 源视频范围；无 NaN、inf、越界框或 Detection 串流。四路均正常退出。
+
+功能验证使用临时 `live/*` MediaMTX 路径：Ubuntu 对 `combined0` 至 `combined3` 四个 RTSP
+输出各实际解码 20 帧，均为 H.264、768×576、10 fps，FFmpeg 返回 0。该临时 MediaMTX
+配置只用于测试，不写入项目运行配置。
+
+结论：共享架构显著降低本次 4 路 RSS（约 32.8%）和 CPU，但当前 RK3568 Runtime 的四个
+独立 context 能获得更高 Aggregate AI FPS。Shared Scheduler 的公平性、内存和 context
+所有权目标已达成；是否将其合并为主线默认多路架构，应在吞吐优先还是资源可控之间由项目
+目标决定，本轮不自动合并 `main`。

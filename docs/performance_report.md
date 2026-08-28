@@ -444,3 +444,40 @@ INT8 模型及其转换能力保留为历史 Benchmark 对照。
 越界框。RK3568 发布到 MediaMTX 的 `live/demo` 已由 Ubuntu 从
 `rtsp://127.0.0.1:8554/live/demo` 连续解码 100 帧（约 9.4 秒媒体时间）且无解码错误；
 输出包含 Detection Overlay。
+
+## 2026-08-28：4 路 Shared NPU Scheduler
+
+本节只记录一组优化前和一组优化后的核心数据，不构成多路实验矩阵。输入固定为
+`/home/jzl/RK3568/workspace/mediamtx/test.mp4` 的循环 RTSP，模型固定为
+`yolov5n_320_int8.rknn`，每路 `max-frames=180`、视频队列容量 3、AI 队列容量 1。
+
+优化前每个 `StreamPipeline` 独立加载一个 `RKNNDetector` / RKNN context。优化后，多路
+`PipelineManager` 仅加载一个 `RKNNDetector`，`SharedNpuScheduler` 的一个 FIFO worker
+串行执行所有 `rknn_inputs_set`、`rknn_run`、`rknn_outputs_get` 和 YOLO 后处理；每路仍独立
+完成 RGA、snapshot、Overlay、MPP Encode 和 RTMP。每路最多一个在途 Scheduler task，故在
+NPU 忙时仍由容量 1 的 drop-oldest AI Queue 选择较新帧。
+
+| Metric | 优化前：4 个 context | Shared Scheduler：1 个 context |
+|---|---:|---:|
+| Video FPS / stream | 9.861–9.895 | 9.880–9.888 |
+| AI FPS / stream | 5.058–5.171 | 3.414（四路） |
+| Aggregate AI FPS | 20.460（各路 steady-state FPS 之和） | 13.657 |
+| CPU（单逻辑核=100%） | 86% | 42% |
+| Max RSS | 288,416 KB | 193,904 KB |
+| 每路 AI Queue dropped | 87–89 | 117–118 |
+| Scheduler 最大队列深度 | 不适用 | 3 |
+
+共享 worker 的实测 `rknn_run`=64.071 ms、RKNN API total=71.640 ms，251 个 task 全部完成且
+无失败。四路完成的 AI inference 分别为 63、63、62、63，差异最多 1 次，说明 FIFO 在每路
+只有一个在途 task 的前提下保持了实际公平性。Video Queue 均无丢帧，AI Queue 最大深度均为
+1，符合最新帧优先而不积压历史推理的设计。
+
+检测日志在四路均出现 person 和 car，Detection snapshot 与 stream 绑定；Overlay、MPP H.264
+编码及四个独立 RTMP 输出路径均正常。无 NaN、inf、越界框或 Detection 串流。Ubuntu 在同一
+受控测试会话内通过 RTSP 分别拉取 `live/combined0`、`live/combined1`、`live/combined2` 和
+`live/combined3`；四路各成功解码 20 帧，输出均为 H.264、768×576、10 fps，FFmpeg 均返回 0。
+
+Shared Scheduler 将本次 4 路 RSS 降低约 32.8%、CPU 从 86% 降至 42%，但 RK3568 Runtime 的
+4 个独立 context 实测可获得较高 Aggregate AI FPS。因此该实现满足一个 context、串行安全、
+公平、低积压和内存可控的架构目标；是否作为默认主线多路架构，应以资源收敛优先还是 Aggregate
+AI 吞吐优先的产品目标决定，实验分支暂不合并 `main`。

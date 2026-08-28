@@ -6,6 +6,8 @@
 
 #include "common.h"
 
+struct SharedNpuSchedulerStats;
+
 struct PipelineStatus
 {
     std::string name;
@@ -34,7 +36,7 @@ public:
 
 private:
     bool hasDuplicate(const PipelineConfig& config) const;
-    void printSummary() const;
+    void printSummary(const SharedNpuSchedulerStats& scheduler_stats) const;
 
     std::vector<PipelineConfig> configs_;
     std::vector<PipelineStatus> statuses_;

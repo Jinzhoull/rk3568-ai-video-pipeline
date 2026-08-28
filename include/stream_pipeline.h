@@ -16,12 +16,16 @@
 #include "video_decoder.h"
 #include "video_source.h"
 
+class SharedNpuScheduler;
+
 class StreamPipeline
 {
 public:
     StreamPipeline();
 
-    bool run(const PipelineConfig& config);
+    bool run(
+        const PipelineConfig& config,
+        SharedNpuScheduler* npu_scheduler = nullptr);
     int frameCount() const;
     int decodedFrameCount() const;
     int inferenceFrameCount() const;
@@ -69,6 +73,7 @@ private:
     VideoDecoder decoder_;
     RgaProcessor rga_processor_;
     RKNNDetector detector_;
+    SharedNpuScheduler* npu_scheduler_;
     VideoOverlay overlay_;
     StreamEncoder encoder_;
     RtmpSink sink_;

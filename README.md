@@ -8,7 +8,7 @@
 
 - 单路完整 AI 视频链路已跑通。
 - 输入、解码、预处理、推理、编码和输出已模块化。
-- 支持多个独立 Pipeline 并发运行和故障隔离。
+- 支持多个独立视频 Pipeline 并发运行和故障隔离；多路模式使用一个共享 RKNN context 的 FIFO NPU Scheduler。
 - 已实现 MPP Frame 引用计数、有界队列、丢帧背压和队列监控。
 - RGA 可直接读取 MPP DMA32 解码 buffer，失败时自动回退至 dma32 拷贝路径。
 - YOLO 检测框、类别名称和置信度会绘制到 stride-aware NV12 Frame，并在 MPP 编码前完成 Overlay。
@@ -90,11 +90,12 @@ ai_stream_demo/
 | `BoundedQueue` | 固定容量队列、阻塞取帧、关闭通知、drop-oldest 和队列统计 |
 | `RgaProcessor` | NV12 resize、RGB888 转换、MPP buffer 直通和拷贝回退 |
 | `RKNNDetector` | RKNN 模型加载、NPU 推理、YOLOv5 三层原始检测头解码和 NMS |
+| `SharedNpuScheduler` | 多路模式唯一的 RKNN context、FIFO 推理 worker、任务完成唤醒和调度统计 |
 | `VideoOverlay` | 将当前 NV12 帧复制到独立 DMA32 buffer 后绘制检测框、类别和置信度，避免污染 MPP 解码参考帧 |
 | `StreamEncoder` | MPP H.264 编码、码率/帧率/GOP 配置和 SPS/PPS 获取 |
 | `RtmpSink` | FLV 封装、文件写入和 RTMP 推流 |
 | `StreamPipeline` | 单路资源组合、解码生产线程和 AI/编码消费线程 |
-| `PipelineManager` | 多路启动、独立线程、异常隔离和运行状态汇总 |
+| `PipelineManager` | 多路启动、共享 NPU Scheduler 生命周期、独立线程、异常隔离和运行状态汇总 |
 
 ## 开发环境
 
@@ -209,7 +210,10 @@ rtmp://192.168.50.10:1935/live/demo
   --queue-capacity 3
 ```
 
-每个 `--stream` 需要唯一的名称和输出地址。模型、标签、最大处理帧数和队列容量当前由所有 Pipeline 共享配置值，但每路拥有独立的解码器、RGA、RKNN、编码器和队列实例。
+每个 `--stream` 需要唯一的名称和输出地址。模型、标签、最大处理帧数和队列容量由所有
+Pipeline 共享配置值。多路模式只加载一次 RKNN 模型并由 `SharedNpuScheduler` 串行调用
+RKNN；每路仍独立拥有解码器、视频队列、容量为 1 的 AI 队列、RGA、Detection snapshot、
+Overlay、编码器和 Sink。单路位置参数模式保持原有的独立 `RKNNDetector` 行为。
 
 ## 运行统计
 
@@ -256,7 +260,8 @@ ffmpeg -v error -i ./output.flv -f null -
 - 仅接受 H.264 视频输入。
 - RTSP 网络输入已用 MediaMTX 循环测试源验收，但尚未使用真实 RTSP 摄像头验收。
 - 当前不处理音频。
-- 多路 Pipeline 各自加载一个 RKNN context，尚未实现统一 NPU 调度器。
+- 多路 Shared NPU Scheduler 使用 FIFO，且每路只有一个在途推理任务；未实现动态优先级、
+  断流重连或运行时增删流。
 - 当前没有 Decode、RGA、RKNN、Encode 和 E2E 延迟的 P50/P95/P99 埋点。
 - 尚未完成小时级或更长时间的稳定性、温升、功耗和断流重连测试。
 - `config/config.yaml` 当前为空，运行参数来自命令行。

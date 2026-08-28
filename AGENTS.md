@@ -58,7 +58,9 @@ MVP 开发路线：
 - `StreamEncoder` 已完成 MPP H.264 硬编码、码率/帧率/GOP 配置和 SPS/PPS 获取。
 - `RtmpSink` 已完成 FFmpeg FLV 封装、文件输出和 RTMP 推流。
 - `StreamPipeline` 已串联完整单路链路；`src/main.cpp` 只负责命令行参数和启动。
-- `PipelineManager` 已实现一路一线程的多路并发调度、独立 Pipeline 资源、状态汇总和异常隔离。
+- `PipelineManager` 已实现一路一线程的多路并发调度、状态汇总和异常隔离；多路模式使用
+  `SharedNpuScheduler` 只加载一个 `RKNNDetector` / RKNN context，并由 FIFO worker 串行执行
+  RKNN API 与 YOLO 后处理，每路仍独立保留视频资源、RGA、Detection snapshot、Overlay、编码和输出。
 - 命令行同时支持原单路模式和重复 `--stream <name> <input> <output>` 的多路模式。
 - `labels.txt` 已复用工程内 `model_convert/yolov5/data/coco.yaml` 的 80 类名称。
 - RK3568 文件输出回归通过：30 帧处理成功，生成的 FLV 在板端完整解码返回 0。

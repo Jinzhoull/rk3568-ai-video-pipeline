@@ -5,6 +5,7 @@
 #include <thread>
 
 #include "stream_pipeline.h"
+#include "shared_npu_scheduler.h"
 
 bool PipelineManager::addPipeline(const PipelineConfig& config)
 {
@@ -40,6 +41,25 @@ bool PipelineManager::runAll()
     statuses_.clear();
     statuses_.resize(configs_.size());
 
+    const PipelineConfig& shared_config = configs_.front();
+    for(const PipelineConfig& config : configs_)
+    {
+        if(config.model_path != shared_config.model_path ||
+           config.labels_path != shared_config.labels_path)
+        {
+            printf("PipelineManager requires one model and labels set for shared NPU\n");
+            return false;
+        }
+    }
+
+    SharedNpuScheduler npu_scheduler;
+    if(!npu_scheduler.initialize(
+        shared_config.model_path,
+        shared_config.labels_path))
+    {
+        return false;
+    }
+
     std::vector<std::thread> workers;
     workers.reserve(configs_.size());
 
@@ -48,7 +68,7 @@ bool PipelineManager::runAll()
     for(size_t index = 0; index < configs_.size(); ++index)
     {
         const PipelineConfig config = configs_[index];
-        workers.emplace_back([this, config, index]()
+        workers.emplace_back([this, config, index, &npu_scheduler]()
         {
             PipelineStatus status;
             status.name = config.name;
@@ -69,7 +89,7 @@ bool PipelineManager::runAll()
             {
                 printf("[%s] worker started\n", config.name.c_str());
                 StreamPipeline pipeline;
-                status.success = pipeline.run(config);
+                status.success = pipeline.run(config, &npu_scheduler);
                 status.decoded_frames = pipeline.decodedFrameCount();
                 status.processed_frames = pipeline.frameCount();
                 status.inference_frames = pipeline.inferenceFrameCount();
@@ -116,7 +136,10 @@ bool PipelineManager::runAll()
     for(std::thread& worker : workers)
         worker.join();
 
-    printSummary();
+    npu_scheduler.shutdown();
+    npu_scheduler.printProfilingStats();
+    const SharedNpuSchedulerStats scheduler_stats = npu_scheduler.stats();
+    printSummary(scheduler_stats);
 
     for(const PipelineStatus& status : statuses_)
     {
@@ -146,7 +169,8 @@ bool PipelineManager::hasDuplicate(const PipelineConfig& config) const
     return false;
 }
 
-void PipelineManager::printSummary() const
+void PipelineManager::printSummary(
+    const SharedNpuSchedulerStats& scheduler_stats) const
 {
     int successful_streams = 0;
 
@@ -182,4 +206,10 @@ void PipelineManager::printSummary() const
         "PipelineManager completed: %d/%zu streams succeeded\n",
         successful_streams,
         statuses_.size());
+    printf(
+        "PipelineManager shared_npu: aggregate_ai_fps=%.3f "
+        "scheduler_max_queue_depth=%zu scheduler_completed=%zu\n",
+        scheduler_stats.aggregate_inference_fps,
+        scheduler_stats.maximum_queue_depth,
+        scheduler_stats.completed);
 }

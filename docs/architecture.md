@@ -2,7 +2,9 @@
 
 ## 架构目标
 
-当前架构围绕 RK3568 单机多路 AI 视频 MVP 设计：每路视频拥有独立资源和故障边界，通过 MPP、RGA 和 RKNN 使用芯片硬件能力，并通过有界队列防止处理速度落后时延迟无限增长。
+当前架构围绕 RK3568 单机多路 AI 视频 MVP 设计：每路视频拥有独立的视频资源和故障边界；
+多路模式通过一个共享 RKNN context 的 FIFO NPU Scheduler 使用 NPU，并通过有界队列防止
+处理速度落后时延迟无限增长。
 
 ## 部署架构
 
@@ -111,22 +113,35 @@ sequenceDiagram
 flowchart TB
     CLI[main / CLI] --> Manager[PipelineManager]
 
+    Manager --> Scheduler[SharedNpuScheduler<br/>one RKNNDetector / one context]
     Manager --> P1[StreamPipeline A]
     Manager --> P2[StreamPipeline B]
     Manager --> PN[StreamPipeline N]
 
     subgraph Isolation[每路独立资源与故障边界]
-        P1 --> R1[Source + Decoder + Queue + RGA + RKNN + Encoder + Sink]
-        P2 --> R2[Source + Decoder + Queue + RGA + RKNN + Encoder + Sink]
-        PN --> RN[Source + Decoder + Queue + RGA + RKNN + Encoder + Sink]
+        P1 --> R1[Source + Decoder + Queue + RGA + Snapshot + Encoder + Sink]
+        P2 --> R2[Source + Decoder + Queue + RGA + Snapshot + Encoder + Sink]
+        PN --> RN[Source + Decoder + Queue + RGA + Snapshot + Encoder + Sink]
     end
+
+    R1 --> Scheduler
+    R2 --> Scheduler
+    RN --> Scheduler
 
     P1 --> Summary[PipelineStatus Summary]
     P2 --> Summary
     PN --> Summary
 ```
 
-`PipelineManager` 为每个配置启动一个工作线程。每个 `StreamPipeline` 内部再启动一个解码线程，因此当前每路至少包含一个管理/处理线程和一个解码生产线程。一路初始化或运行失败不会中断其他 Pipeline；所有线程结束后，Manager 汇总每路成功状态和运行指标。
+`PipelineManager` 在多路启动前只加载一次模型并启动 `SharedNpuScheduler` worker。每个
+`StreamPipeline` 为自己的 RGA RGB buffer 提交一次同步任务；该 buffer 在任务完成前不被
+再次写入，Scheduler 是唯一调用 `rknn_inputs_set`、`rknn_run`、`rknn_outputs_get` 和
+YOLO 后处理的线程。每路在 Scheduler 中最多有一个在途任务，调度器按 FIFO 取任务；因此
+快速流不能积累历史推理任务，原有容量 1、drop-oldest 的 AI 队列继续优先保留较新帧。
+
+每个 `StreamPipeline` 内部仍启动一个解码线程，因此每路至少包含一个管理/处理线程和一个
+解码生产线程。一路初始化或运行失败不会中断其他 Pipeline；一个结束的流只停止其自身的
+提交，Manager 在所有 Pipeline 结束后关闭 Scheduler、唤醒尚未执行的任务并汇总指标。
 
 ## 模块依赖
 
@@ -136,8 +151,9 @@ flowchart TB
 | `VideoDecoder` | Annex-B packet | `ManagedVideoFrame` | Rockchip MPP |
 | `ManagedVideoFrame` | MPP Frame | `BoundedQueue` | MPP buffer API |
 | `BoundedQueue` | 解码线程 | 处理线程 | C++11 mutex、condition variable |
-| `RgaProcessor` | NV12 Frame | `RKNNDetector` | Rockchip RGA、dma-heap |
+| `RgaProcessor` | NV12 Frame | `SharedNpuScheduler` / `RKNNDetector` | Rockchip RGA、dma-heap |
 | `RKNNDetector` | RGB888 | Detection | RKNN Runtime |
+| `SharedNpuScheduler` | 每路 RGB888 task | 每路 Detection | C++11 thread、RKNN Runtime |
 | `VideoOverlay` | Detection + 只读 NV12 Frame | 独立的已绘制 NV12 Frame | CPU、DMA32、dma-buf sync |
 | `StreamEncoder` | 已绘制 NV12 Frame | `RtmpSink` | Rockchip MPP |
 | `RtmpSink` | H.264 packet | FLV/RTMP | FFmpeg avformat、avcodec |
@@ -146,9 +162,12 @@ flowchart TB
 
 ## 关键设计选择
 
-### 一路一 Pipeline
+### 一路一视频 Pipeline、共享多路 NPU
 
-该设计直接复用已验证的单路链路，资源边界清晰，便于异常隔离。代价是每路独立加载 RKNN context，随着路数增长会增加内存占用并竞争共享硬件资源。
+视频资源仍按路隔离，便于异常隔离。多路模式将 RKNN 模型、context 和实际 NPU 调用收敛到
+一个 Scheduler，避免多份模型和多个线程并发操作同一 context；代价是全部推理按 FIFO
+串行，Aggregate AI FPS 受单 context 的实际吞吐上限约束。单路位置参数模式不经过
+Scheduler，保持原有独立 `RKNNDetector` 兼容性。
 
 ### 固定容量、丢最旧帧
 
@@ -160,7 +179,7 @@ flowchart TB
 
 ## 当前架构边界
 
-- 没有共享 NPU 调度器，多路推理依赖各 Pipeline 独立 RKNN context。
+- 共享 Scheduler 仅实现 FIFO 公平性，尚未实现动态优先级或按流限速。
 - 没有音频 Demux、编码或复用链路。
 - 已有编码前画面 Overlay，但没有独立的检测结果元数据输出协议。
 - 没有断流重连、动态增删 Pipeline 或运行时配置热更新。
