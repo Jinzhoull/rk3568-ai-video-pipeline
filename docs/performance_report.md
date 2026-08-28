@@ -332,3 +332,115 @@ elements），使 head 0 尺寸校验失败。该实验立即回退，没有提�
 独立评估安全的 output preallocation 或 RKNN native tensor memory 路径；必须先用
 当前 Runtime 的完整输出验证检测正确性和实际收益。若要获得更高 AI FPS，仍需在
 单独阶段评估模型/运行时层面的方案，不能用伪造视频时间戳或降低检测阈值替代。
+
+## 2026-08-28：YOLOv5n INT8 模型量化
+
+本轮不重新训练，也不更换 YOLOv5n、视频线程、RGA、Overlay、MPP、RTMP、
+confidence=0.25 或 NMS=0.45。转换复用工程现有
+`model_convert/rknn_convert/yolov5n.onnx`（SHA-256
+`39f0f7e8e5dbb83fd05ebceff1df04662562727c830141d66eb4a108cdcd45dd`），
+该文件与现有 YOLOv5 目录中的 ONNX 一致；配套的本地预训练权重为
+`model_convert/yolov5/yolov5n.pt`。未从网络下载或重新训练模型。
+
+使用 SDK 自带 RKNN Toolkit2 `1.4.0-22dcfef4`、target `rk3568`、
+RGB/NHWC、mean `[0,0,0]`、std `[255,255,255]`、
+`asymmetric_quantized-8`、`normal`、`channel`。校准集从
+`/home/jzl/RK3568/workspace/mediamtx/test.mp4` 的 795 帧中均匀选取 80 张，
+约每秒一张，避免连续重复帧。新文件 `model/yolov5n_640_int8.rknn` 没有覆盖
+FP16 模型。
+
+在相同 600 输出帧的 RK3568 实时 A/B 中：
+
+| Metric | 640 FP16 | 640 INT8 |
+|---|---:|---:|
+| 模型大小 | 4,558,838 bytes | 2,445,879 bytes |
+| `rknn_inputs_set` | 61.699 ms | 1.080 ms |
+| `rknn_run` | 443.196 ms | 252.250 ms |
+| `rknn_outputs_get` | 51.055 ms | 43.125 ms |
+| RKNN API total | 555.954 ms | 296.459 ms |
+| AI Pipeline total | 566.739 ms | 307.460 ms |
+| AI FPS | 1.765 | 3.246 |
+| Video FPS | 9.950 | 9.947 |
+| CPU | 53% | 44% |
+| Max RSS | 264,672 KB | 215,792 KB |
+
+INT8 的 Runtime 输入为 INT8/NHWC/AFFINE（scale=0.00392157，zp=-128），
+三个 YOLO 检测头也是 INT8/AFFINE；现有 `want_float=1` 后处理路径保持不变。
+`rknn_run` 降低 43.1%，AI Pipeline total 降低 45.7%，AI FPS 提升 83.9%，
+而 Video FPS 基本不变。INT8 检测抽样持续出现 person、car、truck，框坐标正常，
+未见 NaN、inf 或异常框。FP16 基线抽样出现 bird；INT8 对 bird 的专项观察见下一节。
+由于 AI 队列只保留新帧，107 个 FP16 样本与 196 个 INT8 样本不是相同 source PTS
+的逐帧精度比较。
+
+## 2026-08-28：YOLOv5n 320×320 INT8
+
+仅在 640 INT8 通过后进行本阶段。没有重新训练：使用同一份本地
+`model_convert/yolov5/yolov5n.pt` 预训练权重，由现有 YOLOv5 导出脚本重新导出
+静态 320×320 ONNX。RKNN Toolkit2 1.4.0 实测不支持导出的 opset 13，因此重新以
+opset 12 导出；这只解决 Toolkit 格式兼容性，不改变网络、类别或阈值。320 INT8
+复用同一视频均匀抽取的 80 张校准图和相同量化配置。
+
+工程仅修改 YOLO 原始 detection head 的 grid 推导：从实际 output element count
+推导 grid，并按模型 input width/height 计算 x/y stride。RGA 输入尺寸继续来自
+RKNN tensor 属性，故自动变为 320×320；坐标仍映射至原始 768×576 视频并由既有
+Overlay 绘制。
+
+| Metric | 640 FP16 | 640 INT8 | 320 INT8 |
+|---|---:|---:|---:|
+| `rknn_run` | 443.196 ms | 252.250 ms | 63.308 ms |
+| `rknn_inputs_set` | 61.699 ms | 1.080 ms | 0.390 ms |
+| `rknn_outputs_get` | 51.055 ms | 43.125 ms | 7.060 ms |
+| RKNN API total | 555.954 ms | 296.459 ms | 70.763 ms |
+| AI Pipeline total | 566.739 ms | 307.460 ms | 73.792 ms |
+| AI FPS | 1.765 | 3.246 | 5.982 |
+| Video FPS | 9.950 | 9.947 | 9.953 |
+| CPU | 53% | 44% | 18% |
+| Max RSS | 264,672 KB | 215,792 KB | 119,808 KB |
+| RKNN 模型大小 | 4,558,838 bytes | 2,445,879 bytes | 2,316,214 bytes |
+
+320 INT8 Runtime 输入为 INT8/NHWC/AFFINE（scale=0.00392157、zp=-128）；output
+0 为 6300×85，三个原始 head 为 3×40×40×85、3×20×20×85、3×10×10×85，均为
+INT8/AFFINE。600 输出帧实测获得 361 次 AI 推理、3,137 个检测；person、car、truck
+持续正常，坐标范围正确，未见 NaN、inf 或错误框。320 相对 640 INT8 的
+`rknn_run` 再降低 74.9%，AI total 再降低 76.0%，AI FPS 提升 84.3%。
+
+小目标 bird 的历史抽样仅说明异步运行未选择完全相同的 source PTS，不能量化为漏检率。
+
+## 2026-08-28：默认模型结论
+
+项目不重新训练模型，继续使用已有 YOLOv5n 预训练模型，并通过 SDK 自带 RKNN
+Toolkit2 完成 INT8 量化。当前默认模型确定为 `model/yolov5n_320_int8.rknn`：输入尺寸
+由 640×640 降至 320×320，RGA 从 RKNN tensor 属性适配输入尺寸，YOLO detection head
+grid 从 output tensor 推导，坐标继续映射到原视频后由 Overlay 绘制。640 FP16 和 640
+INT8 模型及其转换能力保留为历史 Benchmark 对照。
+
+标准回归输入固定为 `/home/jzl/RK3568/workspace/mediamtx/test.mp4`。此视频的实际
+检测回归对象是 person 和 car，要求类别、置信度、框坐标、Overlay 和实时输出均正常。
+此前 bird 的抽样观察不再作为该视频的模型精度判断依据。
+
+当前推荐配置的标准实测为 Video Output FPS 约 9.95、AI FPS 约 5.98、`rknn_run`
+约 63.3 ms、AI Pipeline total 约 73.8 ms；相对 640 INT8，320 INT8 的 AI FPS 实测
+提高 84.3%，同时保持约 10 fps 的视频输出。该结论只代表本项目的固定视频、模型、
+阈值和 RK3568 环境，不替代独立的有标注精度评测。
+
+### 默认模型收尾回归
+
+继续使用上述固定环境和 `max-frames=600` 的实际板端回归结果如下；此项不是新的性能
+实验，只验证默认模型切换后的完整链路。
+
+| 指标 | 实测值 |
+|---|---:|
+| Video Output FPS | 9.985 |
+| AI FPS | 5.946 |
+| `rknn_run` | 63.234 ms |
+| AI Pipeline total | 73.742 ms |
+| AI 推理次数 | 357 |
+| 视频输出帧 | 600 |
+| RGA 输入 | 320×320 RGB888 |
+| RGA direct / copied | 357 / 0 |
+| 最大 RSS | 122,272 KB |
+
+日志中 person 和 car 持续正常，检测框位于 768×576 源视频范围，未出现 NaN、inf 或
+越界框。RK3568 发布到 MediaMTX 的 `live/demo` 已由 Ubuntu 从
+`rtsp://127.0.0.1:8554/live/demo` 连续解码 100 帧（约 9.4 秒媒体时间）且无解码错误；
+输出包含 Detection Overlay。

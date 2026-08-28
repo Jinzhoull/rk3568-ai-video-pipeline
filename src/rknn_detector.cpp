@@ -330,7 +330,6 @@ bool RKNNDetector::postprocessRawOutputs(
         return false;
     }
 
-    static const int grids[3] = {80, 40, 20};
     static const float anchors[3][3][2] = {
         {{10.0f, 13.0f}, {16.0f, 30.0f}, {33.0f, 23.0f}},
         {{30.0f, 61.0f}, {62.0f, 45.0f}, {59.0f, 119.0f}},
@@ -356,18 +355,29 @@ bool RKNNDetector::postprocessRawOutputs(
         std::chrono::steady_clock::now();
     for(int head_index = 0; head_index < 3; ++head_index)
     {
-        const int grid = grids[head_index];
         const int output_index = head_index + 1;
-        const size_t expected_elements = static_cast<size_t>(3) *
-            kYoloValuesPerCandidate * grid * grid;
+        const size_t values_per_grid_cell = static_cast<size_t>(3) *
+            kYoloValuesPerCandidate;
+        const size_t element_count = output_attributes_[output_index].n_elems;
         if(!outputs[output_index].buf ||
-           output_attributes_[output_index].n_elems != expected_elements)
+           element_count == 0 || element_count % values_per_grid_cell != 0)
         {
             printf(
-                "unsupported YOLOv5 head %d: elements=%u expected=%zu\n",
+                "unsupported YOLOv5 head %d: elements=%u\n",
                 head_index,
-                output_attributes_[output_index].n_elems,
-                expected_elements);
+                output_attributes_[output_index].n_elems);
+            return false;
+        }
+
+        const size_t grid_cells = element_count / values_per_grid_cell;
+        const int grid = static_cast<int>(std::sqrt(grid_cells));
+        if(grid <= 0 || static_cast<size_t>(grid) * grid != grid_cells ||
+           input_width_ % grid != 0 || input_height_ % grid != 0)
+        {
+            printf(
+                "unsupported YOLOv5 head %d grid: elements=%u\n",
+                head_index,
+                output_attributes_[output_index].n_elems);
             return false;
         }
 
@@ -381,7 +391,8 @@ bool RKNNDetector::postprocessRawOutputs(
             return output[index];
         };
 
-        const float stride = static_cast<float>(input_width_) / grid;
+        const float x_stride = static_cast<float>(input_width_) / grid;
+        const float y_stride = static_cast<float>(input_height_) / grid;
         for(int anchor = 0; anchor < 3; ++anchor)
         {
             for(int y = 0; y < grid; ++y)
@@ -444,9 +455,9 @@ bool RKNNDetector::postprocessRawOutputs(
                     }
 
                     float center_x =
-                        (sigmoid(raw_x) * 2.0f - 0.5f + x) * stride;
+                        (sigmoid(raw_x) * 2.0f - 0.5f + x) * x_stride;
                     float center_y =
-                        (sigmoid(raw_y) * 2.0f - 0.5f + y) * stride;
+                        (sigmoid(raw_y) * 2.0f - 0.5f + y) * y_stride;
                     float width = std::pow(
                         sigmoid(raw_width) * 2.0f, 2.0f) *
                         anchors[head_index][anchor][0];

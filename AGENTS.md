@@ -76,7 +76,8 @@ MVP 开发路线：
 - RK3568 阶段 5 双路基准通过：两路各处理 50 帧耗时 41.803 秒，聚合吞吐 2.392 fps，每路等效吞吐 1.196 fps，CPU 时间占比 71.0%，最大 RSS 103,576 KB；两路均无队列丢帧且 RGA 全部直通，输出完整解码无错误。
 - `README.md`、`docs/architecture.md` 和 `docs/performance_report.md` 已生成，性能报告只记录真实实测数据并明确未采集项。
 - `CMakeLists.txt` 当前链接 FFmpeg、RGA、MPP、RKNN Runtime 和 `pthread`。
-- `model/yolov5n.rknn` 和 `labels.txt` 已存在。
+- 默认模型为 `model/yolov5n_320_int8.rknn`；`model/yolov5n.rknn`（640 FP16）和
+  `model/yolov5n_640_int8.rknn`（640 INT8）保留为历史 Benchmark 对照，`labels.txt` 已存在。
 - `build/ai_stream_demo` 已存在，并且是 ARM aarch64 可执行文件。
 
 MVP 可复用代码：
@@ -86,7 +87,8 @@ MVP 可复用代码：
 - `../rknn_test/main.cpp`：可复用模型加载、`rknn_init`、版本查询、输入设置、`rknn_run`、输出获取、输出释放和 context 销毁流程。
 - `src/video_decoder.cpp` 与 `include/video_decoder.h`：复用现有 `VideoDecoder` 解码封装作为 MVP 的 MPP 解码起点。
 - `src/rknn_detector.cpp` 与 `include/rknn_detector.h`：复用现有 RKNN 模型加载和 context 生命周期代码，补齐真实推理。
-- `model/yolov5n.rknn` 与 `labels.txt`：复用现有 YOLOv5n RKNN 模型和标签。
+- `model/yolov5n_320_int8.rknn` 与 `labels.txt`：当前默认复用的 YOLOv5n INT8 模型和标签；
+  两个 640 模型继续保留作历史 Benchmark 对照。
 - `../common/mpp/`、`../common/rga/` 和 `../common/toolchain.cmake`：继续复用已验证的 ARM64 库、头文件和交叉编译配置。
 
 ## RK3568 硬件环境

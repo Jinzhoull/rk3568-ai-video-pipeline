@@ -45,6 +45,17 @@ flowchart LR
 
 项目继续使用现有 FFmpeg、MPP、RGA 和 RKNN 方案，没有替换硬件媒体链路。
 
+## 当前推荐模型
+
+默认运行模型为 `model/yolov5n_320_int8.rknn`（YOLOv5n 320×320 INT8）。命令行
+显式传入 `[model]` 或 `--model <path>` 时仍可选择 `yolov5n.rknn`（640 FP16）或
+`yolov5n_640_int8.rknn`（640 INT8）作历史 Benchmark 对照。
+
+标准循环 RTSP 输入 `mediamtx/test.mp4` 的真实 RK3568 实测结果为：Video Output FPS
+约 9.95、AI FPS 约 5.98、`rknn_run` 平均约 63.3 ms、AI Pipeline total 平均约
+73.8 ms。该标准视频的模型回归对象为 **person** 和 **car**；此前日志中的 bird
+抽样结果不再作为该视频的模型精度判断依据。
+
 ## 工程结构
 
 ```text
@@ -62,7 +73,9 @@ ai_stream_demo/
 │   └── mvp_development_plan.md
 ├── include/                 # 模块接口与公共数据结构
 ├── model/
-│   └── yolov5n.rknn
+│   ├── yolov5n_320_int8.rknn  # 默认推荐模型
+│   ├── yolov5n_640_int8.rknn  # 历史 Benchmark 对照
+│   └── yolov5n.rknn           # 历史 FP16 Benchmark 对照
 ├── src/                     # 模块实现与程序入口
 └── labels.txt               # COCO 80 类标签
 ```
@@ -113,7 +126,7 @@ cmake --build . -j4
 ```bash
 ssh rk3568 "mkdir -p /root/apps/ai_stream_demo/model"
 scp build/ai_stream_demo labels.txt rk3568:/root/apps/ai_stream_demo/
-scp model/yolov5n.rknn rk3568:/root/apps/ai_stream_demo/model/
+scp model/yolov5n_320_int8.rknn rk3568:/root/apps/ai_stream_demo/model/
 ```
 
 进入板端目录：
@@ -138,7 +151,7 @@ cd /root/apps/ai_stream_demo
 ```bash
 ./ai_stream_demo \
   ./test.mp4 ./output.flv \
-  ./model/yolov5n.rknn ./labels.txt 100 3
+  ./model/yolov5n_320_int8.rknn ./labels.txt 100 3
 ```
 
 RTMP 输出示例：
@@ -146,7 +159,7 @@ RTMP 输出示例：
 ```bash
 ./ai_stream_demo \
   ./test.mp4 rtmp://192.168.50.10:1935/live/demo \
-  ./model/yolov5n.rknn ./labels.txt 100 3
+  ./model/yolov5n_320_int8.rknn ./labels.txt 100 3
 ```
 
 `max-frames=0` 表示处理到输入结束。`queue-capacity` 必须大于 0，默认值为 3。
@@ -175,7 +188,7 @@ cd /root/apps/ai_stream_demo
 ./ai_stream_demo \
   rtsp://192.168.50.10:8554/live/input \
   rtmp://192.168.50.10:1935/live/demo \
-  ./yolov5n.rknn ./labels.txt 0 3
+  ./model/yolov5n_320_int8.rknn ./labels.txt 0 3
 ```
 
 VLC 和 Ubuntu 拉流地址均为：
@@ -190,7 +203,7 @@ rtmp://192.168.50.10:1935/live/demo
 ./ai_stream_demo \
   --stream camera-a ./a.mp4 ./a.flv \
   --stream camera-b ./b.mp4 ./b.flv \
-  --model ./model/yolov5n.rknn \
+  --model ./model/yolov5n_320_int8.rknn \
   --labels ./labels.txt \
   --max-frames 100 \
   --queue-capacity 3
@@ -217,7 +230,9 @@ decoded=121 processed=100 dropped=0 max_queue_depth=23 rga_direct=100 rga_copied
 
 ## 已测性能摘要
 
-测试环境为真实 RK3568，输入为 H.264 High、640×360、30 fps、12.23 秒 MP4，RKNN 输入为 640×640×3。
+以下为阶段五的历史 640×640 FP16 基准。当前推荐配置的实时标准输入为
+`mediamtx/test.mp4`（768×576、10 fps），RKNN 输入为 320×320 INT8；其最新实测数据见
+[性能报告](docs/performance_report.md)。
 
 | 场景 | 处理帧 | 墙钟时间 | 聚合吞吐 | 最大 RSS | 丢帧 | RGA 源图拷贝 |
 |---|---:|---:|---:|---:|---:|---:|
