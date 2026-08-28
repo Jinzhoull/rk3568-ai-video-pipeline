@@ -35,6 +35,15 @@ public:
     double inferenceFps() const;
 
 private:
+    struct InferenceQueueFrame
+    {
+        InferenceQueueFrame();
+        explicit InferenceQueueFrame(const VideoFrame& frame);
+
+        ManagedVideoFrame managed_frame;
+        std::chrono::steady_clock::time_point queued_at;
+    };
+
     struct DetectionSnapshot
     {
         std::vector<Detection> detections;
@@ -50,6 +59,7 @@ private:
     bool processVideoFrame(const VideoFrame& frame);
     bool initializeOutput(const VideoFrame& frame);
     void paceRealtimeOutput();
+    void printAiCadenceStats() const;
     std::vector<Detection> latestDetectionsForFrame(
         const VideoFrame& frame,
         int64_t& detection_pts) const;
@@ -83,7 +93,7 @@ private:
     std::atomic<bool> decode_failed_;
     std::atomic<bool> inference_failed_;
     std::unique_ptr<BoundedQueue<ManagedVideoFrame>> frame_queue_;
-    std::unique_ptr<BoundedQueue<ManagedVideoFrame>> inference_queue_;
+    std::unique_ptr<BoundedQueue<InferenceQueueFrame>> inference_queue_;
     BoundedQueueStats queue_stats_;
     BoundedQueueStats inference_queue_stats_;
     mutable std::mutex detection_mutex_;
@@ -96,6 +106,21 @@ private:
     std::chrono::steady_clock::time_point first_inference_time_;
     std::chrono::steady_clock::time_point last_inference_time_;
     LatencyStats ai_pipeline_stats_;
+    LatencyStats ai_queue_push_interval_stats_;
+    LatencyStats inference_queue_wait_stats_;
+    LatencyStats inference_queue_residence_stats_;
+    LatencyStats inference_start_interval_stats_;
+    LatencyStats inference_completion_to_start_stats_;
+    LatencyStats inference_completion_to_wait_stats_;
+    bool ai_queue_push_timing_started_;
+    bool inference_start_timing_started_;
+    bool inference_completion_timing_started_;
+    std::chrono::steady_clock::time_point last_ai_queue_push_time_;
+    std::chrono::steady_clock::time_point last_inference_start_time_;
+    std::chrono::steady_clock::time_point last_inference_completion_time_;
+    size_t ai_queue_push_interval_under_50ms_;
+    size_t ai_queue_push_interval_50_to_150ms_;
+    size_t ai_queue_push_interval_at_least_150ms_;
 };
 
 #endif

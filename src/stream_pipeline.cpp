@@ -27,7 +27,13 @@ StreamPipeline::StreamPipeline()
       decode_failed_(false),
       inference_failed_(false),
       video_timing_started_(false),
-      inference_timing_started_(false)
+      inference_timing_started_(false),
+      ai_queue_push_timing_started_(false),
+      inference_start_timing_started_(false),
+      inference_completion_timing_started_(false),
+      ai_queue_push_interval_under_50ms_(0),
+      ai_queue_push_interval_50_to_150ms_(0),
+      ai_queue_push_interval_at_least_150ms_(0)
 {
     memset(&queue_stats_, 0, sizeof(queue_stats_));
     memset(&inference_queue_stats_, 0, sizeof(inference_queue_stats_));
@@ -35,6 +41,18 @@ StreamPipeline::StreamPipeline()
     latest_detection_.frame_width = 0;
     latest_detection_.frame_height = 0;
     latest_detection_.valid = false;
+}
+
+StreamPipeline::InferenceQueueFrame::InferenceQueueFrame()
+    : queued_at(std::chrono::steady_clock::now())
+{
+}
+
+StreamPipeline::InferenceQueueFrame::InferenceQueueFrame(
+    const VideoFrame& frame)
+    : managed_frame(frame),
+      queued_at(std::chrono::steady_clock::now())
+{
 }
 
 bool StreamPipeline::run(const PipelineConfig& config)
@@ -45,6 +63,12 @@ bool StreamPipeline::run(const PipelineConfig& config)
     inference_frame_count_ = 0;
     inference_detection_count_ = 0;
     ai_pipeline_stats_.reset();
+    ai_queue_push_interval_stats_.reset();
+    inference_queue_wait_stats_.reset();
+    inference_queue_residence_stats_.reset();
+    inference_start_interval_stats_.reset();
+    inference_completion_to_start_stats_.reset();
+    inference_completion_to_wait_stats_.reset();
     last_output_pts_ = -1;
     output_initialized_ = false;
     output_pacing_started_ = false;
@@ -53,6 +77,12 @@ bool StreamPipeline::run(const PipelineConfig& config)
     inference_failed_ = false;
     video_timing_started_ = false;
     inference_timing_started_ = false;
+    ai_queue_push_timing_started_ = false;
+    inference_start_timing_started_ = false;
+    inference_completion_timing_started_ = false;
+    ai_queue_push_interval_under_50ms_ = 0;
+    ai_queue_push_interval_50_to_150ms_ = 0;
+    ai_queue_push_interval_at_least_150ms_ = 0;
     memset(&queue_stats_, 0, sizeof(queue_stats_));
     memset(&inference_queue_stats_, 0, sizeof(inference_queue_stats_));
 
@@ -71,7 +101,7 @@ bool StreamPipeline::run(const PipelineConfig& config)
     frame_queue_.reset(
         new BoundedQueue<ManagedVideoFrame>(config_.queue_capacity));
     inference_queue_.reset(
-        new BoundedQueue<ManagedVideoFrame>(kInferenceQueueCapacity));
+        new BoundedQueue<InferenceQueueFrame>(kInferenceQueueCapacity));
 
     printf(
         "[%s] pipeline initializing, video_queue_capacity=%d, "
@@ -136,6 +166,7 @@ bool StreamPipeline::run(const PipelineConfig& config)
     rga_processor_.printProfilingStats();
     detector_.printProfilingStats();
     printLatencyStats("AI Pipeline total", ai_pipeline_stats_);
+    printAiCadenceStats();
 
     const bool pipeline_failed = failed || decode_failed_ ||
                                  inference_failed_ || frame_count_ == 0 ||
@@ -303,15 +334,41 @@ void StreamPipeline::decodeLoop()
 
 void StreamPipeline::inferenceLoop()
 {
-    ManagedVideoFrame managed_frame;
-    while(inference_queue_->waitPop(managed_frame))
+    InferenceQueueFrame queued_frame;
+    while(true)
     {
+        const std::chrono::steady_clock::time_point wait_start =
+            std::chrono::steady_clock::now();
+        if(!inference_queue_->waitPop(queued_frame))
+            break;
+
+        const std::chrono::steady_clock::time_point inference_start =
+            std::chrono::steady_clock::now();
         if(stop_requested_)
             break;
 
-        const VideoFrame& frame = managed_frame.frame();
-        const std::chrono::steady_clock::time_point pipeline_start =
-            std::chrono::steady_clock::now();
+        if(inference_completion_timing_started_)
+        {
+            inference_completion_to_wait_stats_.add(
+                wait_start - last_inference_completion_time_);
+        }
+        inference_queue_wait_stats_.add(inference_start - wait_start);
+        inference_queue_residence_stats_.add(
+            inference_start - queued_frame.queued_at);
+        if(inference_start_timing_started_)
+        {
+            inference_start_interval_stats_.add(
+                inference_start - last_inference_start_time_);
+        }
+        if(inference_completion_timing_started_)
+        {
+            inference_completion_to_start_stats_.add(
+                inference_start - last_inference_completion_time_);
+        }
+        last_inference_start_time_ = inference_start;
+        inference_start_timing_started_ = true;
+
+        const VideoFrame& frame = queued_frame.managed_frame.frame();
         uint8_t* rgb_data = nullptr;
         size_t rgb_size = 0;
         if(!rga_processor_.process(frame, rgb_data, rgb_size))
@@ -331,13 +388,15 @@ void StreamPipeline::inferenceLoop()
             inference_failed_ = true;
             break;
         }
-        ai_pipeline_stats_.add(
-            std::chrono::steady_clock::now() - pipeline_start);
+        const std::chrono::steady_clock::time_point inference_complete =
+            std::chrono::steady_clock::now();
+        ai_pipeline_stats_.add(inference_complete - inference_start);
+        last_inference_completion_time_ = inference_complete;
+        inference_completion_timing_started_ = true;
 
         ++inference_frame_count_;
         inference_detection_count_ += detections.size();
-        const std::chrono::steady_clock::time_point now =
-            std::chrono::steady_clock::now();
+        const std::chrono::steady_clock::time_point now = inference_complete;
         if(!inference_timing_started_)
         {
             first_inference_time_ = now;
@@ -382,10 +441,11 @@ bool StreamPipeline::queueDecodedFrames(int timeout_ms)
         if(frame.buffer)
         {
             ManagedVideoFrame video_frame(frame);
-            ManagedVideoFrame inference_frame(frame);
+            InferenceQueueFrame inference_frame(frame);
             decoder_.releaseFrame();
 
-            if(!video_frame.valid() || !inference_frame.valid())
+            if(!video_frame.valid() ||
+               !inference_frame.managed_frame.valid())
             {
                 decode_failed_ = true;
                 return false;
@@ -396,6 +456,25 @@ bool StreamPipeline::queueDecodedFrames(int timeout_ms)
                 return false;
             if(!inference_queue_->push(std::move(inference_frame)))
                 return false;
+
+            const std::chrono::steady_clock::time_point pushed_at =
+                std::chrono::steady_clock::now();
+            if(ai_queue_push_timing_started_)
+            {
+                const std::chrono::steady_clock::duration interval =
+                    pushed_at - last_ai_queue_push_time_;
+                ai_queue_push_interval_stats_.add(interval);
+                const int64_t interval_ms = std::chrono::duration_cast<
+                    std::chrono::milliseconds>(interval).count();
+                if(interval_ms < 50)
+                    ++ai_queue_push_interval_under_50ms_;
+                else if(interval_ms < 150)
+                    ++ai_queue_push_interval_50_to_150ms_;
+                else
+                    ++ai_queue_push_interval_at_least_150ms_;
+            }
+            last_ai_queue_push_time_ = pushed_at;
+            ai_queue_push_timing_started_ = true;
         }
         else
         {
@@ -516,6 +595,41 @@ void StreamPipeline::paceRealtimeOutput()
     }
 
     last_paced_output_time_ = now;
+}
+
+void StreamPipeline::printAiCadenceStats() const
+{
+    printLatencyStats(
+        "AI queue push interval (decoded frame enters AI queue)",
+        ai_queue_push_interval_stats_);
+    printLatencyStats(
+        "AI inference_queue waitPop wait",
+        inference_queue_wait_stats_);
+    printLatencyStats(
+        "AI queue residence (push to inference start)",
+        inference_queue_residence_stats_);
+    printLatencyStats(
+        "AI inference start interval",
+        inference_start_interval_stats_);
+    printLatencyStats(
+        "AI inference completion to next start",
+        inference_completion_to_start_stats_);
+    printLatencyStats(
+        "AI inference completion to next waitPop",
+        inference_completion_to_wait_stats_);
+    printf(
+        "[AI cadence] queue_pushes=%zu queue_pops=%zu queue_dropped=%zu "
+        "queue_max_depth=%zu queue_current_depth=%zu "
+        "push_intervals_lt50ms=%zu push_intervals_50to150ms=%zu "
+        "push_intervals_ge150ms=%zu\n",
+        inference_queue_stats_.pushed,
+        inference_queue_stats_.popped,
+        inference_queue_stats_.dropped,
+        inference_queue_stats_.maximum_depth,
+        inference_queue_stats_.current_depth,
+        ai_queue_push_interval_under_50ms_,
+        ai_queue_push_interval_50_to_150ms_,
+        ai_queue_push_interval_at_least_150ms_);
 }
 
 std::vector<Detection> StreamPipeline::latestDetectionsForFrame(
