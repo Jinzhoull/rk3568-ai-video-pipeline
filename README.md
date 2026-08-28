@@ -63,9 +63,11 @@ flowchart LR
 ai_stream_demo/
 ├── CMakeLists.txt
 ├── AGENTS.md
+├── run.sh                   # 使用默认配置的一键启动脚本
 ├── README.md
 ├── config/
-│   └── config.yaml          # 当前为空，程序尚未读取该文件
+│   ├── config.yaml          # 默认单路配置
+│   └── config_multi.yaml    # 双路配置示例
 ├── docs/
 │   ├── architecture.md
 │   ├── performance_report.md
@@ -96,6 +98,7 @@ ai_stream_demo/
 | `RtmpSink` | FLV 封装、文件写入、RTMP 推流和受超时保护的网络 I/O |
 | `StreamPipeline` | 单路资源组合、解码生产线程和 AI/编码消费线程 |
 | `PipelineManager` | 多路启动、独立线程、异常隔离和运行状态汇总 |
+| `ConfigLoader` | 读取固定 schema 的配置文件，并转换为既有 `PipelineConfig` |
 
 ## 开发环境
 
@@ -137,7 +140,62 @@ ssh rk3568
 cd /root/apps/ai_stream_demo
 ```
 
+部署配置启动功能时还需要同步部署可执行文件、`run.sh` 和 `config/` 目录：
+
+```bash
+scp build/ai_stream_demo run.sh rk3568:/root/apps/ai_stream_demo/
+scp config/config.yaml config/config_multi.yaml rk3568:/root/apps/ai_stream_demo/config/
+```
+
 ## 运行方式
+
+### 配置文件与一键启动（推荐）
+
+默认配置为单路 RTSP 输入和 RTMP 输出。在 RK3568 的项目目录执行：
+
+```bash
+./run.sh
+```
+
+该脚本会切换到自身所在的项目根目录，并执行：
+
+```bash
+./ai_stream_demo --config ./config/config.yaml
+```
+
+也可以直接指定单路默认配置或双路示例配置：
+
+```bash
+./ai_stream_demo --config ./config/config.yaml
+./ai_stream_demo --config ./config/config_multi.yaml
+```
+
+配置文件只支持当前工程所需的固定字段，不是完整 YAML 实现：
+
+```yaml
+model: ./model/yolov5n_320_int8.rknn
+labels: ./labels.txt
+max_frames: 0
+queue_capacity: 3
+
+streams:
+  - name: camera0
+    input: rtsp://192.168.50.10:8554/live/input
+    output: rtmp://192.168.50.10:1935/live/demo
+```
+
+`streams` 可包含多路条目；每项必须依次包含 `name`、`input` 和 `output`。顶层字段仅支持
+`model`、`labels`、`max_frames`、`queue_capacity` 和 `streams`，并须在 `streams` 前指定。
+配置模式与 CLI 模式互斥，不能混用 `--config`、`--stream`、`--model` 等参数。程序会在启动
+Pipeline 前检查空字段、队列容量和配置语法；重复 stream 名称或输出 URL 则继续由既有
+`PipelineManager` 拒绝。配置中的相对路径按启动 `ai_stream_demo` 时的当前工作目录解释；
+`run.sh` 因此适合直接从任意目录调用。
+
+可通过以下命令查看三种运行方式：
+
+```bash
+./ai_stream_demo --help
+```
 
 ### 单路
 
@@ -272,7 +330,7 @@ ffmpeg -v error -i ./output.flv -f null -
 - 多路 Pipeline 各自加载一个 RKNN context，尚未实现统一 NPU 调度器。
 - 当前没有 Decode、RGA、RKNN、Encode 和 E2E 延迟的 P50/P95/P99 埋点。
 - 已完成 MediaMTX/循环 RTSP 输入的短时断线恢复验证；尚未完成小时级或更长时间的稳定性、温升和功耗测试。
-- `config/config.yaml` 当前为空，运行参数来自命令行。
+- 配置加载仅面向本项目固定 schema，不支持 YAML 锚点、复杂嵌套或通用 YAML 语法。
 
 ## 文档
 

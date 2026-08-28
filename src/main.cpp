@@ -3,6 +3,7 @@
 #include <string.h>
 #include <signal.h>
 
+#include "config_loader.h"
 #include "pipeline_manager.h"
 #include "stream_pipeline.h"
 
@@ -23,7 +24,10 @@ void printUsage(const char* executable)
         "  %s --stream <name> <input> <output> "
         "[--stream <name> <input> <output> ...] "
         "[--model <path>] [--labels <path>] [--max-frames <count>] "
-        "[--queue-capacity <count>]\n",
+        "[--queue-capacity <count>]\n"
+        "configuration file:\n"
+        "  %s --config <path>\n",
+        executable,
         executable,
         executable);
 }
@@ -155,6 +159,26 @@ bool runMultipleStreams(int argc, char* argv[])
 
     return manager.runAll();
 }
+
+bool runConfigFile(const char* path)
+{
+    std::vector<PipelineConfig> configs;
+    std::string error_message;
+    if(!ConfigLoader::load(path, configs, error_message))
+    {
+        printf("config error: %s\n", error_message.c_str());
+        return false;
+    }
+
+    PipelineManager manager;
+    for(const PipelineConfig& config : configs)
+    {
+        if(!manager.addPipeline(config))
+            return false;
+    }
+
+    return manager.runAll();
+}
 }
 
 int main(int argc, char* argv[])
@@ -165,12 +189,36 @@ int main(int argc, char* argv[])
         return -1;
     }
 
+    if(argc == 2 &&
+       (strcmp(argv[1], "--help") == 0 || strcmp(argv[1], "-h") == 0))
+    {
+        printUsage(argv[0]);
+        return 0;
+    }
+
     avformat_network_init();
     signal(SIGPIPE, SIG_IGN);
 
-    bool success = strcmp(argv[1], "--stream") == 0
-        ? runMultipleStreams(argc, argv)
-        : runSingleStream(argc, argv);
+    bool success = false;
+    if(strcmp(argv[1], "--config") == 0)
+    {
+        if(argc != 3)
+        {
+            printf("--config mode cannot be combined with CLI stream options\n");
+        }
+        else
+        {
+            success = runConfigFile(argv[2]);
+        }
+    }
+    else if(strcmp(argv[1], "--stream") == 0)
+    {
+        success = runMultipleStreams(argc, argv);
+    }
+    else
+    {
+        success = runSingleStream(argc, argv);
+    }
 
     avformat_network_deinit();
 

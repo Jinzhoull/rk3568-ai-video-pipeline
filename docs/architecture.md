@@ -110,6 +110,8 @@ sequenceDiagram
 ```mermaid
 flowchart TB
     CLI[main / CLI] --> Manager[PipelineManager]
+    Config[main --config] --> Loader[ConfigLoader\nfixed schema]
+    Loader --> Manager
 
     Manager --> P1[StreamPipeline A]
     Manager --> P2[StreamPipeline B]
@@ -128,6 +130,11 @@ flowchart TB
 
 `PipelineManager` 为每个配置启动一个工作线程。每个 `StreamPipeline` 内部再启动一个解码线程，因此当前每路至少包含一个管理/处理线程和一个解码生产线程。一路初始化或运行失败不会中断其他 Pipeline；所有线程结束后，Manager 汇总每路成功状态和运行指标。
 
+`main` 只在入口处选择 CLI 或 `--config <path>` 两种互斥模式。配置模式由轻量
+`ConfigLoader` 读取 `model`、`labels`、`max_frames`、`queue_capacity` 和 `streams`，把每个
+stream 转换为原有 `PipelineConfig` 后交给同一个 `PipelineManager`。它不创建第二套
+Pipeline 管理、线程或资源生命周期逻辑；该加载器只支持项目示例中的固定 YAML 子集。
+
 ## 模块依赖
 
 | 模块 | 上游 | 下游 | 主要外部依赖 |
@@ -143,6 +150,7 @@ flowchart TB
 | `RtmpSink` | H.264 packet | FLV/RTMP | FFmpeg avformat、avcodec |
 | `StreamPipeline` | `PipelineConfig` | `PipelineStatus` | pthread / C++ thread |
 | `PipelineManager` | 多路配置 | 状态汇总 | C++ thread |
+| `ConfigLoader` | 固定 schema 配置文件 | `PipelineConfig` 列表 | C++11 iostream |
 
 ## 关键设计选择
 
@@ -178,4 +186,4 @@ RTMP 失败与视频处理解耦：`RtmpSink` 失联后 Video/AI 继续消费有
 - 已有编码前画面 Overlay，但没有独立的检测结果元数据输出协议。
 - 没有动态增删 Pipeline 或运行时配置热更新；RTSP/RTMP 短时断线自动恢复已实现。
 - 没有阶段延迟和 E2E 延迟的内置埋点。
-- `config/config.yaml` 尚未接入，当前配置来自命令行。
+- 配置加载不依赖第三方 YAML 库，仅支持本项目固定 schema；不支持完整 YAML 语法。

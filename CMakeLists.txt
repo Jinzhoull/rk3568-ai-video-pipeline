@@ -55,6 +55,8 @@ add_executable(
 
     src/common.cpp
 
+    src/config_loader.cpp
+
     src/video_source.cpp
 
     src/video_decoder.cpp

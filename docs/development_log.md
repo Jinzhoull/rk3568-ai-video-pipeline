@@ -142,3 +142,27 @@ RTSP publisher 后程序存活并重连，恢复发布后 Decoder、person/car�
 恢复后的 `rtsp://127.0.0.1:8554/live/demo` 拉取并解码 5 秒成功。短双路检查中停止
 stream-a 后它重连 18 次并恢复，stream-b 持续输出 300 帧（Video 9.924 fps、AI 6.015 fps），
 未受影响。
+
+## 2026-08-28：配置文件、多路配置管理与一键启动
+
+新增 `feat/config-management`，目标是复用既有 `PipelineManager` 和 `PipelineConfig`，为
+单路/多路启动增加易用入口，而不修改 Video/AI Pipeline、MPP、RGA、RKNN、Overlay 或网络
+重连逻辑。
+
+- 环境检查：ARM64 sysroot 中未发现 `yaml-cpp` 或 `libyaml`，因此没有引入新的板端依赖。
+- 实现：新增 `ConfigLoader`，只读取项目固定 schema：`model`、`labels`、`max_frames`、
+  `queue_capacity` 和 `streams`；每路 stream 为 `name`、`input`、`output`。该实现明确不是
+  通用 YAML parser，未知字段、重复字段、缺失字段、非法整数和不完整 stream 都会在启动
+  Pipeline 前以带行号的错误退出。
+- 入口：`main` 支持 `--config <path>`；配置模式和原位置参数/`--stream` CLI 互斥，原有 CLI
+  参数语义不变。每个已解析 stream 仍交给既有 `PipelineManager`，重复 name/output 检查仍由
+  Manager 统一完成。
+- 配置：`config/config.yaml` 是可用的单路默认配置，`config/config_multi.yaml` 展示双路配置；
+  `run.sh` 切换到项目根目录，检查可执行文件和默认配置后执行默认 `--config` 命令。
+
+RK3568 回归使用固定 `mediamtx/test.mp4` 的循环 RTSP 输入完成。`./run.sh`/单路 config
+启动后，camera0 正常加载 320×320 INT8，person/car 和 Overlay 正常，约 22 秒处理 210 个
+视频输出帧和 120 次 AI 推理（约 Video 10 fps、AI 6 fps），RTMP `live/demo` 正常。双路
+`config_multi.yaml` 正确创建 camera0/camera1，各自输入/输出独立，检测与 Overlay 正常。
+旧位置参数单路回归为 Video 9.390 fps、AI 6.700 fps（30 帧）；旧 `--stream` 双路回归为
+cli0 Video 9.472/AI 6.018 fps、cli1 Video 9.008/AI 6.192 fps（各 20 帧）。
