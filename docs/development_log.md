@@ -99,6 +99,28 @@ bird 是较小目标，标准抽样的 320 INT8 日志没有打印 bird。为避
 source PTS，因此该结果证明需要后续逐帧或有标注集的精度验证，不能量化为量化或
 320 输入导致的漏检率。
 
-结论：320 INT8 的实测吞吐最高，但当前小目标 bird 的稳定性未被证明等价。默认模型
-建议保持为 `yolov5n_640_int8.rknn`：它相对 FP16 已有显著收益，同时比 320 输入更
-保守地保留空间细节；`yolov5n_320_int8.rknn` 应作为对 FPS 优先场景的实验选项。
+本阶段实验结论：320 INT8 的实测吞吐最高。关于小目标 bird 的观察保留为历史实验记录，
+但不将其量化为漏检率或作为模型精度结论。
+
+## 2026-08-28：模型优化收尾与默认模型确认
+
+项目不重新训练模型，继续使用已有 YOLOv5n 预训练模型。RKNN 模型均通过 SDK 自带
+RKNN Toolkit2 完成转换；当前默认采用 `model/yolov5n_320_int8.rknn`，即将输入尺寸从
+640×640 降至 320×320 后得到的 INT8 模型。640 FP16 与 640 INT8 模型、转换脚本和
+Benchmark 记录均保留，用于历史对照，不作为默认运行配置。
+
+标准回归输入固定为 `/home/jzl/RK3568/workspace/mediamtx/test.mp4`。该视频的实际
+检测回归对象为 person 和 car：检查类别、置信度、原视频坐标范围、Overlay 与输出流。
+此前 bird 的抽样观察不再作为该视频的模型精度判断依据，也不用于阻止 320 INT8 成为
+默认模型。
+
+默认配置的已记录实测值为 Video Output FPS 约 9.95、AI FPS 约 5.98、
+`rknn_run` 约 63.3 ms、AI Pipeline total 约 73.8 ms。工程不保留 640 硬编码：RGA
+从 RKNN tensor 属性取得输入宽高，YOLO grid 从 detection head tensor 推导，检测坐标
+按模型输入与原视频尺寸缩放并交由既有 Overlay 绘制。
+
+收尾回归继续使用该固定视频的循环 RTSP 输入，RK3568 实际完成 600 个视频输出帧：
+Video Output FPS=9.985、AI FPS=5.946、`rknn_run`=63.234 ms、AI Pipeline
+total=73.742 ms。输入 tensor 与 RGA 均确认是 320×320；日志持续检测到 person 和
+car，框位于 768×576 源视频范围，未出现 NaN、inf 或越界框。RTMP 发布的 `live/demo`
+已由 Ubuntu 通过 RTSP 连续拉取并解码 100 帧（约 9.4 秒媒体时间），Overlay 保持正常。

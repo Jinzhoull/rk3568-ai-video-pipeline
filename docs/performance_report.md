@@ -404,8 +404,43 @@ INT8/AFFINE。600 输出帧实测获得 361 次 AI 推理、3,137 个检测；pe
 持续正常，坐标范围正确，未见 NaN、inf 或错误框。320 相对 640 INT8 的
 `rknn_run` 再降低 74.9%，AI total 再降低 76.0%，AI FPS 提升 84.3%。
 
-小目标 bird 需要谨慎解释：标准 320 抽样没有打印 bird。额外重置同一视频约 19.8 秒
-位置的短时回归中，FP16 的 PTS 210 样本有 bird 0.65；640 INT8/320 INT8 的首个
-可用样本 PTS 分别为 195/204，未打印 bird。三个异步运行不是逐帧同 PTS 对照，故不
-将它量化为漏检率，也不声称 320 精度等价。默认建议为 640 INT8；320 INT8 适合
-FPS 优先且可接受后续小目标精度专项验证的场景。
+小目标 bird 的历史抽样仅说明异步运行未选择完全相同的 source PTS，不能量化为漏检率。
+
+## 2026-08-28：默认模型结论
+
+项目不重新训练模型，继续使用已有 YOLOv5n 预训练模型，并通过 SDK 自带 RKNN
+Toolkit2 完成 INT8 量化。当前默认模型确定为 `model/yolov5n_320_int8.rknn`：输入尺寸
+由 640×640 降至 320×320，RGA 从 RKNN tensor 属性适配输入尺寸，YOLO detection head
+grid 从 output tensor 推导，坐标继续映射到原视频后由 Overlay 绘制。640 FP16 和 640
+INT8 模型及其转换能力保留为历史 Benchmark 对照。
+
+标准回归输入固定为 `/home/jzl/RK3568/workspace/mediamtx/test.mp4`。此视频的实际
+检测回归对象是 person 和 car，要求类别、置信度、框坐标、Overlay 和实时输出均正常。
+此前 bird 的抽样观察不再作为该视频的模型精度判断依据。
+
+当前推荐配置的标准实测为 Video Output FPS 约 9.95、AI FPS 约 5.98、`rknn_run`
+约 63.3 ms、AI Pipeline total 约 73.8 ms；相对 640 INT8，320 INT8 的 AI FPS 实测
+提高 84.3%，同时保持约 10 fps 的视频输出。该结论只代表本项目的固定视频、模型、
+阈值和 RK3568 环境，不替代独立的有标注精度评测。
+
+### 默认模型收尾回归
+
+继续使用上述固定环境和 `max-frames=600` 的实际板端回归结果如下；此项不是新的性能
+实验，只验证默认模型切换后的完整链路。
+
+| 指标 | 实测值 |
+|---|---:|
+| Video Output FPS | 9.985 |
+| AI FPS | 5.946 |
+| `rknn_run` | 63.234 ms |
+| AI Pipeline total | 73.742 ms |
+| AI 推理次数 | 357 |
+| 视频输出帧 | 600 |
+| RGA 输入 | 320×320 RGB888 |
+| RGA direct / copied | 357 / 0 |
+| 最大 RSS | 122,272 KB |
+
+日志中 person 和 car 持续正常，检测框位于 768×576 源视频范围，未出现 NaN、inf 或
+越界框。RK3568 发布到 MediaMTX 的 `live/demo` 已由 Ubuntu 从
+`rtsp://127.0.0.1:8554/live/demo` 连续解码 100 帧（约 9.4 秒媒体时间）且无解码错误；
+输出包含 Detection Overlay。

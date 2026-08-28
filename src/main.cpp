@@ -47,7 +47,7 @@ bool runSingleStream(int argc, char* argv[])
     config.name = "stream-0";
     config.input_url = argv[1];
     config.output_url = argv[2];
-    config.model_path = argc > 3 ? argv[3] : "model/yolov5n.rknn";
+    config.model_path = argc > 3 ? argv[3] : "model/yolov5n_320_int8.rknn";
     config.labels_path = argc > 4 ? argv[4] : "labels.txt";
     config.max_frames = 0;
     config.queue_capacity = 3;
@@ -76,7 +76,7 @@ bool runSingleStream(int argc, char* argv[])
 bool runMultipleStreams(int argc, char* argv[])
 {
     std::vector<PipelineConfig> configs;
-    std::string model_path = "model/yolov5n.rknn";
+    std::string model_path = "model/yolov5n_320_int8.rknn";
     std::string labels_path = "labels.txt";
     int max_frames = 0;
     int queue_capacity = 3;
