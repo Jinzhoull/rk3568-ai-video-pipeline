@@ -45,9 +45,60 @@ INT8 Runtime tensor 属性为 INT8/AFFINE：输入 scale=0.00392157、zero point
 0.0824342/37。`want_float=1` 保持不变，由 Runtime 将输出供现有浮点 YOLO
 后处理使用。
 
-检测回归中没有 NaN、inf 或异常框；日志持续出现 person、car、truck、bird 等类别，
-坐标保持在 768×576 原视频范围内。INT8 运行完成 196 次推理、共 1,957 个检测；
-FP16 为 107 次、1,035 个检测。异步 AI 队列会选择新帧，因此两个计数不表示相同
-帧的逐项精度比较；抽样结果未显示明显漏检或误检增加。
+检测回归中没有 NaN、inf 或异常框；INT8 日志持续出现 person、car、truck，坐标保持
+在 768×576 原视频范围内。FP16 基线抽样出现 bird；INT8 对 bird 的专项观察记录在
+下一阶段。INT8 运行完成 196 次推理、共 1,957 个检测；FP16 为 107 次、1,035 个
+检测。异步 AI 队列会选择新帧，因此两个计数不表示相同帧的逐项精度比较。
 
 结论：阶段一量化有效，保留 INT8 模型并进入 320×320 INT8 输入尺寸实验。
+
+## 2026-08-28：YOLOv5n 320×320 INT8 输入尺寸优化
+
+阶段一通过后，继续使用同一份本地 `yolov5n.pt` 预训练权重，不重新训练。使用现有
+YOLOv5 `export.py` 导出静态 320×320 ONNX；SDK Toolkit 1.4.0 实测拒绝 opset 13，
+因此使用兼容的 opset 12。该 ONNX 的完整输出为 6300×85，三层原始 detection head
+对应 40×40、20×20、10×10。
+
+- 校准数据：仍使用同一 `test.mp4` 均匀抽取的 80 张图，单独保存在
+  `model_convert/rknn_convert/calibration_320/`。
+- 量化配置：与 640 INT8 相同，即 RKNN Toolkit2 `1.4.0-22dcfef4`、RK3568、
+  RGB/NHWC、mean `[0,0,0]`、std `[255,255,255]`、
+  `asymmetric_quantized-8`、`normal`、`channel`。
+- 工程修改：`RKNNDetector::postprocessRawOutputs()` 不再硬编码 80/40/20；从每个
+  output tensor 的元素数推导方形 grid，并按实际模型 input width/height 计算 x/y
+  stride。RGA resize 继续通过 `RKNNDetector::inputWidth()`/`inputHeight()` 自动适配，
+  Overlay 仍使用原视频坐标。
+- 新模型：`model/yolov5n_320_int8.rknn`，不覆盖任何已有模型。
+
+320 Runtime tensor 属性为 INT8/NHWC/AFFINE 输入（scale=0.00392157，zp=-128）；
+raw output 0 为 6300×85，三个 detection head 的 shape 分别为
+3×40×40×85、3×20×20×85、3×10×10×85，均为 INT8/AFFINE。
+
+| 指标 | 640 FP16 | 640 INT8 | 320 INT8 |
+|---|---:|---:|---:|
+| `rknn_run` | 443.196 ms | 252.250 ms | 63.308 ms |
+| `rknn_inputs_set` | 61.699 ms | 1.080 ms | 0.390 ms |
+| `rknn_outputs_get` | 51.055 ms | 43.125 ms | 7.060 ms |
+| RKNN API total | 555.954 ms | 296.459 ms | 70.763 ms |
+| AI Pipeline total | 566.739 ms | 307.460 ms | 73.792 ms |
+| AI FPS | 1.765 | 3.246 | 5.982 |
+| Video FPS | 9.950 | 9.947 | 9.953 |
+| CPU | 53% | 44% | 18% |
+| Max RSS | 264,672 KB | 215,792 KB | 119,808 KB |
+| RKNN 模型大小 | 4,558,838 bytes | 2,445,879 bytes | 2,316,214 bytes |
+
+320 INT8 相对 640 INT8 将 `rknn_run` 再降低 74.9%，AI Pipeline total 再降低
+76.0%，AI FPS 提升 84.3%。标准 600 输出帧运行完成 361 次 320 推理、共 3,137 个
+检测；person、car、truck 的类别、置信度和 768×576 原视频坐标范围正常，未出现
+NaN、inf 或错误框。
+
+bird 是较小目标，标准抽样的 320 INT8 日志没有打印 bird。为避免把抽样差异当作
+精度结论，额外从同一视频约 19.8 秒位置重置 RTSP 输入并运行 120 输出帧：FP16 的
+首个可用样本（PTS 210）检测到 bird 0.65；640 INT8（PTS 195）和 320 INT8
+（PTS 204）的首个打印样本都未打印 bird。异步队列和 MPP 解码并未选择完全相同的
+source PTS，因此该结果证明需要后续逐帧或有标注集的精度验证，不能量化为量化或
+320 输入导致的漏检率。
+
+结论：320 INT8 的实测吞吐最高，但当前小目标 bird 的稳定性未被证明等价。默认模型
+建议保持为 `yolov5n_640_int8.rknn`：它相对 FP16 已有显著收益，同时比 320 输入更
+保守地保留空间细节；`yolov5n_320_int8.rknn` 应作为对 FPS 优先场景的实验选项。

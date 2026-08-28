@@ -367,6 +367,45 @@ FP16 模型。
 INT8 的 Runtime 输入为 INT8/NHWC/AFFINE（scale=0.00392157，zp=-128），
 三个 YOLO 检测头也是 INT8/AFFINE；现有 `want_float=1` 后处理路径保持不变。
 `rknn_run` 降低 43.1%，AI Pipeline total 降低 45.7%，AI FPS 提升 83.9%，
-而 Video FPS 基本不变。检测抽样持续出现 person、car、truck、bird，框坐标正常，
-未见 NaN、inf、异常框或明显漏检/误检增加。由于 AI 队列只保留新帧，107 个 FP16
-样本与 196 个 INT8 样本不是相同 source PTS 的逐帧精度比较。
+而 Video FPS 基本不变。INT8 检测抽样持续出现 person、car、truck，框坐标正常，
+未见 NaN、inf 或异常框。FP16 基线抽样出现 bird；INT8 对 bird 的专项观察见下一节。
+由于 AI 队列只保留新帧，107 个 FP16 样本与 196 个 INT8 样本不是相同 source PTS
+的逐帧精度比较。
+
+## 2026-08-28：YOLOv5n 320×320 INT8
+
+仅在 640 INT8 通过后进行本阶段。没有重新训练：使用同一份本地
+`model_convert/yolov5/yolov5n.pt` 预训练权重，由现有 YOLOv5 导出脚本重新导出
+静态 320×320 ONNX。RKNN Toolkit2 1.4.0 实测不支持导出的 opset 13，因此重新以
+opset 12 导出；这只解决 Toolkit 格式兼容性，不改变网络、类别或阈值。320 INT8
+复用同一视频均匀抽取的 80 张校准图和相同量化配置。
+
+工程仅修改 YOLO 原始 detection head 的 grid 推导：从实际 output element count
+推导 grid，并按模型 input width/height 计算 x/y stride。RGA 输入尺寸继续来自
+RKNN tensor 属性，故自动变为 320×320；坐标仍映射至原始 768×576 视频并由既有
+Overlay 绘制。
+
+| Metric | 640 FP16 | 640 INT8 | 320 INT8 |
+|---|---:|---:|---:|
+| `rknn_run` | 443.196 ms | 252.250 ms | 63.308 ms |
+| `rknn_inputs_set` | 61.699 ms | 1.080 ms | 0.390 ms |
+| `rknn_outputs_get` | 51.055 ms | 43.125 ms | 7.060 ms |
+| RKNN API total | 555.954 ms | 296.459 ms | 70.763 ms |
+| AI Pipeline total | 566.739 ms | 307.460 ms | 73.792 ms |
+| AI FPS | 1.765 | 3.246 | 5.982 |
+| Video FPS | 9.950 | 9.947 | 9.953 |
+| CPU | 53% | 44% | 18% |
+| Max RSS | 264,672 KB | 215,792 KB | 119,808 KB |
+| RKNN 模型大小 | 4,558,838 bytes | 2,445,879 bytes | 2,316,214 bytes |
+
+320 INT8 Runtime 输入为 INT8/NHWC/AFFINE（scale=0.00392157、zp=-128）；output
+0 为 6300×85，三个原始 head 为 3×40×40×85、3×20×20×85、3×10×10×85，均为
+INT8/AFFINE。600 输出帧实测获得 361 次 AI 推理、3,137 个检测；person、car、truck
+持续正常，坐标范围正确，未见 NaN、inf 或错误框。320 相对 640 INT8 的
+`rknn_run` 再降低 74.9%，AI total 再降低 76.0%，AI FPS 提升 84.3%。
+
+小目标 bird 需要谨慎解释：标准 320 抽样没有打印 bird。额外重置同一视频约 19.8 秒
+位置的短时回归中，FP16 的 PTS 210 样本有 bird 0.65；640 INT8/320 INT8 的首个
+可用样本 PTS 分别为 195/204，未打印 bird。三个异步运行不是逐帧同 PTS 对照，故不
+将它量化为漏检率，也不声称 320 精度等价。默认建议为 640 INT8；320 INT8 适合
+FPS 优先且可接受后续小目标精度专项验证的场景。
