@@ -11,6 +11,8 @@ extern "C"
 
 namespace
 {
+const int kNetworkIoTimeoutUs = 10000000;
+
 void printSinkError(const char* operation, int error_code)
 {
     char error_text[AV_ERROR_MAX_STRING_SIZE] = {0};
@@ -28,7 +30,8 @@ RtmpSink::RtmpSink()
       nominal_frame_duration_ms_(33),
       realtime_output_(false),
       realtime_clock_started_(false),
-      header_written_(false)
+      header_written_(false),
+      io_timeout_active_(false)
 {
 }
 
@@ -61,6 +64,9 @@ bool RtmpSink::open(
         return false;
     }
 
+    format_context_->interrupt_callback.callback = &RtmpSink::interruptCallback;
+    format_context_->interrupt_callback.opaque = this;
+
     video_stream_ = avformat_new_stream(format_context_, nullptr);
     if(!video_stream_)
     {
@@ -90,12 +96,19 @@ bool RtmpSink::open(
 
     if(!(format_context_->oformat->flags & AVFMT_NOFILE))
     {
+        AVDictionary* options = nullptr;
+        if(realtime_output_)
+            av_dict_set(&options, "rw_timeout", "10000000", 0);
+
+        beginIoTimeout();
         ret = avio_open2(
             &format_context_->pb,
             output_url.c_str(),
             AVIO_FLAG_WRITE,
-            nullptr,
-            nullptr);
+            &format_context_->interrupt_callback,
+            &options);
+        endIoTimeout();
+        av_dict_free(&options);
         if(ret < 0)
         {
             printSinkError("avio_open2", ret);
@@ -104,7 +117,9 @@ bool RtmpSink::open(
         }
     }
 
+    beginIoTimeout();
     ret = avformat_write_header(format_context_, nullptr);
+    endIoTimeout();
     if(ret < 0)
     {
         printSinkError("avformat_write_header", ret);
@@ -179,7 +194,11 @@ bool RtmpSink::write(const EncodedPacket& encoded_packet)
 
     av_packet_rescale_ts(
         packet, input_time_base, video_stream_->time_base);
+    beginIoTimeout();
     ret = av_interleaved_write_frame(format_context_, packet);
+    if(ret >= 0 && format_context_->pb)
+        avio_flush(format_context_->pb);
+    endIoTimeout();
     av_packet_free(&packet);
 
     if(ret < 0)
@@ -188,10 +207,12 @@ bool RtmpSink::write(const EncodedPacket& encoded_packet)
         return false;
     }
 
-    if(format_context_->pb)
-        avio_flush(format_context_->pb);
-
     return true;
+}
+
+bool RtmpSink::isOpen() const
+{
+    return header_written_;
 }
 
 void RtmpSink::close()
@@ -199,12 +220,18 @@ void RtmpSink::close()
     if(format_context_)
     {
         if(header_written_)
+        {
+            beginIoTimeout();
             av_write_trailer(format_context_);
+            endIoTimeout();
+        }
 
         if(format_context_->pb &&
            !(format_context_->oformat->flags & AVFMT_NOFILE))
         {
+            beginIoTimeout();
             avio_closep(&format_context_->pb);
+            endIoTimeout();
         }
 
         avformat_free_context(format_context_);
@@ -216,4 +243,32 @@ void RtmpSink::close()
     realtime_output_ = false;
     realtime_clock_started_ = false;
     header_written_ = false;
+    io_timeout_active_ = false;
+}
+
+int RtmpSink::interruptCallback(void* opaque)
+{
+    const RtmpSink* sink = static_cast<const RtmpSink*>(opaque);
+    return sink && sink->shouldInterrupt() ? 1 : 0;
+}
+
+bool RtmpSink::shouldInterrupt() const
+{
+    return io_timeout_active_ &&
+           std::chrono::steady_clock::now() >= io_deadline_;
+}
+
+void RtmpSink::beginIoTimeout()
+{
+    if(!realtime_output_)
+        return;
+
+    io_deadline_ = std::chrono::steady_clock::now() +
+        std::chrono::microseconds(kNetworkIoTimeoutUs);
+    io_timeout_active_ = true;
+}
+
+void RtmpSink::endIoTimeout()
+{
+    io_timeout_active_ = false;
 }

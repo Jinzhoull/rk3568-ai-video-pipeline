@@ -166,6 +166,27 @@ bool StreamEncoder::getHeader(std::vector<uint8_t>& header)
     return true;
 }
 
+bool StreamEncoder::requestIdr()
+{
+    if(!initialized_)
+        return false;
+
+    MPP_RET ret = mpi_->control(context_, MPP_ENC_SET_IDR_FRAME, nullptr);
+    if(ret != MPP_OK)
+    {
+        printf("MPP encoder IDR request failed: %d\n", ret);
+        return false;
+    }
+
+    return true;
+}
+
+bool StreamEncoder::matchesFrame(const VideoFrame& frame) const
+{
+    return initialized_ && frame.width == width_ && frame.height == height_ &&
+           frame.hor_stride == hor_stride_ && frame.ver_stride == ver_stride_;
+}
+
 bool StreamEncoder::encode(
     const VideoFrame& source_frame,
     int64_t output_pts,
@@ -179,13 +200,8 @@ bool StreamEncoder::encode(
         (frame_index_ > 0 && frame_index_ % (fps_ * 2) == 0);
     if(request_idr)
     {
-        MPP_RET idr_ret = mpi_->control(
-            context_, MPP_ENC_SET_IDR_FRAME, nullptr);
-        if(idr_ret != MPP_OK)
-        {
-            printf("MPP encoder startup IDR request failed: %d\n", idr_ret);
+        if(!requestIdr())
             return false;
-        }
     }
 
     MppFrame frame = nullptr;

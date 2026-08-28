@@ -1,6 +1,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <signal.h>
 
 #include "pipeline_manager.h"
 #include "stream_pipeline.h"
@@ -165,6 +166,7 @@ int main(int argc, char* argv[])
     }
 
     avformat_network_init();
+    signal(SIGPIPE, SIG_IGN);
 
     bool success = strcmp(argv[1], "--stream") == 0
         ? runMultipleStreams(argc, argv)

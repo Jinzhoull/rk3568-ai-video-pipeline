@@ -124,3 +124,21 @@ Video Output FPS=9.985、AI FPS=5.946、`rknn_run`=63.234 ms、AI Pipeline
 total=73.742 ms。输入 tensor 与 RGA 均确认是 320×320；日志持续检测到 person 和
 car，框位于 768×576 源视频范围，未出现 NaN、inf 或越界框。RTMP 发布的 `live/demo`
 已由 Ubuntu 通过 RTSP 连续拉取并解码 100 帧（约 9.4 秒媒体时间），Overlay 保持正常。
+
+## 2026-08-28：RTSP / RTMP 网络断线自动恢复
+
+新增 `feat/network-reconnect`：只对 `rtsp://` 输入启用每秒一次的自动重连；MP4 EOF 保持
+正常结束。FFmpeg 4.4.1/Lavf 58.76.100 的 `AVIOInterruptCB` 已用于 RTSP 打开、流信息和
+读包，以及 RTMP 打开、header、写包，配合 `stimeout`/`rw_timeout` 的 10 秒上限。
+
+RTSP 断线时先清空两条有界队列及旧 Detection snapshot，并通过重连屏障等待在途 MPP
+Frame 引用释放后重建 Decoder。RTMP 写失败不再使 Pipeline 失败；忽略 `SIGPIPE` 后由
+FFmpeg 返回错误，Sink 关闭旧连接并低频重试。RTMP 重连成功会请求下一帧 IDR，MPP 保持
+每个 IDR 附带 SPS/PPS。
+
+使用固定 `mediamtx/test.mp4` 实机验证：正常单路约 Video 9.90 fps、AI 5.80 fps；停止
+RTSP publisher 后程序存活并重连，恢复发布后 Decoder、person/car、Overlay 与 RTMP 恢复。
+重启 MediaMTX 时同时出现 RTSP 26 次尝试/1 次成功及 RTMP 1 次尝试/1 次成功；Ubuntu 从
+恢复后的 `rtsp://127.0.0.1:8554/live/demo` 拉取并解码 5 秒成功。短双路检查中停止
+stream-a 后它重连 18 次并恢复，stream-b 持续输出 300 帧（Video 9.924 fps、AI 6.015 fps），
+未受影响。

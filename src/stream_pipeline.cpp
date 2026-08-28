@@ -7,11 +7,22 @@
 namespace
 {
 const size_t kInferenceQueueCapacity = 1;
+const int kReconnectDelayMs = 1000;
 
 bool isRealtimeOutput(const std::string& output_url)
 {
     return output_url.compare(0, 7, "rtmp://") == 0 ||
            output_url.compare(0, 7, "rtsp://") == 0;
+}
+
+bool isRetryableRtmpOutput(const std::string& output_url)
+{
+    return output_url.compare(0, 7, "rtmp://") == 0;
+}
+
+bool isRtspInput(const std::string& input_url)
+{
+    return input_url.compare(0, 7, "rtsp://") == 0;
 }
 }
 
@@ -23,9 +34,22 @@ StreamPipeline::StreamPipeline()
       last_output_pts_(-1),
       output_initialized_(false),
       output_pacing_started_(false),
+      output_width_(0),
+      output_height_(0),
+      output_hor_stride_(0),
+      output_ver_stride_(0),
+      output_fps_(0),
+      sink_ever_connected_(false),
+      rtsp_reconnect_attempt_count_(0),
+      rtsp_reconnect_success_count_(0),
+      rtmp_reconnect_attempt_count_(0),
+      rtmp_reconnect_success_count_(0),
       stop_requested_(false),
       decode_failed_(false),
       inference_failed_(false),
+      input_generation_(0),
+      input_reconnecting_(false),
+      active_frame_consumers_(0),
       video_timing_started_(false),
       inference_timing_started_(false)
 {
@@ -48,9 +72,24 @@ bool StreamPipeline::run(const PipelineConfig& config)
     last_output_pts_ = -1;
     output_initialized_ = false;
     output_pacing_started_ = false;
+    output_width_ = 0;
+    output_height_ = 0;
+    output_hor_stride_ = 0;
+    output_ver_stride_ = 0;
+    output_fps_ = 0;
+    codec_header_.clear();
+    sink_ever_connected_ = false;
+    next_sink_retry_time_ = std::chrono::steady_clock::now();
+    rtsp_reconnect_attempt_count_ = 0;
+    rtsp_reconnect_success_count_ = 0;
+    rtmp_reconnect_attempt_count_ = 0;
+    rtmp_reconnect_success_count_ = 0;
     stop_requested_ = false;
     decode_failed_ = false;
     inference_failed_ = false;
+    input_generation_ = 0;
+    input_reconnecting_ = false;
+    active_frame_consumers_ = 0;
     video_timing_started_ = false;
     inference_timing_started_ = false;
     memset(&queue_stats_, 0, sizeof(queue_stats_));
@@ -80,11 +119,18 @@ bool StreamPipeline::run(const PipelineConfig& config)
         config_.queue_capacity,
         kInferenceQueueCapacity);
 
-    if(!source_.open(config_.input_url))
-        return false;
-
     if(!decoder_.init())
         return false;
+
+    if(!source_.open(config_.input_url))
+    {
+        if(!isRtspInput(config_.input_url))
+            return false;
+
+        printf("[%s] RTSP disconnected at startup\n", name());
+        if(!reconnectRtspInput())
+            return false;
+    }
 
     if(!detector_.loadModel(config_.model_path, config_.labels_path))
         return false;
@@ -102,19 +148,34 @@ bool StreamPipeline::run(const PipelineConfig& config)
     ManagedVideoFrame managed_frame;
     while(frame_queue_->waitPop(managed_frame))
     {
+        if(!beginFrameConsumer())
+        {
+            managed_frame = ManagedVideoFrame();
+            continue;
+        }
+
+        bool frame_failed = false;
         if(inference_failed_)
         {
-            failed = true;
-            break;
+            frame_failed = true;
+        }
+        else if(!processVideoFrame(managed_frame.frame()))
+        {
+            frame_failed = true;
         }
 
-        if(!processVideoFrame(managed_frame.frame()))
+        const bool reached_max_frames = config_.max_frames > 0 &&
+            frame_count_ >= config_.max_frames;
+        managed_frame = ManagedVideoFrame();
+        endFrameConsumer();
+
+        if(frame_failed)
         {
             failed = true;
             break;
         }
 
-        if(config_.max_frames > 0 && frame_count_ >= config_.max_frames)
+        if(reached_max_frames)
         {
             stop_requested_ = true;
             break;
@@ -146,7 +207,9 @@ bool StreamPipeline::run(const PipelineConfig& config)
         "video_max_queue_depth=%zu ai_dropped=%zu "
         "ai_max_queue_depth=%zu rga_direct=%zu rga_copied=%zu "
         "overlay_frames=%zu overlay_detections=%zu "
-        "ai_detections=%zu\n",
+        "ai_detections=%zu rtsp_reconnect_attempts=%zu "
+        "rtsp_reconnect_successes=%zu rtmp_reconnect_attempts=%zu "
+        "rtmp_reconnect_successes=%zu\n",
         name(),
         pipeline_failed ? "failed" : "completed",
         decoded_frame_count_,
@@ -162,7 +225,11 @@ bool StreamPipeline::run(const PipelineConfig& config)
         rga_processor_.sourceCopyCount(),
         overlay_.renderedFrameCount(),
         overlay_.renderedDetectionCount(),
-        inference_detection_count_);
+        inference_detection_count_,
+        rtsp_reconnect_attempt_count_,
+        rtsp_reconnect_success_count_,
+        rtmp_reconnect_attempt_count_,
+        rtmp_reconnect_success_count_);
 
     return !pipeline_failed;
 }
@@ -236,9 +303,29 @@ void StreamPipeline::decodeLoop()
     int64_t packet_pts = 0;
     int64_t packet_dts = 0;
 
-    while(!stop_requested_ &&
-          source_.readPacket(packet_data, packet_pts, packet_dts))
+    while(!stop_requested_)
     {
+        if(!source_.readPacket(packet_data, packet_pts, packet_dts))
+        {
+            if(stop_requested_)
+                break;
+
+            if(source_.isRtsp())
+            {
+                printf("[%s] RTSP disconnected\n", name());
+                if(reconnectRtspInput())
+                    continue;
+
+                if(!stop_requested_)
+                    decode_failed_ = true;
+                break;
+            }
+
+            if(!source_.eof())
+                decode_failed_ = true;
+            break;
+        }
+
         bool packet_accepted = false;
         while(!stop_requested_ && !packet_accepted)
         {
@@ -255,7 +342,11 @@ void StreamPipeline::decodeLoop()
             else if(send_status == DecoderSendStatus::Retry)
             {
                 if(!queueDecodedFrames(10))
+                {
+                    if(!stop_requested_)
+                        decode_failed_ = true;
                     break;
+                }
             }
             else
             {
@@ -268,13 +359,14 @@ void StreamPipeline::decodeLoop()
             break;
 
         if(!queueDecodedFrames(2))
+        {
+            if(!stop_requested_)
+                decode_failed_ = true;
             break;
+        }
     }
 
-    if(!stop_requested_ && !source_.eof())
-        decode_failed_ = true;
-
-    if(!stop_requested_ && !decode_failed_)
+    if(!stop_requested_ && !decode_failed_ && !source_.isRtsp() && source_.eof())
     {
         if(!decoder_.sendEos())
         {
@@ -301,59 +393,183 @@ void StreamPipeline::decodeLoop()
     inference_queue_->close();
 }
 
+bool StreamPipeline::reconnectRtspInput()
+{
+    source_.close();
+    beginInputReconnect();
+
+    while(!stop_requested_)
+    {
+        ++rtsp_reconnect_attempt_count_;
+        printf(
+            "[%s] RTSP reconnect attempt=%zu\n",
+            name(),
+            rtsp_reconnect_attempt_count_);
+        std::this_thread::sleep_for(std::chrono::milliseconds(kReconnectDelayMs));
+        if(stop_requested_)
+        {
+            endInputReconnect();
+            return false;
+        }
+
+        if(!source_.open(config_.input_url))
+            continue;
+
+        if(output_initialized_ &&
+           (source_.width() != output_width_ ||
+            source_.height() != output_height_))
+        {
+            printf(
+                "[%s] RTSP reconnect format changed: %dx%d -> %dx%d; "
+                "dynamic output reconfiguration is unsupported\n",
+                name(),
+                output_width_,
+                output_height_,
+                source_.width(),
+                source_.height());
+            source_.close();
+            endInputReconnect();
+            return false;
+        }
+
+        if(!decoder_.reset())
+        {
+            printf("[%s] MPP decoder reset failed during RTSP reconnect\n", name());
+            source_.close();
+            endInputReconnect();
+            return false;
+        }
+
+        ++rtsp_reconnect_success_count_;
+        printf("[%s] RTSP reconnected\n", name());
+        endInputReconnect();
+        return true;
+    }
+
+    endInputReconnect();
+    return false;
+}
+
+void StreamPipeline::beginInputReconnect()
+{
+    std::unique_lock<std::mutex> reconnect_lock(reconnect_mutex_);
+    input_reconnecting_ = true;
+    ++input_generation_;
+    frame_queue_->clear();
+    inference_queue_->clear();
+
+    reconnect_condition_.wait(reconnect_lock, [this]()
+    {
+        return active_frame_consumers_ == 0;
+    });
+
+    std::lock_guard<std::mutex> lock(detection_mutex_);
+    latest_detection_.detections.clear();
+    latest_detection_.source_pts = -1;
+    latest_detection_.frame_width = 0;
+    latest_detection_.frame_height = 0;
+    latest_detection_.valid = false;
+}
+
+void StreamPipeline::endInputReconnect()
+{
+    std::lock_guard<std::mutex> lock(reconnect_mutex_);
+    input_reconnecting_ = false;
+    reconnect_condition_.notify_all();
+}
+
+bool StreamPipeline::beginFrameConsumer()
+{
+    std::lock_guard<std::mutex> lock(reconnect_mutex_);
+    if(input_reconnecting_)
+        return false;
+
+    ++active_frame_consumers_;
+    return true;
+}
+
+void StreamPipeline::endFrameConsumer()
+{
+    std::lock_guard<std::mutex> lock(reconnect_mutex_);
+    if(active_frame_consumers_ > 0)
+        --active_frame_consumers_;
+    reconnect_condition_.notify_all();
+}
+
 void StreamPipeline::inferenceLoop()
 {
     ManagedVideoFrame managed_frame;
     while(inference_queue_->waitPop(managed_frame))
     {
-        if(stop_requested_)
-            break;
+        if(stop_requested_ || !beginFrameConsumer())
+        {
+            managed_frame = ManagedVideoFrame();
+            if(stop_requested_)
+                break;
+            continue;
+        }
 
+        bool frame_failed = false;
         const VideoFrame& frame = managed_frame.frame();
+        const uint64_t input_generation = input_generation_.load();
         const std::chrono::steady_clock::time_point pipeline_start =
             std::chrono::steady_clock::now();
         uint8_t* rgb_data = nullptr;
         size_t rgb_size = 0;
         if(!rga_processor_.process(frame, rgb_data, rgb_size))
         {
-            inference_failed_ = true;
-            break;
+            frame_failed = true;
         }
 
         std::vector<Detection> detections;
-        if(!detector_.inference(
+        if(!frame_failed && !detector_.inference(
             rgb_data,
             rgb_size,
             frame.width,
             frame.height,
             detections))
         {
+            frame_failed = true;
+        }
+
+        if(!frame_failed)
+        {
+            ai_pipeline_stats_.add(
+                std::chrono::steady_clock::now() - pipeline_start);
+
+            ++inference_frame_count_;
+            inference_detection_count_ += detections.size();
+            const std::chrono::steady_clock::time_point now =
+                std::chrono::steady_clock::now();
+            if(!inference_timing_started_)
+            {
+                first_inference_time_ = now;
+                inference_timing_started_ = true;
+            }
+            last_inference_time_ = now;
+
+            printDetections(detections, frame.pts, inference_frame_count_);
+
+            {
+                std::lock_guard<std::mutex> lock(detection_mutex_);
+                if(input_generation == input_generation_.load())
+                {
+                    latest_detection_.detections = detections;
+                    latest_detection_.source_pts = frame.pts;
+                    latest_detection_.frame_width = frame.width;
+                    latest_detection_.frame_height = frame.height;
+                    latest_detection_.valid = true;
+                }
+            }
+        }
+
+        managed_frame = ManagedVideoFrame();
+        endFrameConsumer();
+
+        if(frame_failed)
+        {
             inference_failed_ = true;
             break;
-        }
-        ai_pipeline_stats_.add(
-            std::chrono::steady_clock::now() - pipeline_start);
-
-        ++inference_frame_count_;
-        inference_detection_count_ += detections.size();
-        const std::chrono::steady_clock::time_point now =
-            std::chrono::steady_clock::now();
-        if(!inference_timing_started_)
-        {
-            first_inference_time_ = now;
-            inference_timing_started_ = true;
-        }
-        last_inference_time_ = now;
-
-        printDetections(detections, frame.pts, inference_frame_count_);
-
-        {
-            std::lock_guard<std::mutex> lock(detection_mutex_);
-            latest_detection_.detections = detections;
-            latest_detection_.source_pts = frame.pts;
-            latest_detection_.frame_width = frame.width;
-            latest_detection_.frame_height = frame.height;
-            latest_detection_.valid = true;
         }
     }
 
@@ -414,6 +630,15 @@ bool StreamPipeline::processVideoFrame(const VideoFrame& frame)
     if(!output_initialized_ && !initializeOutput(frame))
         return false;
 
+    if(!encoder_.matchesFrame(frame))
+    {
+        printf(
+            "[%s] decoded frame format changed after output initialization; "
+            "dynamic output reconfiguration is unsupported\n",
+            name());
+        return false;
+    }
+
     int64_t detection_pts = -1;
     const std::vector<Detection> detections =
         latestDetectionsForFrame(frame, detection_pts);
@@ -421,6 +646,14 @@ bool StreamPipeline::processVideoFrame(const VideoFrame& frame)
     VideoFrame output_frame = {};
     if(!overlay_.draw(frame, detections, output_frame))
         return false;
+
+    if(!ensureSinkConnected())
+    {
+        if(!isRetryableRtmpOutput(config_.output_url))
+            return false;
+        paceRealtimeOutput();
+        return true;
+    }
 
     int64_t output_pts = frame.pts;
     if(output_pts <= last_output_pts_)
@@ -434,7 +667,10 @@ bool StreamPipeline::processVideoFrame(const VideoFrame& frame)
     paceRealtimeOutput();
 
     if(!sink_.write(encoded_packet))
-        return false;
+    {
+        markSinkDisconnected();
+        return true;
+    }
 
     ++frame_count_;
     const std::chrono::steady_clock::time_point now =
@@ -472,22 +708,88 @@ bool StreamPipeline::initializeOutput(const VideoFrame& frame)
         return false;
     }
 
-    std::vector<uint8_t> codec_header;
-    if(!encoder_.getHeader(codec_header))
+    if(!encoder_.getHeader(codec_header_))
         return false;
+
+    output_width_ = frame.width;
+    output_height_ = frame.height;
+    output_hor_stride_ = frame.hor_stride;
+    output_ver_stride_ = frame.ver_stride;
+    output_fps_ = output_fps;
+    output_initialized_ = true;
+    return true;
+}
+
+bool StreamPipeline::ensureSinkConnected()
+{
+    if(sink_.isOpen())
+        return true;
+
+    const bool retryable = isRetryableRtmpOutput(config_.output_url);
+    const std::chrono::steady_clock::time_point now =
+        std::chrono::steady_clock::now();
+    if(retryable && now < next_sink_retry_time_)
+        return false;
+
+    const bool reconnect = sink_ever_connected_;
+    if(reconnect)
+    {
+        ++rtmp_reconnect_attempt_count_;
+        printf(
+            "[%s] RTMP reconnect attempt=%zu\n",
+            name(),
+            rtmp_reconnect_attempt_count_);
+    }
+    else
+    {
+        printf("[%s] RTMP connection attempt\n", name());
+    }
 
     if(!sink_.open(
         config_.output_url,
-        frame.width,
-        frame.height,
-        output_fps,
-        codec_header))
+        output_width_,
+        output_height_,
+        output_fps_,
+        codec_header_))
     {
+        if(!retryable)
+            return false;
+
+        next_sink_retry_time_ = now +
+            std::chrono::milliseconds(kReconnectDelayMs);
         return false;
     }
 
-    output_initialized_ = true;
+    sink_ever_connected_ = true;
+    next_sink_retry_time_ = now;
+    if(reconnect)
+    {
+        ++rtmp_reconnect_success_count_;
+        printf("[%s] RTMP reconnected, requesting IDR\n", name());
+    }
+    else
+    {
+        printf("[%s] RTMP connected, requesting IDR\n", name());
+    }
+
+    if(!encoder_.requestIdr())
+    {
+        markSinkDisconnected();
+        return false;
+    }
+
     return true;
+}
+
+void StreamPipeline::markSinkDisconnected()
+{
+    if(!sink_.isOpen())
+        return;
+
+    printf("[%s] RTMP disconnected\n", name());
+    sink_.close();
+    next_sink_retry_time_ = std::chrono::steady_clock::now() +
+        std::chrono::milliseconds(kReconnectDelayMs);
 }
 
 void StreamPipeline::paceRealtimeOutput()

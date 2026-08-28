@@ -22,6 +22,8 @@ public:
         int ver_stride,
         int fps);
     bool getHeader(std::vector<uint8_t>& header);
+    bool requestIdr();
+    bool matchesFrame(const VideoFrame& frame) const;
     bool encode(
         const VideoFrame& source_frame,
         int64_t output_pts,
