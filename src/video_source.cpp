@@ -12,6 +12,8 @@ extern "C"
 
 namespace
 {
+const int kNetworkIoTimeoutUs = 10000000;
+
 void printAvError(const char* operation, int error_code)
 {
     char error_text[AV_ERROR_MAX_STRING_SIZE] = {0};
@@ -31,7 +33,9 @@ VideoSource::VideoSource()
       pts_origin_(AV_NOPTS_VALUE),
       next_pts_(0),
       input_eof_(false),
-      eof_(false)
+      eof_(false),
+      rtsp_input_(false),
+      io_timeout_active_(false)
 {
 }
 
@@ -44,16 +48,31 @@ bool VideoSource::open(const std::string& input_url)
 {
     close();
 
+    input_url_ = input_url;
+    rtsp_input_ = input_url.compare(0, 7, "rtsp://") == 0;
+
     AVDictionary* options = nullptr;
 
-    if(input_url.compare(0, 7, "rtsp://") == 0)
+    if(rtsp_input_)
     {
         av_dict_set(&options, "rtsp_transport", "tcp", 0);
-        av_dict_set(&options, "stimeout", "5000000", 0);
+        av_dict_set(&options, "stimeout", "10000000", 0);
+        av_dict_set(&options, "rw_timeout", "10000000", 0);
     }
 
+    format_context_ = avformat_alloc_context();
+    if(!format_context_)
+    {
+        av_dict_free(&options);
+        return false;
+    }
+    format_context_->interrupt_callback.callback = &VideoSource::interruptCallback;
+    format_context_->interrupt_callback.opaque = this;
+
+    beginIoTimeout();
     int ret = avformat_open_input(
         &format_context_, input_url.c_str(), nullptr, &options);
+    endIoTimeout();
     av_dict_free(&options);
 
     if(ret < 0)
@@ -62,7 +81,9 @@ bool VideoSource::open(const std::string& input_url)
         return false;
     }
 
+    beginIoTimeout();
     ret = avformat_find_stream_info(format_context_, nullptr);
+    endIoTimeout();
     if(ret < 0)
     {
         printAvError("avformat_find_stream_info", ret);
@@ -224,7 +245,9 @@ bool VideoSource::readPacket(
 
         while(true)
         {
+            beginIoTimeout();
             ret = av_read_frame(format_context_, input_packet);
+            endIoTimeout();
 
             if(ret < 0 || input_packet->stream_index == video_stream_index_)
                 break;
@@ -280,6 +303,11 @@ bool VideoSource::eof() const
     return eof_;
 }
 
+bool VideoSource::isRtsp() const
+{
+    return rtsp_input_;
+}
+
 void VideoSource::close()
 {
     if(bitstream_filter_)
@@ -297,4 +325,34 @@ void VideoSource::close()
     next_pts_ = 0;
     input_eof_ = false;
     eof_ = false;
+    input_url_.clear();
+    rtsp_input_ = false;
+    io_timeout_active_ = false;
+}
+
+int VideoSource::interruptCallback(void* opaque)
+{
+    const VideoSource* source = static_cast<const VideoSource*>(opaque);
+    return source && source->shouldInterrupt() ? 1 : 0;
+}
+
+bool VideoSource::shouldInterrupt() const
+{
+    return io_timeout_active_ &&
+           std::chrono::steady_clock::now() >= io_deadline_;
+}
+
+void VideoSource::beginIoTimeout()
+{
+    if(!rtsp_input_)
+        return;
+
+    io_deadline_ = std::chrono::steady_clock::now() +
+        std::chrono::microseconds(kNetworkIoTimeoutUs);
+    io_timeout_active_ = true;
+}
+
+void VideoSource::endIoTimeout()
+{
+    io_timeout_active_ = false;
 }

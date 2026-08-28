@@ -16,6 +16,11 @@ VideoDecoder::VideoDecoder()
 
 VideoDecoder::~VideoDecoder()
 {
+    deinit();
+}
+
+void VideoDecoder::deinit()
+{
     releaseFrame();
 
     if(ctx_)
@@ -25,12 +30,19 @@ VideoDecoder::~VideoDecoder()
         mpp_destroy(ctx_);
     }
 
+    ctx_ = nullptr;
+    mpi_ = nullptr;
+
     if(group_)
         mpp_buffer_group_put(group_);
+
+    group_ = nullptr;
 }
 
 bool VideoDecoder::init()
 {
+    deinit();
+
     MPP_RET ret = mpp_create(&ctx_, &mpi_);
     if(ret != MPP_OK)
     {
@@ -72,6 +84,13 @@ bool VideoDecoder::init()
     printf("MPP decoder initialized with DMA32-preferred buffers\n");
 
     return true;
+}
+
+bool VideoDecoder::reset()
+{
+    printf("MPP decoder resetting for RTSP reconnect\n");
+    deinit();
+    return init();
 }
 
 DecoderSendStatus VideoDecoder::sendPacket(

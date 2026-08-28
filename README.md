@@ -14,6 +14,7 @@
 - YOLO 检测框、类别名称和置信度会绘制到 stride-aware NV12 Frame，并在 MPP 编码前完成 Overlay。
 - MP4 文件、FLV 文件输出和双路 RTMP 推流均已通过板端验收。
 - MediaMTX `live/demo` 实时发布、Ubuntu RTMP 拉流和 H.264 完整解码已实测通过。
+- RTSP 输入和 RTMP 输出均支持断线自动恢复；恢复后自动请求 IDR，避免新会话等待旧 GOP。
 
 当前仍有明确边界：RTSP 网络输入已用 MediaMTX 和现有测试视频验收，但尚未接入真实摄像头；未处理音频；长期稳定性和阶段延迟分位数仍待专项测试。因此，本项目当前属于“功能完整的多路 AI 视频 MVP”，不是最终量产版本。
 
@@ -85,14 +86,14 @@ ai_stream_demo/
 | 模块 | 主要职责 |
 |---|---|
 | `VideoSource` | 打开 MP4/RTSP，选择 H.264 视频流，通过 bitstream filter 输出 Annex-B 数据 |
-| `VideoDecoder` | MPP H.264 解码、DMA32 buffer group、`info_change`、EOS 和输入背压处理 |
+| `VideoDecoder` | MPP H.264 解码、DMA32 buffer group、`info_change`、EOS、输入背压和 RTSP 重连后的安全重建 |
 | `ManagedVideoFrame` | 通过 MPP buffer 引用计数管理 Frame 跨线程生命周期 |
 | `BoundedQueue` | 固定容量队列、阻塞取帧、关闭通知、drop-oldest 和队列统计 |
 | `RgaProcessor` | NV12 resize、RGB888 转换、MPP buffer 直通和拷贝回退 |
 | `RKNNDetector` | RKNN 模型加载、NPU 推理、YOLOv5 三层原始检测头解码和 NMS |
 | `VideoOverlay` | 将当前 NV12 帧复制到独立 DMA32 buffer 后绘制检测框、类别和置信度，避免污染 MPP 解码参考帧 |
-| `StreamEncoder` | MPP H.264 编码、码率/帧率/GOP 配置和 SPS/PPS 获取 |
-| `RtmpSink` | FLV 封装、文件写入和 RTMP 推流 |
+| `StreamEncoder` | MPP H.264 编码、码率/帧率/GOP、SPS/PPS 和下一帧 IDR 请求 |
+| `RtmpSink` | FLV 封装、文件写入、RTMP 推流和受超时保护的网络 I/O |
 | `StreamPipeline` | 单路资源组合、解码生产线程和 AI/编码消费线程 |
 | `PipelineManager` | 多路启动、独立线程、异常隔离和运行状态汇总 |
 
@@ -197,6 +198,18 @@ VLC 和 Ubuntu 拉流地址均为：
 rtmp://192.168.50.10:1935/live/demo
 ```
 
+### 网络断线自动恢复
+
+仅 `rtsp://` 输入启用自动重连；本地 MP4 的 EOF 仍按正常结束处理。RTSP 读包、打开与
+流信息读取使用 FFmpeg `AVIOInterruptCB`、`stimeout` 和 `rw_timeout` 的 10 秒 I/O
+上限；断线后每秒尝试一次重连。重连时清空两条有界队列和旧检测快照，等待在途 Frame
+释放后重建 MPP Decoder，避免跨 H.264 会话保留参考帧状态。
+
+RTMP 打开、写包和 header 写入同样使用 10 秒 I/O 上限。写入失败不会终止 Video/AI
+线程，而是关闭旧 Sink、每秒重试；连接成功后请求 MPP Encoder 下一帧 IDR。Encoder 已
+配置为每个 IDR 带 SPS/PPS，因此新的 MediaMTX/VLC 会话可直接解码。结束汇总会打印
+RTSP/RTMP 重连尝试和成功次数。
+
 ### 多路
 
 ```bash
@@ -258,7 +271,7 @@ ffmpeg -v error -i ./output.flv -f null -
 - 当前不处理音频。
 - 多路 Pipeline 各自加载一个 RKNN context，尚未实现统一 NPU 调度器。
 - 当前没有 Decode、RGA、RKNN、Encode 和 E2E 延迟的 P50/P95/P99 埋点。
-- 尚未完成小时级或更长时间的稳定性、温升、功耗和断流重连测试。
+- 已完成 MediaMTX/循环 RTSP 输入的短时断线恢复验证；尚未完成小时级或更长时间的稳定性、温升和功耗测试。
 - `config/config.yaml` 当前为空，运行参数来自命令行。
 
 ## 文档

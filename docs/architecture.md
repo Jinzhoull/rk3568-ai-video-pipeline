@@ -158,11 +158,24 @@ flowchart TB
 
 当前 RK3568 环境下，MPP 解码 buffer 优先从 DMA32 buffer group 分配，使 RGA 能直接读取其 dma-buf fd。若直接路径不可用，`RgaProcessor` 将 NV12 复制到 `/dev/dma_heap/system-dma32` buffer 后继续处理，保证功能可用。
 
+### 网络恢复边界
+
+RTSP 读包失败只会让当前 `StreamPipeline` 进入重连状态，不关闭整个 Pipeline。重连屏障先
+暂停旧帧消费、清空 Video/AI 队列和 Detection snapshot，并等待已经取出的 MPP buffer
+引用释放；随后关闭旧 FFmpeg 会话、重新打开 RTSP 并重建 `VideoDecoder`，从新的 H.264
+会话开始解码。输入尺寸与初始化后的 Encoder 不一致时明确报错，不将旧 stride/buffer
+用于新格式。
+
+RTMP 失败与视频处理解耦：`RtmpSink` 失联后 Video/AI 继续消费有界队列，Sink 以低频
+重建。成功重连后 `StreamEncoder` 请求下一帧 IDR；`MPP_ENC_HEADER_MODE_EACH_IDR`
+使 SPS/PPS 随 IDR 输出。FFmpeg 网络 I/O 通过 `AVIOInterruptCB` 和 10 秒协议超时限制，
+同时忽略 `SIGPIPE`，使断开的 TCP 写入作为可恢复错误返回。
+
 ## 当前架构边界
 
 - 没有共享 NPU 调度器，多路推理依赖各 Pipeline 独立 RKNN context。
 - 没有音频 Demux、编码或复用链路。
 - 已有编码前画面 Overlay，但没有独立的检测结果元数据输出协议。
-- 没有断流重连、动态增删 Pipeline 或运行时配置热更新。
+- 没有动态增删 Pipeline 或运行时配置热更新；RTSP/RTMP 短时断线自动恢复已实现。
 - 没有阶段延迟和 E2E 延迟的内置埋点。
 - `config/config.yaml` 尚未接入，当前配置来自命令行。

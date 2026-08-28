@@ -3,6 +3,7 @@
 
 #include <atomic>
 #include <chrono>
+#include <condition_variable>
 #include <memory>
 #include <mutex>
 
@@ -47,8 +48,15 @@ private:
     void decodeLoop();
     void inferenceLoop();
     bool queueDecodedFrames(int timeout_ms);
+    bool reconnectRtspInput();
+    void beginInputReconnect();
+    void endInputReconnect();
+    bool beginFrameConsumer();
+    void endFrameConsumer();
     bool processVideoFrame(const VideoFrame& frame);
     bool initializeOutput(const VideoFrame& frame);
+    bool ensureSinkConnected();
+    void markSinkDisconnected();
     void paceRealtimeOutput();
     std::vector<Detection> latestDetectionsForFrame(
         const VideoFrame& frame,
@@ -79,9 +87,26 @@ private:
     int64_t last_output_pts_;
     bool output_initialized_;
     bool output_pacing_started_;
+    int output_width_;
+    int output_height_;
+    int output_hor_stride_;
+    int output_ver_stride_;
+    int output_fps_;
+    std::vector<uint8_t> codec_header_;
+    bool sink_ever_connected_;
+    std::chrono::steady_clock::time_point next_sink_retry_time_;
+    size_t rtsp_reconnect_attempt_count_;
+    size_t rtsp_reconnect_success_count_;
+    size_t rtmp_reconnect_attempt_count_;
+    size_t rtmp_reconnect_success_count_;
     std::atomic<bool> stop_requested_;
     std::atomic<bool> decode_failed_;
     std::atomic<bool> inference_failed_;
+    std::atomic<uint64_t> input_generation_;
+    std::mutex reconnect_mutex_;
+    std::condition_variable reconnect_condition_;
+    bool input_reconnecting_;
+    size_t active_frame_consumers_;
     std::unique_ptr<BoundedQueue<ManagedVideoFrame>> frame_queue_;
     std::unique_ptr<BoundedQueue<ManagedVideoFrame>> inference_queue_;
     BoundedQueueStats queue_stats_;

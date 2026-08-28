@@ -28,8 +28,14 @@ public:
         const std::vector<uint8_t>& codec_header);
     bool write(const EncodedPacket& packet);
     void close();
+    bool isOpen() const;
 
 private:
+    static int interruptCallback(void* opaque);
+    bool shouldInterrupt() const;
+    void beginIoTimeout();
+    void endIoTimeout();
+
     AVFormatContext* format_context_;
     AVStream* video_stream_;
     AVRational encoder_time_base_;
@@ -40,6 +46,8 @@ private:
     bool realtime_output_;
     bool realtime_clock_started_;
     bool header_written_;
+    bool io_timeout_active_;
+    std::chrono::steady_clock::time_point io_deadline_;
 };
 
 #endif

@@ -77,6 +77,12 @@ public:
         not_empty_.notify_all();
     }
 
+    void clear()
+    {
+        std::lock_guard<std::mutex> lock(mutex_);
+        queue_.clear();
+    }
+
     BoundedQueueStats stats() const
     {
         std::lock_guard<std::mutex> lock(mutex_);

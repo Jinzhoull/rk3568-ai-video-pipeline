@@ -18,6 +18,7 @@ public:
     ~VideoDecoder();
 
     bool init();
+    bool reset();
     DecoderSendStatus sendPacket(
         const uint8_t* data,
         int size,
@@ -28,6 +29,8 @@ public:
     void releaseFrame();
 
 private:
+    void deinit();
+
     MppCtx ctx_;
     MppApi* mpi_;
     MppBufferGroup group_;

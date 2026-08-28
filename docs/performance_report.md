@@ -444,3 +444,10 @@ INT8 模型及其转换能力保留为历史 Benchmark 对照。
 越界框。RK3568 发布到 MediaMTX 的 `live/demo` 已由 Ubuntu 从
 `rtsp://127.0.0.1:8554/live/demo` 连续解码 100 帧（约 9.4 秒媒体时间）且无解码错误；
 输出包含 Detection Overlay。
+
+## 2026-08-28：网络恢复回归
+
+网络恢复功能未调整模型、阈值、AI 队列容量或 Video/AI 线程结构。固定 `test.mp4` 的
+120 输出帧正常回归为 Video 9.901 fps、AI 5.803 fps、AI Pipeline 73.619 ms，未观察到
+相对约 10 fps Video / 约 6 fps AI 基线的明显退化。MediaMTX 重启期间的总 FPS 会被人为
+断线窗口拉低，不能作为正常吞吐指标；恢复后 Ubuntu 已实际解码新的 `live/demo` 会话。
