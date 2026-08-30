@@ -1,10 +1,45 @@
 # RK3568 AI 视频项目性能报告
 
+## Current Recommended Baseline
+
+当前推荐运行配置为 `model/yolov5n_320_int8.rknn`：YOLOv5n 320×320 INT8、视频队列
+容量 3、AI 队列容量 1 / drop-oldest，固定输入为
+`/home/jzl/RK3568/workspace/mediamtx/test.mp4` 的循环 RTSP。以下是真实 RK3568 的默认
+模型收尾回归，不是估算值：
+
+| 指标 | 当前实测 |
+|---|---:|
+| Video Output FPS | 9.985 |
+| AI FPS | 5.946 |
+| `rknn_run` | 63.234 ms |
+| AI Pipeline total | 73.742 ms |
+| RGA 输入 | 320×320 RGB888 |
+| Max RSS | 122,272 KB |
+
+输入视频为 768×576、10 fps；person/car、坐标映射、Overlay、MPP 编码、RTMP 发布和
+Ubuntu 端 RTSP 拉取解码均已回归通过。当前 AI FPS 低于 `1 / 73.742 ms` 的理论值，是输入
+解码到达的突发/间隙与最新帧优先丢帧策略共同造成：600 个视频输出帧中，357 个进入实际
+AI 推理，旧 AI 帧不会被历史积压。
+
+### 当前四路默认与历史 Shared Scheduler 探索
+
+当前 `main` 的多路默认是每路独立 RKNN context。在固定 320 INT8、每路 180 视频输出帧
+的四路实测中：Video 为 9.861–9.895 FPS / stream，AI 为 5.058–5.171 FPS / stream，
+Aggregate AI FPS=20.460，CPU=86%，Max RSS=288,416 KB。
+
+历史分支 `perf/shared-npu-scheduler` 验证过一个 RKNN context 的 FIFO Scheduler：Video
+为 9.880–9.888 FPS / stream，Aggregate AI FPS=13.657，CPU=42%，Max RSS=193,904 KB。
+它降低 CPU/RSS，但降低本测试的 Aggregate AI 吞吐，因此没有作为当前默认模式合入 `main`。
+该数据是架构探索记录，不代表当前代码提供 Shared Scheduler。
+
 ## 报告范围
 
 本报告记录 2026-08-25 在真实 Topeet RK3568 开发板上的阶段四验收数据和阶段五基准数据。所有结论均来自当前工程实际运行结果；未采集的数据明确标注，不使用估算值替代实测值。
 
-2026-08-26 增加了 Detection Overlay、RTSP 循环测试输入、MediaMTX RTMP 实时预览和输入时间戳保持。下述阶段四、阶段五吞吐数据采集于这些功能加入之前，因此继续作为历史 MVP 性能基线，不将其冒充为 Overlay 后的新性能结果。
+2026-08-26 增加了 Detection Overlay、RTSP 循环测试输入与 MediaMTX 实时预览。下述阶段四、
+阶段五吞吐数据采集于这些功能加入之前，因此继续作为历史 MVP 性能基线，不将其冒充为
+Overlay、Video/AI 异步或 320 INT8 后的新性能结果。RTMP 实时输出的时间戳策略随后已改为
+单调时钟毫秒，当前推荐基线以本报告顶部数据为准。
 
 ## 2026-08-26 功能闭环回归
 
@@ -12,7 +47,8 @@
 - 板端文件输出中的 Overlay 已实际查看，位置、标签和置信度可见；输出 H.264 可完整解码。
 - MediaMTX v1.20.1 已在 Ubuntu 的 `:1935` 提供 `live/demo`，RK3568 发布成功。
 - Ubuntu 已从 `rtmp://192.168.50.10:1935/live/demo` 实际抓取 H.264 640×360、30 fps 样本并完整解码，无解码错误。
-- 输出时间戳保持输入媒体时间；MPP 编码器按媒体时间周期请求 IDR，降低 RTMP/VLC 中途加入等待。
+- 当时的输出验证表明 FLV/RTMP 可被完整解码；后续实时播放器问题修复后，RTMP 输出已改为
+  单调时钟毫秒时间戳，当前行为以代码和本报告顶部的推荐基线为准。
 
 当前报告定位为 MVP 性能基线，用于回答以下问题：
 
@@ -451,3 +487,35 @@ INT8 模型及其转换能力保留为历史 Benchmark 对照。
 120 输出帧正常回归为 Video 9.901 fps、AI 5.803 fps、AI Pipeline 73.619 ms，未观察到
 相对约 10 fps Video / 约 6 fps AI 基线的明显退化。MediaMTX 重启期间的总 FPS 会被人为
 断线窗口拉低，不能作为正常吞吐指标；恢复后 Ubuntu 已实际解码新的 `live/demo` 会话。
+
+## 2026-08-28：AI 推理节奏诊断（历史诊断分支）
+
+提交 `9aec9fb` 在不改变模型、阈值、队列容量或线程架构的前提下增加了结束汇总诊断。固定
+320 INT8、600 个视频输出帧的实测为：AI Pipeline total=73.551 ms、AI FPS=5.985、AI 推理
+开始间隔=167.100 ms；推理完成到重新进入 `waitPop` 仅 0.009 ms，AI 队列驻留平均
+0.502 ms。
+
+AI queue 的 push/pop/drop 为 604/361/243，最大深度为 1。相邻入队间隔呈突发与间隙：245
+次小于 50 ms、219 次为 50–150 ms、139 次不小于 150 ms，最大 404.697 ms。因此约 74 ms
+只表示实际 RGA + RKNN + 后处理时间；推理线程在完成后没有额外 sleep，却会在输入间隙等待
+下一帧，并在输入突发时按 capacity=1/drop-oldest 替换旧帧。该记录解释了约 357/600 的 AI
+帧数，不将理论 `1 / 单帧耗时` 误写为端到端 AI FPS。
+
+## 2026-08-28：4 路 Shared NPU Scheduler（历史架构探索）
+
+提交 `312166f` 在独立实验分支中验证了一个 RKNN context 的 FIFO Scheduler。该实验不属于
+当前 `main`：默认多路仍为各 `StreamPipeline` 自己的 RKNN context。
+
+| 指标 | 4 个独立 context（默认） | 1 个 context Scheduler（实验） |
+|---|---:|---:|
+| Video FPS / stream | 9.861–9.895 | 9.880–9.888 |
+| AI FPS / stream | 5.058–5.171 | 约 3.414 |
+| Aggregate AI FPS | 20.460 | 13.657 |
+| CPU（单逻辑核=100%） | 86% | 42% |
+| Max RSS | 288,416 KB | 193,904 KB |
+| 每路 AI Queue dropped | 87–89 | 117–118 |
+
+Scheduler 运行的四路 AI inference 分别为 63、63、62、63，差异最多 1 次；251 个 task
+全部成功，`rknn_run` 平均 64.071 ms、RKNN API total=71.640 ms。四路 person/car、Overlay、
+MPP H.264、独立 RTMP 输出均正常；Ubuntu 对四路输出各解码 20 帧成功。它将本次 RSS 降低约
+32.8%，但四个独立 context 的 Aggregate AI FPS 更高，故当前选择吞吐优先的独立 context。

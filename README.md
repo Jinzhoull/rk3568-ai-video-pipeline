@@ -1,176 +1,206 @@
-# RK3568 AI Video Pipeline
+# RK3568 Multi-Stream AI Video Pipeline
 
-基于 RK3568 的多路 AI 视频分析与 RTMP 推流 MVP。项目使用 FFmpeg、Rockchip MPP、RGA 和 RKNN，在真实 RK3568 开发板上完成 H.264 输入、硬件解码、图像预处理、YOLOv5n 推理、检测结果 Overlay、硬件编码和 FLV/RTMP 输出。
+运行在真实 RK3568 开发板上的多路实时 AI 视频分析系统。项目以 C++ 实现，使用
+FFmpeg、Rockchip MPP、RGA 和 RKNN 完成视频输入、硬件媒体处理、YOLOv5n 检测、结果
+可视化与网络发布；不是 PC 模拟链路。
 
-## 项目状态
+```text
+RTSP / MP4 → FFmpeg Demux → MPP H.264 Decode → RGA
+           → RKNN YOLOv5n 320×320 INT8 → Detection Overlay
+           → MPP H.264 Encode → RTMP → MediaMTX / VLC
+```
 
-核心 MVP 已完成并通过真实 RK3568 验证：
+## 核心特性
 
-- 单路完整 AI 视频链路已跑通。
-- 输入、解码、预处理、推理、编码和输出已模块化。
-- 支持多个独立 Pipeline 并发运行和故障隔离。
-- 已实现 MPP Frame 引用计数、有界队列、丢帧背压和队列监控。
-- RGA 可直接读取 MPP DMA32 解码 buffer，失败时自动回退至 dma32 拷贝路径。
-- YOLO 检测框、类别名称和置信度会绘制到 stride-aware NV12 Frame，并在 MPP 编码前完成 Overlay。
-- MP4 文件、FLV 文件输出和双路 RTMP 推流均已通过板端验收。
-- MediaMTX `live/demo` 实时发布、Ubuntu RTMP 拉流和 H.264 完整解码已实测通过。
-- RTSP 输入和 RTMP 输出均支持断线自动恢复；恢复后自动请求 IDR，避免新会话等待旧 GOP。
+- Rockchip MPP H.264 硬件解码与硬件编码。
+- RGA 完成 NV12 resize 与 RGB888 推理输入转换，优先直读 MPP DMA32 buffer。
+- 默认部署 YOLOv5n 320×320 INT8 RKNN 模型；使用已有预训练模型，不重新训练。
+- Video Path 与 AI Path 异步解耦：视频输出不被 AI 推理速率直接阻塞。
+- AI Queue 固定容量为 1，并采用 drop-oldest，优先推理最新画面、限制检测延迟。
+- MPP Frame 引用计数跨线程管理，避免 Frame 生命周期错误。
+- 编码前绘制检测框、类别和置信度；Overlay 使用独立 DMA32 buffer，不修改解码参考帧。
+- 支持多个独立 `StreamPipeline` 并发运行、独立输入输出和异常隔离。
+- RTSP 输入与 RTMP 输出具备短时断线自动恢复能力。
+- 支持固定 schema 配置文件、多路配置与 `./run.sh` 一键启动。
 
-当前仍有明确边界：RTSP 网络输入已用 MediaMTX 和现有测试视频验收，但尚未接入真实摄像头；未处理音频；长期稳定性和阶段延迟分位数仍待专项测试。因此，本项目当前属于“功能完整的多路 AI 视频 MVP”，不是最终量产版本。
+## 系统架构
 
-## 处理链路
+单路 Pipeline 有一个解码生产线程、一个视频输出消费线程和一个 AI 推理线程。解码后的
+MPP Frame 以独立引用分别进入视频队列与 AI 队列；AI 的最新 Detection snapshot 只会用于
+PTS 不早于检测帧的后续视频帧。
 
 ```mermaid
 flowchart LR
-    Input[MP4 / RTSP<br/>H.264] --> Source[FFmpeg<br/>VideoSource]
-    Source --> Decoder[MPP H.264<br/>VideoDecoder]
-    Decoder --> Queue[BoundedQueue<br/>drop-oldest]
-    Queue --> RGA[RGA<br/>NV12 resize + RGB888]
-    RGA --> RKNN[RKNN NPU<br/>YOLOv5n + NMS]
-    RKNN --> Overlay[VideoOverlay<br/>box + label + confidence]
-    Queue --> Overlay
-    Overlay --> Encoder[MPP H.264<br/>StreamEncoder]
-    Encoder --> Sink[FFmpeg FLV<br/>file / RTMP]
+    Input[RTSP / MP4<br/>H.264] --> Demux[FFmpeg Demux<br/>Annex-B]
+    Demux --> Decode[MPP H.264 Decode]
+    Decode --> VQ[Video Queue<br/>configurable, drop-oldest]
+    Decode --> AQ[AI Queue<br/>capacity=1, drop-oldest]
+
+    AQ --> RGA[RGA<br/>NV12 resize + RGB888]
+    RGA --> NPU[RKNN<br/>YOLOv5n 320 INT8]
+    NPU --> Snapshot[Latest Detection<br/>Snapshot]
+
+    VQ --> Overlay[Overlay latest valid Detection<br/>separate DMA32 buffer]
+    Snapshot --> Overlay
+    Overlay --> Encode[MPP H.264 Encode]
+    Encode --> RTMP[FFmpeg FLV / RTMP]
+    RTMP --> Preview[MediaMTX / VLC]
 ```
 
-解码与后续处理运行在不同线程。完整架构、Frame 所有权和多路调度关系见 [架构说明](docs/architecture.md)。
+多路默认模式采用一路一 Pipeline、一路一 RKNN context 的吞吐优先设计：
 
-## 技术栈
-
-- C++11、CMake、pthread
-- FFmpeg：Demux、H.264 Annex-B 转换、FLV 封装和 RTMP I/O
-- Rockchip MPP：H.264 硬件解码和编码
-- Rockchip RGA：NV12 resize、NV12 转 RGB888
-- RKNN Runtime：YOLOv5n NPU 推理
-- RK3568：4 × Cortex-A55、约 3.8 GiB 内存、Linux 5.10、Buildroot 2021.11
-
-项目继续使用现有 FFmpeg、MPP、RGA 和 RKNN 方案，没有替换硬件媒体链路。
-
-## 当前推荐模型
-
-默认运行模型为 `model/yolov5n_320_int8.rknn`（YOLOv5n 320×320 INT8）。命令行
-显式传入 `[model]` 或 `--model <path>` 时仍可选择 `yolov5n.rknn`（640 FP16）或
-`yolov5n_640_int8.rknn`（640 INT8）作历史 Benchmark 对照。
-
-标准循环 RTSP 输入 `mediamtx/test.mp4` 的真实 RK3568 实测结果为：Video Output FPS
-约 9.95、AI FPS 约 5.98、`rknn_run` 平均约 63.3 ms、AI Pipeline total 平均约
-73.8 ms。该标准视频的模型回归对象为 **person** 和 **car**；此前日志中的 bird
-抽样结果不再作为该视频的模型精度判断依据。
-
-## 工程结构
-
-```text
-ai_stream_demo/
-├── CMakeLists.txt
-├── AGENTS.md
-├── run.sh                   # 使用默认配置的一键启动脚本
-├── README.md
-├── config/
-│   ├── config.yaml          # 默认单路配置
-│   └── config_multi.yaml    # 双路配置示例
-├── docs/
-│   ├── architecture.md
-│   ├── performance_report.md
-│   ├── development_plan.md
-│   ├── environment.md
-│   └── mvp_development_plan.md
-├── include/                 # 模块接口与公共数据结构
-├── model/
-│   ├── yolov5n_320_int8.rknn  # 默认推荐模型
-│   ├── yolov5n_640_int8.rknn  # 历史 Benchmark 对照
-│   └── yolov5n.rknn           # 历史 FP16 Benchmark 对照
-├── src/                     # 模块实现与程序入口
-└── labels.txt               # COCO 80 类标签
+```mermaid
+flowchart TB
+    Manager[PipelineManager] --> P0[Pipeline 0<br/>RKNN Context 0]
+    Manager --> P1[Pipeline 1<br/>RKNN Context 1]
+    Manager --> P2[Pipeline 2<br/>RKNN Context 2]
+    Manager --> P3[Pipeline 3<br/>RKNN Context 3]
+    P0 --> NPU[NPU]
+    P1 --> NPU
+    P2 --> NPU
+    P3 --> NPU
 ```
 
-## 模块说明
+曾在独立实验分支验证过单 context Shared NPU Scheduler，但它不是当前默认：在本项目的
+四路测试中它节省 CPU/RSS，却降低聚合 AI 吞吐。更详细的线程、所有权和重连流程见
+[架构说明](docs/architecture.md)。
 
-| 模块 | 主要职责 |
-|---|---|
-| `VideoSource` | 打开 MP4/RTSP，选择 H.264 视频流，通过 bitstream filter 输出 Annex-B 数据 |
-| `VideoDecoder` | MPP H.264 解码、DMA32 buffer group、`info_change`、EOS、输入背压和 RTSP 重连后的安全重建 |
-| `ManagedVideoFrame` | 通过 MPP buffer 引用计数管理 Frame 跨线程生命周期 |
-| `BoundedQueue` | 固定容量队列、阻塞取帧、关闭通知、drop-oldest 和队列统计 |
-| `RgaProcessor` | NV12 resize、RGB888 转换、MPP buffer 直通和拷贝回退 |
-| `RKNNDetector` | RKNN 模型加载、NPU 推理、YOLOv5 三层原始检测头解码和 NMS |
-| `VideoOverlay` | 将当前 NV12 帧复制到独立 DMA32 buffer 后绘制检测框、类别和置信度，避免污染 MPP 解码参考帧 |
-| `StreamEncoder` | MPP H.264 编码、码率/帧率/GOP、SPS/PPS 和下一帧 IDR 请求 |
-| `RtmpSink` | FLV 封装、文件写入、RTMP 推流和受超时保护的网络 I/O |
-| `StreamPipeline` | 单路资源组合、解码生产线程和 AI/编码消费线程 |
-| `PipelineManager` | 多路启动、独立线程、异常隔离和运行状态汇总 |
-| `ConfigLoader` | 读取固定 schema 的配置文件，并转换为既有 `PipelineConfig` |
+## 核心性能结果
 
-## 开发环境
+以下数据均来自固定 `mediamtx/test.mp4`、真实 RK3568、相同阈值和现有工程日志；它们不
+等同于模型精度评测或通用硬件跑分。
 
-- Ubuntu 20.04，CMake 3.22.1
-- SDK：`~/RK3568/SDK/rk3568_linux_5.10`
-- 工具链文件：`../common/toolchain.cmake`
-- FFmpeg ARM64 sysroot：`~/RK3568/sysroot`
-- 开发板 SSH：`ssh rk3568`
-- 开发板部署目录：`/root/apps/ai_stream_demo`
+### Video / AI 解耦
 
-更完整的路径和板端信息见 [环境文档](docs/environment.md)。
+| 阶段 | Video Output FPS | 说明 |
+|---|---:|---|
+| 串行完整 AI Pipeline（历史基线） | 1.756 | 视频输出被完整 AI 推理阻塞 |
+| 异步 Video / AI Pipeline（当前） | 约 9.95–10 | 视频保持接近 10 FPS 输入节奏，检测独立更新 |
 
-## 交叉编译
+### 模型部署优化
 
-必须使用项目现有 ARM64 工具链，不能直接执行不带工具链参数的 `cmake ..`。
+| 模型 | AI FPS | `rknn_run` | AI Pipeline total |
+|---|---:|---:|---:|
+| YOLOv5n 640×640 FP16 | 1.765 | 443.196 ms | 566.739 ms |
+| **YOLOv5n 320×320 INT8（默认）** | **5.946** | **63.234 ms** | **73.742 ms** |
+
+相对 640 FP16，当前默认模型的实测 AI FPS 约为 3.37 倍，`rknn_run` 降低约 85.7%。
+
+### 四路并发：吞吐优先默认与资源收敛实验
+
+| 指标 | 默认：4 个独立 RKNN context | Shared Scheduler 实验：1 个 context |
+|---|---:|---:|
+| Video FPS / stream | 9.861–9.895 | 9.880–9.888 |
+| AI FPS / stream | 5.058–5.171 | 约 3.414 |
+| Aggregate AI FPS | 20.460 | 13.657 |
+| CPU | 86% | 42% |
+| Max RSS | 288,416 KB | 193,904 KB |
+
+因此当前默认保留独立 RKNN context，以优先获得四路 Aggregate AI 吞吐；Shared Scheduler
+作为已验证的资源收敛方案保留在历史实验分支。完整数据、测试条件和限制见
+[性能报告](docs/performance_report.md)。
+
+## 关键工程设计
+
+### Video / AI 异步解耦
+
+早期单线程中，编码必须等待 RGA、RKNN 和后处理完成，视频 FPS 因而被 AI FPS 限制。
+现在解码帧同时进入视频输出队列和容量为 1 的 AI 队列：视频路径持续完成 Overlay、编码和
+推流；AI 路径只更新最新检测快照。AI 来不及处理时丢弃旧 AI 帧，而不是累积历史任务。
+
+### MPP Frame 生命周期与 Overlay
+
+`ManagedVideoFrame` 在 Frame 跨线程前增加 `MppBuffer` 引用，队列移动、丢弃和析构均会
+释放引用。解码参考帧只读；有检测结果时，Overlay 先复制到独立 DMA32 encoder buffer，再
+按 width、height、stride 和 buffer 边界绘制，避免 H.264 参考帧被污染或历史框累计。
+
+### Edge AI 模型部署
+
+项目使用已有 YOLOv5n 预训练模型，经 RKNN Toolkit2 进行 INT8 量化，并把输入从
+640×640 调整到 320×320。RGA 输入尺寸读取 RKNN tensor 属性；YOLO detection head 的
+grid 由实际输出 tensor 推导，检测框再映射回原视频坐标。640 FP16 和 640 INT8 模型保留作
+历史对照。
+
+### 网络自动恢复
+
+RTSP 读包超时/断开后，Pipeline 清空旧 Frame 和 Detection snapshot，等待在途引用释放，
+重新打开 FFmpeg 输入并重建 MPP Decoder。RTMP 写入失败后，Sink 低频重连；成功时请求下一
+帧 IDR，MPP 在每个 IDR 携带 SPS/PPS，使新 MediaMTX/VLC 会话可恢复解码。网络 I/O 使用
+`AVIOInterruptCB`、10 秒超时并忽略 `SIGPIPE`。
+
+## 快速开始
+
+### 1. 交叉编译
+
+必须使用项目已有 RK3568 ARM64 工具链。推荐 Release preset：
 
 ```bash
-cd ai_stream_demo
-mkdir -p build
-cd build
-cmake .. -DCMAKE_TOOLCHAIN_FILE=../../common/toolchain.cmake
-cmake --build . -j4
+cmake --preset rk3568-release
+cmake --build --preset rk3568-release -j4
 ```
 
-生成文件为 `build/ai_stream_demo`，目标架构应为 ARM aarch64。
+生成物为 `build-release/ai_stream_demo`（aarch64）。环境路径见
+[environment.md](docs/environment.md)。
 
-## 部署
+### 2. 部署到 RK3568
 
 ```bash
-ssh rk3568 "mkdir -p /root/apps/ai_stream_demo/model"
-scp build/ai_stream_demo labels.txt rk3568:/root/apps/ai_stream_demo/
+ssh rk3568 'mkdir -p /root/apps/ai_stream_demo/config /root/apps/ai_stream_demo/model'
+scp build-release/ai_stream_demo run.sh labels.txt rk3568:/root/apps/ai_stream_demo/
+scp config/config.yaml config/config_multi.yaml rk3568:/root/apps/ai_stream_demo/config/
 scp model/yolov5n_320_int8.rknn rk3568:/root/apps/ai_stream_demo/model/
 ```
 
-进入板端目录：
+### 3. 配置启动（推荐）
+
+先在 Ubuntu 启动 MediaMTX 和对应 RTSP 输入源，然后在板端项目目录执行：
 
 ```bash
-ssh rk3568
 cd /root/apps/ai_stream_demo
-```
-
-部署配置启动功能时还需要同步部署可执行文件、`run.sh` 和 `config/` 目录：
-
-```bash
-scp build/ai_stream_demo run.sh rk3568:/root/apps/ai_stream_demo/
-scp config/config.yaml config/config_multi.yaml rk3568:/root/apps/ai_stream_demo/config/
-```
-
-## 运行方式
-
-### 配置文件与一键启动（推荐）
-
-默认配置为单路 RTSP 输入和 RTMP 输出。在 RK3568 的项目目录执行：
-
-```bash
 ./run.sh
 ```
 
-该脚本会切换到自身所在的项目根目录，并执行：
+`run.sh` 会切换到项目根目录并执行：
 
 ```bash
 ./ai_stream_demo --config ./config/config.yaml
 ```
 
-也可以直接指定单路默认配置或双路示例配置：
+也可以直接使用双路示例：
 
 ```bash
-./ai_stream_demo --config ./config/config.yaml
 ./ai_stream_demo --config ./config/config_multi.yaml
 ```
 
-配置文件只支持当前工程所需的固定字段，不是完整 YAML 实现：
+### 4. 保持旧 CLI 兼容
+
+单路：
+
+```bash
+./ai_stream_demo <input> <output> [model] [labels] [max-frames] [queue-capacity]
+```
+
+多路：
+
+```bash
+./ai_stream_demo \
+  --stream camera0 <input0> <output0> \
+  --stream camera1 <input1> <output1> \
+  --model ./model/yolov5n_320_int8.rknn \
+  --labels ./labels.txt --max-frames 0 --queue-capacity 3
+```
+
+查看三种启动方式：
+
+```bash
+./ai_stream_demo --help
+```
+
+## 配置文件
+
+`--config` 与 CLI 参数模式互斥。加载器是无第三方依赖、只面向本项目固定字段的轻量 YAML
+子集，并不是通用 YAML parser。相对路径按启动 `ai_stream_demo` 时的工作目录解释；
+`run.sh` 已保证从项目根目录启动。
 
 ```yaml
 model: ./model/yolov5n_320_int8.rknn
@@ -180,163 +210,52 @@ queue_capacity: 3
 
 streams:
   - name: camera0
-    input: rtsp://192.168.50.10:8554/live/input
-    output: rtmp://192.168.50.10:1935/live/demo
+    input: rtsp://192.168.50.10:8554/live/input0
+    output: rtmp://192.168.50.10:1935/live/camera0
+  - name: camera1
+    input: rtsp://192.168.50.10:8554/live/input1
+    output: rtmp://192.168.50.10:1935/live/camera1
 ```
 
-`streams` 可包含多路条目；每项必须依次包含 `name`、`input` 和 `output`。顶层字段仅支持
-`model`、`labels`、`max_frames`、`queue_capacity` 和 `streams`，并须在 `streams` 前指定。
-配置模式与 CLI 模式互斥，不能混用 `--config`、`--stream`、`--model` 等参数。程序会在启动
-Pipeline 前检查空字段、队列容量和配置语法；重复 stream 名称或输出 URL 则继续由既有
-`PipelineManager` 拒绝。配置中的相对路径按启动 `ai_stream_demo` 时的当前工作目录解释；
-`run.sh` 因此适合直接从任意目录调用。
+启动前会检查必填字段、正数队列容量和 stream 格式；重复名称/输出地址由
+`PipelineManager` 拒绝。
 
-可通过以下命令查看三种运行方式：
-
-```bash
-./ai_stream_demo --help
-```
-
-### 单路
-
-```bash
-./ai_stream_demo \
-  <input> <output> \
-  [model] [labels] [max-frames] [queue-capacity]
-```
-
-文件输出示例：
-
-```bash
-./ai_stream_demo \
-  ./test.mp4 ./output.flv \
-  ./model/yolov5n_320_int8.rknn ./labels.txt 100 3
-```
-
-RTMP 输出示例：
-
-```bash
-./ai_stream_demo \
-  ./test.mp4 rtmp://192.168.50.10:1935/live/demo \
-  ./model/yolov5n_320_int8.rknn ./labels.txt 100 3
-```
-
-`max-frames=0` 表示处理到输入结束。`queue-capacity` 必须大于 0，默认值为 3。
-
-### MediaMTX 实时预览
-
-Ubuntu 端使用 MediaMTX v1.20.1，配置文件位于工作区 `mediamtx/mediamtx.yml`：
-
-```bash
-cd /home/jzl/RK3568/workspace/mediamtx
-./mediamtx mediamtx.yml
-```
-
-为了让短测试视频持续提供输入，可由 Ubuntu 循环发布到 RTSP 输入路径：
-
-```bash
-ffmpeg -hide_banner -loglevel warning \
-  -re -stream_loop -1 -i test.mp4 -an -c:v copy \
-  -f rtsp -rtsp_transport tcp rtsp://127.0.0.1:8554/live/input
-```
-
-RK3568 最终运行命令：
-
-```bash
-cd /root/apps/ai_stream_demo
-./ai_stream_demo \
-  rtsp://192.168.50.10:8554/live/input \
-  rtmp://192.168.50.10:1935/live/demo \
-  ./model/yolov5n_320_int8.rknn ./labels.txt 0 3
-```
-
-VLC 和 Ubuntu 拉流地址均为：
+## 项目结构
 
 ```text
-rtmp://192.168.50.10:1935/live/demo
+ai_stream_demo/
+├── CMakeLists.txt / CMakePresets.json  # ARM64 Release 构建
+├── run.sh                              # 默认配置一键启动
+├── config/                             # 单路默认与双路示例配置
+├── include/                            # 模块接口、队列与公共类型
+├── src/                                # FFmpeg / MPP / RGA / RKNN Pipeline 实现
+├── model/                              # 320 INT8 默认模型与历史对照模型
+├── tools/                              # RKNN 模型转换和校准辅助脚本
+├── docs/                               # 架构、性能、开发与环境文档
+└── labels.txt                          # COCO 80 类标签
 ```
 
-### 网络断线自动恢复
+## 验证环境
 
-仅 `rtsp://` 输入启用自动重连；本地 MP4 的 EOF 仍按正常结束处理。RTSP 读包、打开与
-流信息读取使用 FFmpeg `AVIOInterruptCB`、`stimeout` 和 `rw_timeout` 的 10 秒 I/O
-上限；断线后每秒尝试一次重连。重连时清空两条有界队列和旧检测快照，等待在途 Frame
-释放后重建 MPP Decoder，避免跨 H.264 会话保留参考帧状态。
+- Topeet RK3568，4 × Cortex-A55，aarch64，约 4 GB RAM。
+- Buildroot 2021.11，Linux 5.10。
+- Ubuntu 20.04 交叉开发环境；CMake 3.22.1。
+- FFmpeg、Rockchip MPP、RGA、RKNN Runtime 1.4.0 / Driver 0.9.6。
+- MediaMTX 用于 RTSP 输入与 RTMP/RTSP 预览。
+- 默认模型：YOLOv5n 320×320 INT8。
 
-RTMP 打开、写包和 header 写入同样使用 10 秒 I/O 上限。写入失败不会终止 Video/AI
-线程，而是关闭旧 Sink、每秒重试；连接成功后请求 MPP Encoder 下一帧 IDR。Encoder 已
-配置为每个 IDR 带 SPS/PPS，因此新的 MediaMTX/VLC 会话可直接解码。结束汇总会打印
-RTSP/RTMP 重连尝试和成功次数。
+## 当前边界
 
-### 多路
-
-```bash
-./ai_stream_demo \
-  --stream camera-a ./a.mp4 ./a.flv \
-  --stream camera-b ./b.mp4 ./b.flv \
-  --model ./model/yolov5n_320_int8.rknn \
-  --labels ./labels.txt \
-  --max-frames 100 \
-  --queue-capacity 3
-```
-
-每个 `--stream` 需要唯一的名称和输出地址。模型、标签、最大处理帧数和队列容量当前由所有 Pipeline 共享配置值，但每路拥有独立的解码器、RGA、RKNN、编码器和队列实例。
-
-## 运行统计
-
-Pipeline 结束时会输出：
-
-```text
-decoded=121 processed=100 dropped=0 max_queue_depth=23 rga_direct=100 rga_copied=0
-```
-
-- `decoded`：从 MPP 取得并进入 Frame 管理流程的帧数。
-- `processed`：完成 RGA、RKNN、MPP 编码和 Sink 输出的帧数。
-- `dropped`：BoundedQueue 因容量限制丢弃的最旧帧数。
-- `max_queue_depth`：运行期间观察到的最大队列深度。
-- `rga_direct`：RGA 直接读取 MPP DMA32 buffer 的帧数。
-- `rga_copied`：使用 dma32 拷贝回退路径的帧数。
-- `overlay_frames`：实际绘制过检测结果的输出帧数。
-- `overlay_detections`：实际绘制的检测结果总数。
-
-## 已测性能摘要
-
-以下为阶段五的历史 640×640 FP16 基准。当前推荐配置的实时标准输入为
-`mediamtx/test.mp4`（768×576、10 fps），RKNN 输入为 320×320 INT8；其最新实测数据见
-[性能报告](docs/performance_report.md)。
-
-| 场景 | 处理帧 | 墙钟时间 | 聚合吞吐 | 最大 RSS | 丢帧 | RGA 源图拷贝 |
-|---|---:|---:|---:|---:|---:|---:|
-| 单路基准 | 100 | 56.943 s | 1.756 fps | 65,168 KB | 0 | 0 |
-| 双路并发 | 2 × 50 | 41.803 s | 2.392 fps | 103,576 KB | 0 | 0 |
-
-以上吞吐是完整 AI 处理和编码输出的离线实测吞吐，不等于输出码流中声明的 30 fps。详细测试命令、Backpressure 数据、限制和结论见 [性能报告](docs/performance_report.md)。
-
-## 验证输出
-
-板端可使用 FFmpeg 检查生成文件：
-
-```bash
-ffmpeg -v error -i ./output.flv -f null -
-```
-
-命令返回 0 且无错误输出，表示文件可以完整解码。阶段四和阶段五的单路、双路文件及双路 RTMP 接收文件均已通过该检查。
-
-## 已知限制
-
-- 仅接受 H.264 视频输入。
-- RTSP 网络输入已用 MediaMTX 循环测试源验收，但尚未使用真实 RTSP 摄像头验收。
-- 当前不处理音频。
-- 多路 Pipeline 各自加载一个 RKNN context，尚未实现统一 NPU 调度器。
-- 当前没有 Decode、RGA、RKNN、Encode 和 E2E 延迟的 P50/P95/P99 埋点。
-- 已完成 MediaMTX/循环 RTSP 输入的短时断线恢复验证；尚未完成小时级或更长时间的稳定性、温升和功耗测试。
-- 配置加载仅面向本项目固定 schema，不支持 YAML 锚点、复杂嵌套或通用 YAML 语法。
+- 当前输入主要面向 H.264 的 RTSP/MP4，不处理音频。
+- RTSP 已用 MediaMTX 循环测试源与短时断线恢复验证，尚未完成真实摄像头和长期量产环境验证。
+- 未完成小时级稳定性、温升、功耗与端到端延迟分位数认证。
+- 本项目定位为面向真实 RK3568 平台的多路 AI 视频工程项目，不是量产 NVR 产品。
 
 ## 文档
 
-- [系统架构](docs/architecture.md)
-- [性能报告](docs/performance_report.md)
-- [MVP 开发路线](docs/mvp_development_plan.md)
-- [最终目标规划](docs/development_plan.md)
+- [技术架构](docs/architecture.md)
+- [性能报告与历史 Benchmark](docs/performance_report.md)
+- [开发记录](docs/development_log.md)
 - [环境配置](docs/environment.md)
-- [协作与工程约束](AGENTS.md)
+- [MVP 开发路线](docs/mvp_development_plan.md)
+- [协作约束](AGENTS.md)

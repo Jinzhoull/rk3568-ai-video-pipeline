@@ -1,5 +1,26 @@
 # 开发记录
 
+## 里程碑索引
+
+本文件保留模型优化、网络恢复与配置管理的原始详细记录。较早的闭环工作以 Git tag 和当前
+代码为准，避免把后续实测数据倒填为早期结果：
+
+| 节点 | 依据 | 结果 |
+|---|---|---|
+| 初始完整链路 | `functional-v1` / `20d08c8` | FFmpeg 输入、MPP 解码/编码、RGA、RKNN YOLO、Overlay、RTMP 与多路 Pipeline 完成板端功能验收 |
+| Reduced-Copy 与背压 | `functional-v1` 记录、性能报告历史基线 | MPP DMA32 → RGA 直接路径、MPP Frame 引用计数、`BoundedQueue` / drop-oldest |
+| Overlay 与实时播放修复 | 功能闭环回归、当前 `VideoOverlay` / `RtmpSink` 实现 | 解码参考帧只读、独立 DMA32 Overlay buffer、RTMP 单调时钟时间戳 |
+| Video / AI 异步解耦 | `performance-v1` / `a43066e` | 视频输出不再等待 AI 推理，约 1.756 FPS 的串行历史基线提升至约 10 FPS 视频输出 |
+| Release 与分段 profiling | `d4e43d2`、`c8a744a` | 固定 `rk3568-release` preset；记录 RGA/RKNN/后处理分段耗时 |
+| INT8 与 320 输入 | `ai-int8-v1` / `47ece73` | 默认模型确定为 YOLOv5n 320×320 INT8 |
+| Shared NPU Scheduler 探索 | `perf/shared-npu-scheduler` / `312166f` | 单 context 省 CPU/RSS，但四路 Aggregate AI 吞吐低于独立 context；未作为默认合入 |
+| AI cadence 分析 | `perf/ai-inference-cadence` / `9aec9fb` | 约 357/600 AI 帧由输入突发与 capacity=1/drop-oldest 解释，不通过积压旧帧制造更高 AI FPS |
+| 网络自动恢复 | `reliability-v1` / `16ac222` | RTSP/RTMP 短时断线恢复、IDR/SPS/PPS 恢复播放 |
+| 配置驱动启动 | `2175963` | `--config`、多路配置、`run.sh` 与旧 CLI 兼容 |
+
+历史性能数值请以 [性能报告](performance_report.md) 的时间条件和模型配置为准；当前默认配置
+只使用 320×320 INT8 结果，不将早期 640×640 基线当作当前性能。
+
 ## 2026-08-28：YOLOv5n 640×640 INT8 量化
 
 目标是在不修改视频线程、RGA、Overlay、MPP、RTMP、置信度阈值或 NMS 阈值的
