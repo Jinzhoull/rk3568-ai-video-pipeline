@@ -1,189 +1,213 @@
 # 系统架构
 
-## 架构目标
+## 设计目标与范围
 
-当前架构围绕 RK3568 单机多路 AI 视频 MVP 设计：每路视频拥有独立资源和故障边界，通过 MPP、RGA 和 RKNN 使用芯片硬件能力，并通过有界队列防止处理速度落后时延迟无限增长。
+该工程面向 RK3568 上的多路 H.264 视频分析：每路完成 RTSP/MP4 输入、MPP 解码、RGA
+预处理、RKNN YOLOv5n 推理、检测结果 Overlay、MPP 编码和 RTMP/FLV 输出。设计优先保证：
 
-## 部署架构
+- 视频输出与 AI 推理解耦，AI 较慢时仍输出接近输入节奏的视频；
+- AI 结果优先反映最新画面，不无限积压历史推理任务；
+- MPP Frame 与 Detection 不跨路串用；
+- RTSP/RTMP 短时断线后可恢复；
+- 每路资源和失败边界独立。
+
+默认多路实现为一路一个 `StreamPipeline`、一个 `RKNNDetector`、一个 RKNN context。单
+context Shared NPU Scheduler 仅是已验证的历史资源优化探索，不在当前 `main` 的默认架构中。
+
+## 部署关系
 
 ```mermaid
 flowchart TB
     subgraph Host[Ubuntu 20.04 开发机]
-        SourceTree[C++11 源码]
-        Toolchain[RK3568 ARM64 Toolchain]
-        Sysroot[FFmpeg ARM64 Sysroot]
-        Build[CMake Cross Build]
-        Server[MediaMTX<br/>RTSP / RTMP]
-        Receiver[FFmpeg / VLC<br/>RTMP Client]
-        SourceTree --> Build
-        Toolchain --> Build
-        Sysroot --> Build
+        Build[CMake Release Cross Build]
+        Media[MediaMTX<br/>RTSP / RTMP]
+        Client[FFmpeg / VLC]
     end
 
-    subgraph Board[Topeet RK3568 / Buildroot / Linux 5.10]
+    subgraph Board[Topeet RK3568<br/>Buildroot 2021.11 / Linux 5.10]
         App[ai_stream_demo]
         MPP[Rockchip MPP]
         RGA[Rockchip RGA]
-        NPU[RKNN Runtime / NPU]
+        RKNN[RKNN Runtime / NPU]
         App --> MPP
         App --> RGA
-        App --> NPU
+        App --> RKNN
     end
 
     Build -- SCP / SSH --> App
-    App -- RTMP --> Server --> Receiver
+    Media -- RTSP input --> App
+    App -- RTMP output --> Media
+    Media --> Client
 ```
 
-## 单路数据流
+## 单路线程与数据流
+
+`StreamPipeline::run()` 创建解码线程和 AI 推理线程；调用 `run()` 的 Pipeline worker 线程
+同时承担视频输出消费。`queueDecodedFrames()` 从 MPP 取到一个 Frame 后构造两个独立的
+`ManagedVideoFrame` 引用，分别推入视频队列和 AI 队列。
 
 ```mermaid
 flowchart LR
-    subgraph DecodeThread[解码生产线程]
-        Input[MP4 / RTSP<br/>H.264]
-        Demux[VideoSource<br/>FFmpeg Demux]
-        BSF[h264_mp4toannexb]
-        Decode[VideoDecoder<br/>MPP Decode]
-        Retain[ManagedVideoFrame<br/>MPP inc_ref]
-        Input --> Demux --> BSF --> Decode --> Retain
+    subgraph DecodeThread[Decode thread]
+        Input[RTSP / MP4] --> Source[VideoSource<br/>FFmpeg demux + Annex-B]
+        Source --> Decoder[VideoDecoder<br/>MPP H.264]
+        Decoder --> Frame[ManagedVideoFrame<br/>MPP buffer ref]
     end
 
-    Queue[BoundedQueue<br/>固定容量 / drop-oldest]
+    Frame --> VQ[Video Queue<br/>config queue_capacity<br/>drop-oldest]
+    Frame --> AQ[AI Queue<br/>capacity=1<br/>drop-oldest]
 
-    subgraph ProcessThread[AI 与输出消费线程]
-        RgaResize[RgaProcessor<br/>NV12 resize]
-        RgaRgb[RGA<br/>NV12 to RGB888]
-        Infer[RKNNDetector<br/>YOLOv5n]
-        Post[NMS]
-        Overlay[VideoOverlay<br/>Box / Label / Confidence]
-        Encode[StreamEncoder<br/>MPP H.264 Encode]
-        Mux[RtmpSink<br/>FFmpeg FLV Mux]
-        Output[FLV File / RTMP]
-
-        RgaResize --> RgaRgb --> Infer --> Post --> Overlay --> Encode
-        Encode --> Mux --> Output
+    subgraph VideoThread[Pipeline worker: Video path]
+        VQ --> SnapshotRead[Read latest valid<br/>Detection snapshot]
+        SnapshotRead --> Overlay[VideoOverlay<br/>independent DMA32 buffer]
+        Overlay --> Encoder[StreamEncoder<br/>MPP H.264]
+        Encoder --> Sink[RtmpSink<br/>FFmpeg FLV / RTMP]
     end
 
-    Retain --> Queue
-    Queue --> RgaResize
-    Queue --> Overlay
+    subgraph InferenceThread[Inference thread: AI path]
+        AQ --> RGA[RgaProcessor<br/>NV12 resize + RGB888]
+        RGA --> Detector[RKNNDetector<br/>RKNN + YOLO decode + NMS]
+        Detector --> SnapshotWrite[Write latest<br/>Detection snapshot]
+    end
+
+    SnapshotWrite -. mutex-protected .-> SnapshotRead
 ```
 
-RGA 预处理只读受引用计数保护的 MPP 解码 Frame。RGA 优先通过 dma-buf fd 读取解码 buffer；RKNN 使用 RGA 生成的 RGB888 buffer。`RKNNDetector` 解码 80×80、40×40、20×20 三层原始 YOLOv5 检测头并执行 NMS。存在检测结果时，`VideoOverlay` 先将当前 NV12 内容复制到独立 DMA32 buffer，再按 width、height、horizontal stride、vertical stride 和 buffer size 做边界保护并绘制检测框、类别和置信度，最后将副本交给 `StreamEncoder`。解码器参考帧始终只读，避免 Overlay 通过 H.264 帧间参考传播和累计。
+### Video queue 与 AI queue
 
-## Frame 生命周期与 Backpressure
+- 视频队列容量来自 `PipelineConfig::queue_capacity`，默认值为 3；满时丢最旧帧。
+- AI 队列固定容量为 1；同样丢最旧帧。它保存的不是“必须全部分析”的离线任务，而是当前
+  最值得推理的帧，因此 AI 过载时不会形成历史检测积压。
+- 视频路径不等待 AI 推理完成；每帧读取最近一次可用检测结果并继续编码/推流。
+- Detection snapshot 带 source PTS 与源分辨率。只有 snapshot 有效、分辨率一致且 detection
+  PTS 不晚于当前视频帧时，Overlay 才使用它，避免把未来或另一格式的结果画到当前 Frame。
+
+实测 320 INT8 的单次 AI Pipeline 约 74 ms，但实时输入的 MPP/RTSP 解码到达节奏存在突发和
+间隙。容量为 1 的 AI 队列会丢弃突发中的旧帧，所以端到端 AI FPS 约 6，而视频输出仍约
+10 FPS；这是最新帧优先的预期行为，不是将 AI 帧无限堆积以换取统计 FPS。
+
+## Frame 所有权与 MPP 生命周期
+
+MPP Decoder 的输出 Frame 可能是 H.264 后续帧的参考帧，不能跨线程无保护使用，也不能被
+Overlay 原地写入。
 
 ```mermaid
 sequenceDiagram
-    participant VS as VideoSource
     participant VD as VideoDecoder
-    participant MF as ManagedVideoFrame
-    participant Q as BoundedQueue
-    participant SP as Process Thread
     participant MPP as MPP Buffer
+    participant VF as ManagedVideoFrame
+    participant VQ as Video Queue
+    participant AQ as AI Queue
+    participant C as Consumers
 
-    VS->>VD: Annex-B packet
-    VD->>MPP: 输出 NV12 buffer
-    VD->>MF: 构造 VideoFrame
-    MF->>MPP: mpp_buffer_inc_ref
-    VD->>VD: mpp_frame_deinit
-    MF->>Q: move push
-    alt 队列已满
-        Q->>Q: pop oldest
-        Q->>MPP: oldest mpp_buffer_put
+    VD->>MPP: decode_get_frame
+    VD->>VF: construct twice, mpp_buffer_inc_ref
+    VD->>VD: release/deinit MppFrame handle
+    VF->>VQ: move push
+    VF->>AQ: move push
+    alt queue full
+        VQ->>MPP: dropped frame destructor → mpp_buffer_put
+        AQ->>MPP: dropped frame destructor → mpp_buffer_put
     end
-    Q->>SP: move pop
-    SP->>SP: RGA / RKNN / copy-on-overlay / Encode / Sink
-    SP->>MPP: ManagedVideoFrame 析构并 put
+    VQ->>C: move pop / video output
+    AQ->>C: move pop / inference
+    C->>MPP: ManagedVideoFrame release → mpp_buffer_put
 ```
 
-所有权规则：
+关键规则：
 
-- `VideoDecoder` 创建并短暂持有 `MppFrame`。
-- `ManagedVideoFrame` 在解码帧离开 Decoder 前增加 `MppBuffer` 引用计数。
-- Frame 通过移动语义进入和离开 `BoundedQueue`，不复制 buffer 内容。
-- 队列丢帧、正常消费和 Pipeline 析构最终都会调用 `mpp_buffer_put`。
-- 队列满时丢弃最旧帧，让系统优先处理较新的画面，限制排队延迟和内存占用。
-- MPP 输入返回 `MPP_ERR_BUFFER_FULL` 时，解码线程先提取可用帧再重试当前 packet，将硬件输入拥塞纳入 Backpressure 流程。
+1. `ManagedVideoFrame` 构造时增加 `MppBuffer` 引用；移动语义转移唯一释放责任。
+2. 队列丢帧、清空、正常消费和对象析构都会释放引用。
+3. `VideoDecoder` 在将 Frame 封装完成后即可释放 MPP Frame handle；buffer 因引用计数仍然
+   有效。
+4. RTSP 重连屏障会先清空两条队列，并等待在途 Frame consumer 结束，再重置 Decoder。
 
-## 多路并发架构
+## RGA 与 Overlay
+
+`RgaProcessor` 预处理 MPP 的 NV12 Frame：优先把解码 buffer 的 dma-buf fd 直接交给 RGA；
+若该路径不可用，则复制到 DMA32 source buffer 后继续处理。RGA 输出 resize NV12 与 RGB888，
+后者由 RKNN 使用。当前 RGA 输入尺寸从 RKNN 模型 tensor 属性取得，因此默认模型为
+320×320 时不存在 640 的输入硬编码。
+
+`VideoOverlay` 在存在检测结果时：
+
+1. 分配/复用独立 DMA32 output buffer；
+2. 复制当前 NV12 Frame；
+3. 以 width、height、horizontal/vertical stride、buffer size 为边界绘制框和文字；
+4. 在 dma-buf CPU 同步保护内写入；
+5. 将副本交给 `StreamEncoder`。
+
+因此 MPP 解码参考帧保持只读，检测框不会通过 H.264 参考链污染后续画面。
+
+## 多路 Pipeline
 
 ```mermaid
 flowchart TB
-    CLI[main / CLI] --> Manager[PipelineManager]
-    Config[main --config] --> Loader[ConfigLoader\nfixed schema]
+    CLI[Single / --stream CLI] --> Manager[PipelineManager]
+    Config[--config path] --> Loader[ConfigLoader<br/>optional fixed schema]
     Loader --> Manager
 
-    Manager --> P1[StreamPipeline A]
-    Manager --> P2[StreamPipeline B]
-    Manager --> PN[StreamPipeline N]
-
-    subgraph Isolation[每路独立资源与故障边界]
-        P1 --> R1[Source + Decoder + Queue + RGA + RKNN + Encoder + Sink]
-        P2 --> R2[Source + Decoder + Queue + RGA + RKNN + Encoder + Sink]
-        PN --> RN[Source + Decoder + Queue + RGA + RKNN + Encoder + Sink]
-    end
-
-    P1 --> Summary[PipelineStatus Summary]
-    P2 --> Summary
-    PN --> Summary
+    Manager --> P0[StreamPipeline camera0<br/>Source / Decoder / Queues / RGA<br/>RKNN Context 0 / Overlay / Encoder / Sink]
+    Manager --> P1[StreamPipeline camera1<br/>Source / Decoder / Queues / RGA<br/>RKNN Context 1 / Overlay / Encoder / Sink]
+    Manager --> PN[StreamPipeline cameraN<br/>RKNN Context N]
+    P0 --> Status[PipelineStatus summary]
+    P1 --> Status
+    PN --> Status
 ```
 
-`PipelineManager` 为每个配置启动一个工作线程。每个 `StreamPipeline` 内部再启动一个解码线程，因此当前每路至少包含一个管理/处理线程和一个解码生产线程。一路初始化或运行失败不会中断其他 Pipeline；所有线程结束后，Manager 汇总每路成功状态和运行指标。
+`PipelineManager` 在启动前拒绝空配置、重复 stream name 和重复 output URL。它为每路创建
+一个 worker；一路初始化/运行失败会记录在该路 `PipelineStatus` 中，不会主动终止其他 worker。
+当前独立 context 模式的实测四路 Aggregate AI 吞吐优于单 context Scheduler 探索，因此前者
+作为 `main` 默认。
 
-`main` 只在入口处选择 CLI 或 `--config <path>` 两种互斥模式。配置模式由轻量
-`ConfigLoader` 读取 `model`、`labels`、`max_frames`、`queue_capacity` 和 `streams`，把每个
-stream 转换为原有 `PipelineConfig` 后交给同一个 `PipelineManager`。它不创建第二套
-Pipeline 管理、线程或资源生命周期逻辑；该加载器只支持项目示例中的固定 YAML 子集。
+## 配置加载与启动入口
 
-## 模块依赖
+`main` 提供三种互斥入口：
 
-| 模块 | 上游 | 下游 | 主要外部依赖 |
-|---|---|---|---|
-| `VideoSource` | MP4/RTSP | `VideoDecoder` | FFmpeg avformat、avcodec |
-| `VideoDecoder` | Annex-B packet | `ManagedVideoFrame` | Rockchip MPP |
-| `ManagedVideoFrame` | MPP Frame | `BoundedQueue` | MPP buffer API |
-| `BoundedQueue` | 解码线程 | 处理线程 | C++11 mutex、condition variable |
-| `RgaProcessor` | NV12 Frame | `RKNNDetector` | Rockchip RGA、dma-heap |
-| `RKNNDetector` | RGB888 | Detection | RKNN Runtime |
-| `VideoOverlay` | Detection + 只读 NV12 Frame | 独立的已绘制 NV12 Frame | CPU、DMA32、dma-buf sync |
-| `StreamEncoder` | 已绘制 NV12 Frame | `RtmpSink` | Rockchip MPP |
-| `RtmpSink` | H.264 packet | FLV/RTMP | FFmpeg avformat、avcodec |
-| `StreamPipeline` | `PipelineConfig` | `PipelineStatus` | pthread / C++ thread |
-| `PipelineManager` | 多路配置 | 状态汇总 | C++ thread |
-| `ConfigLoader` | 固定 schema 配置文件 | `PipelineConfig` 列表 | C++11 iostream |
+1. 单路位置参数；
+2. 重复 `--stream <name> <input> <output>` 的多路 CLI；
+3. `--config <path>`。
 
-## 关键设计选择
+配置模式由 `ConfigLoader` 读取项目固定 schema 的 `model`、`labels`、`max_frames`、
+`queue_capacity` 和 `streams`，将每一项转换为原有 `PipelineConfig` 后交给同一个
+`PipelineManager`。它不创建第二套 Pipeline/线程模型，也不支持完整 YAML 语法。`run.sh`
+仅切换至脚本所在项目目录并启动默认 `config/config.yaml`；不会启动 MediaMTX 或 FFmpeg。
 
-### 一路一 Pipeline
+## 网络恢复与时序
 
-该设计直接复用已验证的单路链路，资源边界清晰，便于异常隔离。代价是每路独立加载 RKNN context，随着路数增长会增加内存占用并竞争共享硬件资源。
+### RTSP 输入恢复
 
-### 固定容量、丢最旧帧
+`VideoSource` 对 RTSP 使用 TCP、`stimeout`/`rw_timeout` 10 秒上限和 `AVIOInterruptCB`。读包
+失败后：关闭旧输入 → 设置重连屏障 → 清空旧视频/AI队列与 Detection snapshot → 等待在途
+Frame 释放 → 每秒重试打开输入 → 重置 MPP Decoder。重连后若分辨率与已经初始化的 Encoder
+不一致，明确失败而不是复用旧 stride/buffer。
 
-实时分析更关注新画面而不是完整处理历史帧。`drop-oldest` 能限制队列深度；对于不按真实时间节拍读取的本地 MP4，小容量队列会产生大量丢帧，这是预期行为。离线完整处理应增大队列或增加输入节拍控制。
+### RTMP 输出恢复
 
-### DMA32 与 Reduced-Copy
+`RtmpSink` 的打开、header 与写包也受 `AVIOInterruptCB` 和 10 秒超时限制。写入失败不会直接
+关闭 Video/AI 线程：Sink 关闭并每秒重试；重连成功时请求下一帧 IDR。Encoder 设置为每个 IDR
+携带 SPS/PPS。实时 RTMP 输出以单调时钟毫秒生成 FLV 时间戳，避免实际视频帧率低于编码名义
+帧率时播放器长期停在旧帧。
 
-当前 RK3568 环境下，MPP 解码 buffer 优先从 DMA32 buffer group 分配，使 RGA 能直接读取其 dma-buf fd。若直接路径不可用，`RgaProcessor` 将 NV12 复制到 `/dev/dma_heap/system-dma32` buffer 后继续处理，保证功能可用。
+## 模块职责
 
-### 网络恢复边界
+| 模块 | 职责 | 主要依赖 |
+|---|---|---|
+| `VideoSource` | H.264 流选择、Demux、Annex-B、RTSP I/O 超时 | FFmpeg |
+| `VideoDecoder` | MPP H.264 解码、DMA32 buffer group、重置 | Rockchip MPP |
+| `ManagedVideoFrame` | 跨线程 MPP buffer 引用生命周期 | MPP buffer API |
+| `BoundedQueue` | 固定容量、阻塞取帧、drop-oldest、统计 | C++11 |
+| `RgaProcessor` | NV12/RGB 预处理、直接路径与回退 | Rockchip RGA |
+| `RKNNDetector` | 模型加载、推理、YOLO head 解码、NMS | RKNN Runtime |
+| `VideoOverlay` | stride-aware NV12 绘制、独立 DMA32 buffer | dma-buf / CPU |
+| `StreamEncoder` | MPP H.264 编码、IDR、SPS/PPS | Rockchip MPP |
+| `RtmpSink` | FLV/RTMP 封装、时间戳、输出重连 | FFmpeg |
+| `StreamPipeline` | 每路线程、快照与资源编排 | C++11 thread |
+| `PipelineManager` | 多路启动、隔离和汇总 | C++11 thread |
+| `ConfigLoader` | 固定 schema 配置 → `PipelineConfig` | C++11 iostream |
 
-RTSP 读包失败只会让当前 `StreamPipeline` 进入重连状态，不关闭整个 Pipeline。重连屏障先
-暂停旧帧消费、清空 Video/AI 队列和 Detection snapshot，并等待已经取出的 MPP buffer
-引用释放；随后关闭旧 FFmpeg 会话、重新打开 RTSP 并重建 `VideoDecoder`，从新的 H.264
-会话开始解码。输入尺寸与初始化后的 Encoder 不一致时明确报错，不将旧 stride/buffer
-用于新格式。
+## 当前边界
 
-RTMP 失败与视频处理解耦：`RtmpSink` 失联后 Video/AI 继续消费有界队列，Sink 以低频
-重建。成功重连后 `StreamEncoder` 请求下一帧 IDR；`MPP_ENC_HEADER_MODE_EACH_IDR`
-使 SPS/PPS 随 IDR 输出。FFmpeg 网络 I/O 通过 `AVIOInterruptCB` 和 10 秒协议超时限制，
-同时忽略 `SIGPIPE`，使断开的 TCP 写入作为可恢复错误返回。
-
-## 当前架构边界
-
-- 没有共享 NPU 调度器，多路推理依赖各 Pipeline 独立 RKNN context。
-- 没有音频 Demux、编码或复用链路。
-- 已有编码前画面 Overlay，但没有独立的检测结果元数据输出协议。
-- 没有动态增删 Pipeline 或运行时配置热更新；RTSP/RTMP 短时断线自动恢复已实现。
-- 没有阶段延迟和 E2E 延迟的内置埋点。
-- 配置加载不依赖第三方 YAML 库，仅支持本项目固定 schema；不支持完整 YAML 语法。
+- 输入当前限制为 H.264 RTSP/MP4，未处理音频。
+- 不支持运行时热更新、动态增删 Pipeline 或输入分辨率变化后的 Encoder 重配置。
+- 已完成短时网络恢复验证，但未完成真实摄像头、小时级耐久、温升、功耗和延迟分位数验证。
