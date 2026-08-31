@@ -128,10 +128,16 @@ bool StreamPipeline::run(
         config_.queue_capacity,
         kInferenceQueueCapacity);
 
-    if(!decoder_.init())
+    const bool camera_input = config_.input_type == "camera";
+    if(camera_input)
+    {
+        if(!camera_source_.open(config_.input_url, config_.camera_width,
+                                config_.camera_height, config_.camera_fps, name()))
+            return false;
+    }
+    else if(!decoder_.init())
         return false;
-
-    if(!source_.open(config_.input_url))
+    else if(!source_.open(config_.input_url))
     {
         if(!isRtspInput(config_.input_url))
             return false;
@@ -311,6 +317,18 @@ double StreamPipeline::inferenceFps() const
 
 void StreamPipeline::decodeLoop()
 {
+    if(config_.input_type == "camera")
+    {
+        while(!stop_requested_)
+        {
+            if(!queueCameraFrame(500))
+            {
+                if(!stop_requested_) decode_failed_ = true;
+                break;
+            }
+        }
+        frame_queue_->close(); inference_queue_->close(); return;
+    }
     std::vector<uint8_t> packet_data;
     int64_t packet_pts = 0;
     int64_t packet_dts = 0;
@@ -403,6 +421,20 @@ void StreamPipeline::decodeLoop()
 
     frame_queue_->close();
     inference_queue_->close();
+}
+
+bool StreamPipeline::queueCameraFrame(int timeout_ms)
+{
+    VideoFrame frame = {};
+    if(!camera_source_.readFrame(frame, timeout_ms))
+        return !stop_requested_;
+    ManagedVideoFrame video_frame(frame);
+    ManagedVideoFrame inference_frame(frame);
+    mpp_buffer_put(frame.buffer);
+    if(!video_frame.valid() || !inference_frame.valid()) return false;
+    ++decoded_frame_count_;
+    return frame_queue_->push(std::move(video_frame)) &&
+           inference_queue_->push(std::move(inference_frame));
 }
 
 bool StreamPipeline::reconnectRtspInput()
@@ -743,7 +775,9 @@ bool StreamPipeline::processVideoFrame(const VideoFrame& frame)
 
 bool StreamPipeline::initializeOutput(const VideoFrame& frame)
 {
-    const int output_fps = source_.fps();
+    const int output_fps = config_.input_type == "camera"
+        ? camera_source_.fps()
+        : source_.fps();
 
     if(!encoder_.init(
         frame.width,
@@ -841,7 +875,10 @@ void StreamPipeline::markSinkDisconnected()
 
 void StreamPipeline::paceRealtimeOutput()
 {
-    if(!isRealtimeOutput(config_.output_url) || source_.fps() <= 0)
+    const int source_fps = config_.input_type == "camera"
+        ? camera_source_.fps()
+        : source_.fps();
+    if(!isRealtimeOutput(config_.output_url) || source_fps <= 0)
         return;
 
     std::chrono::steady_clock::time_point now =
@@ -853,7 +890,7 @@ void StreamPipeline::paceRealtimeOutput()
         return;
     }
 
-    const int64_t frame_interval_us = 1000000LL / source_.fps();
+    const int64_t frame_interval_us = 1000000LL / source_fps;
     const std::chrono::steady_clock::time_point target_time =
         last_paced_output_time_ +
         std::chrono::microseconds(frame_interval_us);

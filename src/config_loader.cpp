@@ -402,6 +402,14 @@ bool ConfigLoader::load(
 
         if(key == "input" && current_stream.input_url.empty())
             current_stream.input_url = value;
+        else if(key == "input_type" && current_stream.input_type.empty())
+            current_stream.input_type = value;
+        else if(key == "width" && current_stream.camera_width == 0 && parseNonNegativeInteger(value, current_stream.camera_width))
+            ;
+        else if(key == "height" && current_stream.camera_height == 0 && parseNonNegativeInteger(value, current_stream.camera_height))
+            ;
+        else if(key == "fps" && current_stream.camera_fps == 0 && parseNonNegativeInteger(value, current_stream.camera_fps))
+            ;
         else if(key == "output" && current_stream.output_url.empty())
             current_stream.output_url = value;
         else

@@ -16,6 +16,7 @@
 #include "video_overlay.h"
 #include "video_decoder.h"
 #include "video_source.h"
+#include "camera_video_source.h"
 
 class MosaicCompositor;
 
@@ -53,6 +54,7 @@ private:
     void decodeLoop();
     void inferenceLoop();
     bool queueDecodedFrames(int timeout_ms);
+    bool queueCameraFrame(int timeout_ms);
     bool reconnectRtspInput();
     void beginInputReconnect();
     void endInputReconnect();
@@ -81,6 +83,7 @@ private:
     MosaicCompositor* mosaic_compositor_;
     size_t mosaic_stream_index_;
     VideoSource source_;
+    CameraVideoSource camera_source_;
     VideoDecoder decoder_;
     RgaProcessor rga_processor_;
     RKNNDetector detector_;

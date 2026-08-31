@@ -49,6 +49,7 @@ perf.data.*
 *.tmp
 *.temp
 *.bak
+*.backup
 *.swp
 *.swo
 *~

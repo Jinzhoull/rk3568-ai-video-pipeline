@@ -70,6 +70,8 @@ ManagedVideoFrame::ManagedVideoFrame()
 ManagedVideoFrame::ManagedVideoFrame(const VideoFrame& frame)
     : frame_(frame)
 {
+    // Video and AI queues consume the same buffer asynchronously; retain it
+    // until the final moved frame is destroyed.
     if(frame_.buffer && mpp_buffer_inc_ref(frame_.buffer) != MPP_OK)
     {
         memset(&frame_, 0, sizeof(frame_));
@@ -112,6 +114,7 @@ bool ManagedVideoFrame::valid() const
 
 void ManagedVideoFrame::release()
 {
+    // Move/destruction is the single ownership endpoint for a queued buffer.
     if(frame_.buffer)
         mpp_buffer_put(frame_.buffer);
 

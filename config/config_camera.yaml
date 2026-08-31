@@ -1,0 +1,13 @@
+model: ./model/yolov5n_320_int8.rknn
+labels: ./labels.txt
+max_frames: 0
+queue_capacity: 3
+
+streams:
+  - name: camera0
+    input_type: camera
+    input: /dev/video-camera0
+    width: 1280
+    height: 720
+    fps: 15
+    output: rtmp://192.168.50.10:1935/live/camera0
