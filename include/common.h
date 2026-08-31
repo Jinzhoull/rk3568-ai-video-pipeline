@@ -49,6 +49,10 @@ struct PipelineConfig
     std::string labels_path;
     int max_frames;
     int queue_capacity;
+    std::string input_type;
+    int camera_width;
+    int camera_height;
+    int camera_fps;
 };
 
 struct MosaicConfig

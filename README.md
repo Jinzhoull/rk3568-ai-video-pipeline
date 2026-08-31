@@ -150,6 +150,7 @@ cmake --build --preset rk3568-release -j4
 ssh rk3568 'mkdir -p /root/apps/ai_stream_demo/config /root/apps/ai_stream_demo/model'
 scp build-release/ai_stream_demo run.sh labels.txt rk3568:/root/apps/ai_stream_demo/
 scp config/config.yaml config/config_multi.yaml config/config_mosaic.yaml rk3568:/root/apps/ai_stream_demo/config/
+scp config/config_camera.yaml rk3568:/root/apps/ai_stream_demo/config/
 scp model/yolov5n_320_int8.rknn rk3568:/root/apps/ai_stream_demo/model/
 ```
 
@@ -187,6 +188,18 @@ for i in 0 1 2 3; do
     "rtsp://127.0.0.1:8554/live/input${i}" \
     </dev/null >"input${i}.log" 2>&1 &
 done
+```
+
+#### RK3568：OV5695 V4L2 摄像头输入
+
+支持 Local MP4、RTSP H.264 和 OV5695 V4L2 三种输入。MP4/RTSP 经 FFmpeg+MPP Decode；
+OV5695 的 NV12 帧由 `CameraVideoSource` 直接进入同一 Video/AI Pipeline，不经过外部
+Publisher、RTSP 回环或 H.264 解码。已验证节点为 `/dev/video-camera0`，使用 MMAP、
+MPLANE、NV12 1280×720@15 的发布配置（设备原始采集能力为 2592×1944@30）：
+
+```bash
+cd /root/apps/ai_stream_demo
+./run.sh ./config/config_camera.yaml
 ```
 
 #### RK3568：启动程序

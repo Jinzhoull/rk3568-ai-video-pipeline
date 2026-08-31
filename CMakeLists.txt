@@ -61,6 +61,8 @@ add_executable(
 
     src/video_source.cpp
 
+    src/camera_video_source.cpp
+
     src/video_decoder.cpp
 
     src/rga_processor.cpp
