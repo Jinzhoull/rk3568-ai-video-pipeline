@@ -57,6 +57,8 @@ add_executable(
 
     src/config_loader.cpp
 
+    src/mosaic_compositor.cpp
+
     src/video_source.cpp
 
     src/video_decoder.cpp

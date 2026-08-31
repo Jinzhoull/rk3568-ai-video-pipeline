@@ -22,6 +22,8 @@ RTSP / MP4 → FFmpeg Demux → MPP H.264 Decode → RGA
 - 支持多个独立 `StreamPipeline` 并发运行、独立输入输出和异常隔离。
 - RTSP 输入与 RTMP 输出具备短时断线自动恢复能力。
 - 支持固定 schema 配置文件、多路配置与 `./run.sh` 一键启动。
+- 支持动态 N 路 Mosaic：每路独立完成 AI/Overlay，RGA 合成为一路画布后只进行一次 MPP
+  编码和 RTMP 发布。
 
 ## 系统架构
 
@@ -172,6 +174,16 @@ cd /root/apps/ai_stream_demo
 ./ai_stream_demo --config ./config/config_multi.yaml
 ```
 
+四路合成展示使用单一输出流：
+
+```bash
+./run.sh ./config/config_mosaic.yaml
+# 或 ./ai_stream_demo --config ./config/config_mosaic.yaml
+```
+
+默认示例发布 `rtmp://192.168.50.10:1935/live/mosaic`，MediaMTX 可通过
+`rtsp://192.168.50.10:8554/live/mosaic` 在 VLC 的单个窗口预览。
+
 ### 4. 保持旧 CLI 兼容
 
 单路：
@@ -220,13 +232,35 @@ streams:
 启动前会检查必填字段、正数队列容量和 stream 格式；重复名称/输出地址由
 `PipelineManager` 拒绝。
 
+### Mosaic 配置
+
+Mosaic 与独立多路输出互斥。启用后 stream 只写 `name` 和 `input`；所有流各自完成
+Decode、RGA、RKNN 与 Overlay，再由一个 Mosaic compositor 合成为一个输出。它按
+`cols = ceil(sqrt(N))`、`rows = ceil(N / cols)` 自动布局；每格保持原始宽高比，剩余区域
+填充黑色。示例位于 `config/config_mosaic.yaml`：
+
+```yaml
+mosaic:
+  enabled: true
+  output: rtmp://192.168.50.10:1935/live/mosaic
+  width: 1024
+  height: 768
+  fps: 10
+streams:
+  - name: camera0
+    input: rtsp://192.168.50.10:8554/live/input0
+```
+
+`width`、`height` 必须为正偶数，`fps` 必须为正数。任一路暂时失效时其 tile 变为黑色，
+其他输入和单一 Mosaic 输出继续运行；恢复后该 tile 更新为最新 Overlay 图像。
+
 ## 项目结构
 
 ```text
 ai_stream_demo/
 ├── CMakeLists.txt / CMakePresets.json  # ARM64 Release 构建
 ├── run.sh                              # 默认配置一键启动
-├── config/                             # 单路默认与双路示例配置
+├── config/                             # 单路、多路与 Mosaic 示例配置
 ├── include/                            # 模块接口、队列与公共类型
 ├── src/                                # FFmpeg / MPP / RGA / RKNN Pipeline 实现
 ├── model/                              # 320 INT8 默认模型与历史对照模型
