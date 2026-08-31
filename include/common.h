@@ -51,6 +51,15 @@ struct PipelineConfig
     int queue_capacity;
 };
 
+struct MosaicConfig
+{
+    bool enabled;
+    std::string output_url;
+    int width;
+    int height;
+    int fps;
+};
+
 struct LatencyStats
 {
     LatencyStats();

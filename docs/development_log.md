@@ -187,3 +187,26 @@ RK3568 回归使用固定 `mediamtx/test.mp4` 的循环 RTSP 输入完成。`./r
 `config_multi.yaml` 正确创建 camera0/camera1，各自输入/输出独立，检测与 Overlay 正常。
 旧位置参数单路回归为 Video 9.390 fps、AI 6.700 fps（30 帧）；旧 `--stream` 双路回归为
 cli0 Video 9.472/AI 6.018 fps、cli1 Video 9.008/AI 6.192 fps（各 20 帧）。
+
+## 2026-08-31：动态多路 Mosaic 合成与单路推流
+
+新增 `feat/mosaic-output`，实现面向最终展示的动态 N 路 Mosaic 模式，而不替换稳定的每路
+Video/AI Pipeline。`mosaic.enabled: true` 时配置的 stream 只包含 name/input；每路继续使用
+各自的 MPP Decode、RGA、RKNN 320 INT8、Detection snapshot 与 Overlay，但不再创建本路
+Encoder/Sink。`MosaicCompositor` 接收每路最新的 Overlay NV12 snapshot，按
+`cols=ceil(sqrt(N))`、`rows=ceil(N/cols)` 计算布局，保持比例缩放、黑边补齐后合成至一个
+1024×768 NV12 双缓冲画布；随后仅由一组 MPP H.264 Encoder 和 RtmpSink 发布到
+`live/mosaic`。
+
+snapshot 在 compositor 内部拥有 DMA32 buffer，Pipeline 发布时用同步 RGA copy 完成，因此不
+保存 MPP 解码 Frame 或裸指针。每路只保留最新 snapshot；输入断开、重连屏障和 Pipeline
+退出均 invalidate 对应 tile，使其立即黑屏，其他 tile/合成编码继续运行，恢复后由新图像替换。
+
+RK3568 使用固定 `mediamtx/test.mp4` 循环 RTSP 输入完成 1/2/3/4 路验证（未测试超过 4 路）：
+布局实际分别为 1×1、2×1、2×2、2×2，输出均为 H.264 1024×768、10/1 fps，Ubuntu 从
+`rtsp://127.0.0.1:8554/live/mosaic` 实际拉取并解码 40 帧成功。4 路运行期间 MPP encoder
+仅初始化一次，Mosaic 输出稳定记录约 10.00 fps；板端采样为 CPU 77.6%、RSS 72,036 KB。
+person/car 检测日志、Overlay snapshot 和各 stream 独立 PTS 均正常。短暂停止 input2 后，
+其 tile 失效、其余三路和 Mosaic 输出继续；重新发布后 camera2 在第 4 次重试成功打开 RTSP
+并重建 Decoder。MediaMTX 重启期间，所有输入及 Mosaic RTMP 均进入重连路径，Mosaic RTMP
+成功重新连接并请求 IDR；该受控短窗口未扩展为长期恢复压力测试。

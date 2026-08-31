@@ -12,6 +12,7 @@ public:
     static bool load(
         const std::string& path,
         std::vector<PipelineConfig>& configs,
+        MosaicConfig& mosaic_config,
         std::string& error_message);
 };
 

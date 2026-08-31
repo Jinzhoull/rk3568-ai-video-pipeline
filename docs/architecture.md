@@ -160,6 +160,33 @@ flowchart TB
 当前独立 context 模式的实测四路 Aggregate AI 吞吐优于单 context Scheduler 探索，因此前者
 作为 `main` 默认。
 
+## 动态 Mosaic 输出
+
+Mosaic 是独立多路输出的互斥配置模式。它不改变每个 `StreamPipeline` 的 Decode、队列、
+RGA、RKNN、Detection snapshot 或 Overlay；不同的是每路 Overlay 完成后，向
+`MosaicCompositor` 发布一份由该组件拥有的最新 NV12 snapshot。发布动作使用同步 RGA copy，
+因此 compositor 从不保留解码 Frame、裸指针或其他 Pipeline 的 buffer。
+
+```mermaid
+flowchart LR
+    P0[Pipeline 0\nOverlay snapshot] --> MC[MosaicCompositor\nlatest tile / stream]
+    P1[Pipeline 1\nOverlay snapshot] --> MC
+    PN[Pipeline N\nOverlay snapshot] --> MC
+    MC --> RGA[RGA scale + compose\ndynamic grid]
+    RGA --> E[one MPP H.264 Encoder]
+    E --> S[one RtmpSink]
+    S --> M[MediaMTX live/mosaic]
+```
+
+布局由 stream 数动态推导：`cols=ceil(sqrt(N))`，`rows=ceil(N/cols)`。每个 tile 在其 cell
+中等比例缩放并居中，未占用部分填黑；画布也先统一清为 NV12 黑色。compositor 仅保留每路
+最新 snapshot，不创建跨路的 FIFO 堆积。Pipeline 断流、重连前清理或结束时主动 invalidate
+对应 snapshot，故 tile 变黑而不会复用旧画面；恢复后的下一份 Overlay snapshot 立即替换。
+
+compositor 自己持有双画布 MPP buffer，并由单一线程按配置 FPS 进行 RGA 合成、MPP 编码和
+RTMP 推送。其 RTMP Sink 复用既有的断线重连、IDR 和 SPS/PPS 策略；这确保 Mosaic 模式是
+**一条输出流、一个 Encoder、一个 Sink**，而不是 N 路编码后再拼接。
+
 ## 配置加载与启动入口
 
 `main` 提供三种互斥入口：
@@ -205,6 +232,7 @@ Frame 释放 → 每秒重试打开输入 → 重置 MPP Decoder。重连后若�
 | `StreamPipeline` | 每路线程、快照与资源编排 | C++11 thread |
 | `PipelineManager` | 多路启动、隔离和汇总 | C++11 thread |
 | `ConfigLoader` | 固定 schema 配置 → `PipelineConfig` | C++11 iostream |
+| `MosaicCompositor` | 每路最新 Overlay snapshot、动态布局、RGA 合成、单路编码/推流 | MPP / RGA / FFmpeg |
 
 ## 当前边界
 

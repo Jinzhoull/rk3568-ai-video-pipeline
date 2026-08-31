@@ -27,17 +27,23 @@ struct PipelineStatus
 class PipelineManager
 {
 public:
+    PipelineManager();
+
     bool addPipeline(const PipelineConfig& config);
+    void setMosaicConfig(const MosaicConfig& config);
     bool runAll();
 
     const std::vector<PipelineStatus>& statuses() const;
 
 private:
     bool hasDuplicate(const PipelineConfig& config) const;
+    bool runIndependent();
+    bool runMosaic();
     void printSummary() const;
 
     std::vector<PipelineConfig> configs_;
     std::vector<PipelineStatus> statuses_;
+    MosaicConfig mosaic_config_;
 };
 
 #endif

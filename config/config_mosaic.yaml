@@ -1,0 +1,21 @@
+model: ./model/yolov5n_320_int8.rknn
+labels: ./labels.txt
+max_frames: 0
+queue_capacity: 3
+
+mosaic:
+  enabled: true
+  output: rtmp://192.168.50.10:1935/live/mosaic
+  width: 1024
+  height: 768
+  fps: 10
+
+streams:
+  - name: camera0
+    input: rtsp://192.168.50.10:8554/live/input0
+  - name: camera1
+    input: rtsp://192.168.50.10:8554/live/input1
+  - name: camera2
+    input: rtsp://192.168.50.10:8554/live/input2
+  - name: camera3
+    input: rtsp://192.168.50.10:8554/live/input3

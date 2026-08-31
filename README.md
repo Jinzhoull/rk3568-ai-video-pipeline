@@ -22,6 +22,8 @@ RTSP / MP4 → FFmpeg Demux → MPP H.264 Decode → RGA
 - 支持多个独立 `StreamPipeline` 并发运行、独立输入输出和异常隔离。
 - RTSP 输入与 RTMP 输出具备短时断线自动恢复能力。
 - 支持固定 schema 配置文件、多路配置与 `./run.sh` 一键启动。
+- 支持动态 N 路 Mosaic：每路独立完成 AI/Overlay，RGA 合成为一路画布后只进行一次 MPP
+  编码和 RTMP 发布。
 
 ## 系统架构
 
@@ -72,29 +74,29 @@ flowchart TB
 
 ### Video / AI 解耦
 
-| 阶段 | Video Output FPS | 说明 |
-|---|---:|---|
-| 串行完整 AI Pipeline（历史基线） | 1.756 | 视频输出被完整 AI 推理阻塞 |
-| 异步 Video / AI Pipeline（当前） | 约 9.95–10 | 视频保持接近 10 FPS 输入节奏，检测独立更新 |
+| 阶段                             | Video Output FPS | 说明                                       |
+| -------------------------------- | ---------------: | ------------------------------------------ |
+| 串行完整 AI Pipeline（历史基线） |            1.756 | 视频输出被完整 AI 推理阻塞                 |
+| 异步 Video / AI Pipeline（当前） |       约 9.95–10 | 视频保持接近 10 FPS 输入节奏，检测独立更新 |
 
 ### 模型部署优化
 
-| 模型 | AI FPS | `rknn_run` | AI Pipeline total |
-|---|---:|---:|---:|
-| YOLOv5n 640×640 FP16 | 1.765 | 443.196 ms | 566.739 ms |
-| **YOLOv5n 320×320 INT8（默认）** | **5.946** | **63.234 ms** | **73.742 ms** |
+| 模型                             |    AI FPS |    `rknn_run` | AI Pipeline total |
+| -------------------------------- | --------: | ------------: | ----------------: |
+| YOLOv5n 640×640 FP16             |     1.765 |    443.196 ms |        566.739 ms |
+| **YOLOv5n 320×320 INT8（默认）** | **5.946** | **63.234 ms** |     **73.742 ms** |
 
 相对 640 FP16，当前默认模型的实测 AI FPS 约为 3.37 倍，`rknn_run` 降低约 85.7%。
 
 ### 四路并发：吞吐优先默认与资源收敛实验
 
-| 指标 | 默认：4 个独立 RKNN context | Shared Scheduler 实验：1 个 context |
-|---|---:|---:|
-| Video FPS / stream | 9.861–9.895 | 9.880–9.888 |
-| AI FPS / stream | 5.058–5.171 | 约 3.414 |
-| Aggregate AI FPS | 20.460 | 13.657 |
-| CPU | 86% | 42% |
-| Max RSS | 288,416 KB | 193,904 KB |
+| 指标               | 默认：4 个独立 RKNN context | Shared Scheduler 实验：1 个 context |
+| ------------------ | --------------------------: | ----------------------------------: |
+| Video FPS / stream |                 9.861–9.895 |                         9.880–9.888 |
+| AI FPS / stream    |                 5.058–5.171 |                            约 3.414 |
+| Aggregate AI FPS   |                      20.460 |                              13.657 |
+| CPU                |                         86% |                                 42% |
+| Max RSS            |                  288,416 KB |                          193,904 KB |
 
 因此当前默认保留独立 RKNN context，以优先获得四路 Aggregate AI 吞吐；Shared Scheduler
 作为已验证的资源收敛方案保留在历史实验分支。完整数据、测试条件和限制见
@@ -147,42 +149,106 @@ cmake --build --preset rk3568-release -j4
 ```bash
 ssh rk3568 'mkdir -p /root/apps/ai_stream_demo/config /root/apps/ai_stream_demo/model'
 scp build-release/ai_stream_demo run.sh labels.txt rk3568:/root/apps/ai_stream_demo/
-scp config/config.yaml config/config_multi.yaml rk3568:/root/apps/ai_stream_demo/config/
+scp config/config.yaml config/config_multi.yaml config/config_mosaic.yaml rk3568:/root/apps/ai_stream_demo/config/
 scp model/yolov5n_320_int8.rknn rk3568:/root/apps/ai_stream_demo/model/
 ```
 
-### 3. 配置启动（推荐）
+### 3. 完整启动与停止（测试环境）
 
-先在 Ubuntu 启动 MediaMTX 和对应 RTSP 输入源，然后在板端项目目录执行：
+#### Ubuntu：启动 MediaMTX
+
+```bash
+cd /home/jzl/RK3568/workspace/mediamtx
+./mediamtx mediamtx.yml
+```
+
+#### Ubuntu：发布测试视频
+
+单路：
+
+```bash
+cd /home/jzl/RK3568/workspace/mediamtx
+ffmpeg -nostdin -hide_banner -loglevel warning \
+  -re -stream_loop -1 -i test.mp4 \
+  -an -c:v copy \
+  -f rtsp -rtsp_transport tcp \
+  rtsp://127.0.0.1:8554/live/input
+```
+
+四路（Mosaic 测试）：
+
+```bash
+cd /home/jzl/RK3568/workspace/mediamtx
+for i in 0 1 2 3; do
+  ffmpeg -nostdin -hide_banner -loglevel warning \
+    -re -stream_loop -1 -i test.mp4 \
+    -an -c:v copy \
+    -f rtsp -rtsp_transport tcp \
+    "rtsp://127.0.0.1:8554/live/input${i}" \
+    </dev/null >"input${i}.log" 2>&1 &
+done
+```
+
+#### RK3568：启动程序
+
+普通模式：
 
 ```bash
 cd /root/apps/ai_stream_demo
 ./run.sh
 ```
 
-`run.sh` 会切换到项目根目录并执行：
+Mosaic 模式：
+
+```bash
+cd /root/apps/ai_stream_demo
+./run.sh ./config/config_mosaic.yaml
+```
+
+VLC：
+
+```text
+普通模式：rtsp://192.168.50.10:8554/live/demo
+Mosaic：  rtsp://192.168.50.10:8554/live/mosaic
+```
+
+#### 停止整个系统
+
+RK3568 前台运行时按 `Ctrl+C`，必要时：
+
+```bash
+pkill -f ai_stream_demo
+```
+
+Ubuntu：
+
+```bash
+pkill -f "ffmpeg.*live/input"
+pkill -f mediamtx
+```
+
+检查是否已停止：
+
+```bash
+ps aux | grep '[f]fmpeg.*live/input'
+ps aux | grep '[m]ediamtx'
+```
+
+### 4. 其他启动方式
+
+配置文件：
 
 ```bash
 ./ai_stream_demo --config ./config/config.yaml
-```
-
-也可以直接使用双路示例：
-
-```bash
 ./ai_stream_demo --config ./config/config_multi.yaml
+./ai_stream_demo --config ./config/config_mosaic.yaml
 ```
 
-### 4. 保持旧 CLI 兼容
-
-单路：
+旧 CLI 仍兼容：
 
 ```bash
 ./ai_stream_demo <input> <output> [model] [labels] [max-frames] [queue-capacity]
-```
 
-多路：
-
-```bash
 ./ai_stream_demo \
   --stream camera0 <input0> <output0> \
   --stream camera1 <input1> <output1> \
@@ -190,7 +256,7 @@ cd /root/apps/ai_stream_demo
   --labels ./labels.txt --max-frames 0 --queue-capacity 3
 ```
 
-查看三种启动方式：
+查看帮助：
 
 ```bash
 ./ai_stream_demo --help
@@ -220,13 +286,35 @@ streams:
 启动前会检查必填字段、正数队列容量和 stream 格式；重复名称/输出地址由
 `PipelineManager` 拒绝。
 
+### Mosaic 配置
+
+Mosaic 与独立多路输出互斥。启用后 stream 只写 `name` 和 `input`；所有流各自完成
+Decode、RGA、RKNN 与 Overlay，再由一个 Mosaic compositor 合成为一个输出。它按
+`cols = ceil(sqrt(N))`、`rows = ceil(N / cols)` 自动布局；每格保持原始宽高比，剩余区域
+填充黑色。示例位于 `config/config_mosaic.yaml`：
+
+```yaml
+mosaic:
+  enabled: true
+  output: rtmp://192.168.50.10:1935/live/mosaic
+  width: 1024
+  height: 768
+  fps: 10
+streams:
+  - name: camera0
+    input: rtsp://192.168.50.10:8554/live/input0
+```
+
+`width`、`height` 必须为正偶数，`fps` 必须为正数。任一路暂时失效时其 tile 变为黑色，
+其他输入和单一 Mosaic 输出继续运行；恢复后该 tile 更新为最新 Overlay 图像。
+
 ## 项目结构
 
 ```text
 ai_stream_demo/
 ├── CMakeLists.txt / CMakePresets.json  # ARM64 Release 构建
 ├── run.sh                              # 默认配置一键启动
-├── config/                             # 单路默认与双路示例配置
+├── config/                             # 单路、多路与 Mosaic 示例配置
 ├── include/                            # 模块接口、队列与公共类型
 ├── src/                                # FFmpeg / MPP / RGA / RKNN Pipeline 实现
 ├── model/                              # 320 INT8 默认模型与历史对照模型

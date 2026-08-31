@@ -163,14 +163,16 @@ bool runMultipleStreams(int argc, char* argv[])
 bool runConfigFile(const char* path)
 {
     std::vector<PipelineConfig> configs;
+    MosaicConfig mosaic_config = {};
     std::string error_message;
-    if(!ConfigLoader::load(path, configs, error_message))
+    if(!ConfigLoader::load(path, configs, mosaic_config, error_message))
     {
         printf("config error: %s\n", error_message.c_str());
         return false;
     }
 
     PipelineManager manager;
+    manager.setMosaicConfig(mosaic_config);
     for(const PipelineConfig& config : configs)
     {
         if(!manager.addPipeline(config))

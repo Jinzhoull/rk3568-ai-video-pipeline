@@ -4,6 +4,8 @@
 #include <string.h>
 #include <thread>
 
+#include "mosaic_compositor.h"
+
 namespace
 {
 const size_t kInferenceQueueCapacity = 1;
@@ -27,7 +29,9 @@ bool isRtspInput(const std::string& input_url)
 }
 
 StreamPipeline::StreamPipeline()
-    : frame_count_(0),
+    : mosaic_compositor_(nullptr),
+      mosaic_stream_index_(0),
+      frame_count_(0),
       decoded_frame_count_(0),
       inference_frame_count_(0),
       inference_detection_count_(0),
@@ -61,9 +65,14 @@ StreamPipeline::StreamPipeline()
     latest_detection_.valid = false;
 }
 
-bool StreamPipeline::run(const PipelineConfig& config)
+bool StreamPipeline::run(
+    const PipelineConfig& config,
+    MosaicCompositor* mosaic_compositor,
+    size_t mosaic_stream_index)
 {
     config_ = config;
+    mosaic_compositor_ = mosaic_compositor;
+    mosaic_stream_index_ = mosaic_stream_index;
     frame_count_ = 0;
     decoded_frame_count_ = 0;
     inference_frame_count_ = 0;
@@ -193,6 +202,9 @@ bool StreamPipeline::run(const PipelineConfig& config)
     inference_queue_stats_ = inference_queue_->stats();
 
     sink_.close();
+
+    if(mosaic_compositor_)
+        mosaic_compositor_->invalidate(mosaic_stream_index_);
 
     rga_processor_.printProfilingStats();
     detector_.printProfilingStats();
@@ -469,6 +481,9 @@ void StreamPipeline::beginInputReconnect()
     latest_detection_.frame_width = 0;
     latest_detection_.frame_height = 0;
     latest_detection_.valid = false;
+
+    if(mosaic_compositor_)
+        mosaic_compositor_->invalidate(mosaic_stream_index_);
 }
 
 void StreamPipeline::endInputReconnect()
@@ -627,6 +642,38 @@ bool StreamPipeline::queueDecodedFrames(int timeout_ms)
 
 bool StreamPipeline::processVideoFrame(const VideoFrame& frame)
 {
+    if(mosaic_compositor_)
+    {
+        int64_t detection_pts = -1;
+        const std::vector<Detection> detections =
+            latestDetectionsForFrame(frame, detection_pts);
+        VideoFrame overlay_frame = {};
+        if(!overlay_.draw(frame, detections, overlay_frame))
+            return false;
+        if(!mosaic_compositor_->publish(mosaic_stream_index_, overlay_frame))
+            return false;
+
+        ++frame_count_;
+        const std::chrono::steady_clock::time_point now =
+            std::chrono::steady_clock::now();
+        if(!video_timing_started_)
+        {
+            first_video_output_time_ = now;
+            video_timing_started_ = true;
+        }
+        last_video_output_time_ = now;
+
+        if(frame_count_ % 30 == 0)
+        {
+            printf(
+                "[%s] mosaic_snapshot=%d latest_detection_pts=%lld\n",
+                name(),
+                frame_count_,
+                static_cast<long long>(detection_pts));
+        }
+        return true;
+    }
+
     if(!output_initialized_ && !initializeOutput(frame))
         return false;
 

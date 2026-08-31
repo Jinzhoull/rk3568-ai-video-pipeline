@@ -17,12 +17,17 @@
 #include "video_decoder.h"
 #include "video_source.h"
 
+class MosaicCompositor;
+
 class StreamPipeline
 {
 public:
     StreamPipeline();
 
-    bool run(const PipelineConfig& config);
+    bool run(
+        const PipelineConfig& config,
+        MosaicCompositor* mosaic_compositor = nullptr,
+        size_t mosaic_stream_index = 0);
     int frameCount() const;
     int decodedFrameCount() const;
     int inferenceFrameCount() const;
@@ -73,6 +78,8 @@ private:
     const char* name() const;
 
     PipelineConfig config_;
+    MosaicCompositor* mosaic_compositor_;
+    size_t mosaic_stream_index_;
     VideoSource source_;
     VideoDecoder decoder_;
     RgaProcessor rga_processor_;
