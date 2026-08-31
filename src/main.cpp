@@ -1,3 +1,5 @@
+// 核心实现模块：保留实时性、帧所有权与硬件资源约束。
+// 教学重点：入口区分旧 CLI 与配置文件模式，并把配置交给 PipelineManager。
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -14,6 +16,10 @@ extern "C"
 
 namespace
 {
+/**
+ * @brief 打印三种互斥启动方式的命令行说明。
+ * @param executable argv[0]，用于生成可直接复制的命令。
+ */
 void printUsage(const char* executable)
 {
     printf(
@@ -32,6 +38,12 @@ void printUsage(const char* executable)
         executable);
 }
 
+/**
+ * @brief 严格解析一个非负 int 参数。
+ * @param text CLI 原始字符串。
+ * @param value 成功时写入结果。
+ * @return 完整字符串均为合法十进制且未溢出时为 true。
+ */
 bool parseInteger(const char* text, int& value)
 {
     char* end = nullptr;
@@ -43,6 +55,14 @@ bool parseInteger(const char* text, int& value)
     return true;
 }
 
+/**
+ * @brief 解析并运行向后兼容的单路位置参数模式。
+ *
+ * 该入口直接构造一份 PipelineConfig 并调用 StreamPipeline；模型默认为 320x320
+ * INT8。它不经过 ConfigLoader，但从 Pipeline 开始与其他模式共享相同核心链路。
+ *
+ * @return 参数合法且 Pipeline 成功结束时为 true。
+ */
 bool runSingleStream(int argc, char* argv[])
 {
     if(argc < 3)
@@ -78,6 +98,14 @@ bool runSingleStream(int argc, char* argv[])
     return pipeline.run(config);
 }
 
+/**
+ * @brief 解析重复 --stream 形式的多路 CLI，并交给 PipelineManager。
+ *
+ * 每个 --stream 只保存 name/input/output；遍历完成后再把公共 model/labels/
+ * max_frames/queue_capacity 复制到各路。这样参数出现顺序不影响最终配置。
+ *
+ * @return 参数全部合法、Manager 接收并成功运行所有 Pipeline 时为 true。
+ */
 bool runMultipleStreams(int argc, char* argv[])
 {
     std::vector<PipelineConfig> configs;
@@ -86,6 +114,8 @@ bool runMultipleStreams(int argc, char* argv[])
     int max_frames = 0;
     int queue_capacity = 3;
 
+    // 每个分支明确推进 index，未知参数立即失败；不支持与 --config 混合覆盖，
+    // 避免同一字段出现两套优先级规则。
     for(int index = 1; index < argc;)
     {
         if(strcmp(argv[index], "--stream") == 0)
@@ -160,6 +190,13 @@ bool runMultipleStreams(int argc, char* argv[])
     return manager.runAll();
 }
 
+/**
+ * @brief 加载配置文件并用现有 PipelineManager 启动单路/多路/Mosaic。
+ * @param path 项目 YAML 子集配置路径。
+ * @return 加载、重复检查和运行都成功时为 true。
+ *
+ * ConfigLoader 只负责数据转换；这里没有重新实现线程或 Pipeline 生命周期。
+ */
 bool runConfigFile(const char* path)
 {
     std::vector<PipelineConfig> configs;
@@ -183,6 +220,15 @@ bool runConfigFile(const char* path)
 }
 }
 
+/**
+ * @brief 程序入口：选择 CLI/config 模式，初始化 FFmpeg 网络并返回运行状态。
+ *
+ * 启动顺序：处理 help → 初始化 FFmpeg 网络层 → 忽略 SIGPIPE → 分派模式 →
+ * 反初始化网络层。RTMP 对端断开时底层 write 可能触发 SIGPIPE；忽略该信号可让
+ * FFmpeg 返回错误码，由 RtmpSink/StreamPipeline 正常执行重连，而不是杀死进程。
+ *
+ * @return 成功为 0，参数或 Pipeline 失败为 -1。
+ */
 int main(int argc, char* argv[])
 {
     if(argc < 2)
@@ -198,10 +244,12 @@ int main(int argc, char* argv[])
         return 0;
     }
 
+    // FFmpeg 网络全局初始化必须覆盖 RTSP 输入和 RTMP 输出的整个生命周期。
     avformat_network_init();
     signal(SIGPIPE, SIG_IGN);
 
     bool success = false;
+    // 三种模式互斥：--config、以 --stream 开头的多路 CLI、单路位置参数。
     if(strcmp(argv[1], "--config") == 0)
     {
         if(argc != 3)

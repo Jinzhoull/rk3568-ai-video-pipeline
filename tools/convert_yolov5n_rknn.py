@@ -1,3 +1,4 @@
+# RKNN Toolkit2 转换工具：将既有 YOLOv5n 模型转换为项目使用的 RKNN 模型。
 #!/usr/bin/env python3
 """Convert the existing YOLOv5n ONNX export to a quantized RKNN model."""
 

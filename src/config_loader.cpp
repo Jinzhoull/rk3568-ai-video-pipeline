@@ -1,3 +1,5 @@
+// 核心实现模块：保留实时性、帧所有权与硬件资源约束。
+// 教学重点：仅解析项目需要的 YAML 子集，避免板端增加 yaml-cpp 依赖。
 #include "config_loader.h"
 
 #include <ctype.h>
@@ -16,6 +18,13 @@ enum class ConfigSection
     Streams
 };
 
+/**
+ * @brief 删除字符串首尾空白，但保留中间内容。
+ * @param text 原始行或字段。
+ * @return 修剪后的新字符串。
+ *
+ * 所有 isspace 输入先转 unsigned char，避免带高位字节时触发 C 库未定义行为。
+ */
 std::string trim(const std::string& text)
 {
     size_t begin = 0;
@@ -29,6 +38,14 @@ std::string trim(const std::string& text)
     return text.substr(begin, end - begin);
 }
 
+/**
+ * @brief 删除当前 YAML 子集行中未被引号包围的 # 注释。
+ * @param text 原始文件行。
+ * @return 保留有效配置部分的字符串。
+ *
+ * URL/路径可能在引号中包含 #，因此跟踪单/双引号状态；本函数只满足项目固定
+ * schema，不实现完整 YAML 转义和多行字符串规则。
+ */
 std::string stripComment(const std::string& text)
 {
     bool quoted = false;
@@ -58,6 +75,12 @@ std::string stripComment(const std::string& text)
     return text;
 }
 
+/**
+ * @brief 把一行固定格式的“key: value”拆成键和值。
+ * @param text 已去注释和外层空白的行。
+ * @param key/value 输出字段；成对首尾引号会被移除。
+ * @return 找到冒号且 key 非空时为 true。
+ */
 bool parseKeyValue(
     const std::string& text,
     std::string& key,
@@ -79,6 +102,12 @@ bool parseKeyValue(
     return !key.empty();
 }
 
+/**
+ * @brief 严格解析 0~INT_MAX 的十进制整数。
+ * @param text 字段文本。
+ * @param value 成功时写入结果。
+ * @return 不含尾随字符、未溢出且非负时为 true。
+ */
 bool parseNonNegativeInteger(const std::string& text, int& value)
 {
     char* end = nullptr;
@@ -90,6 +119,7 @@ bool parseNonNegativeInteger(const std::string& text, int& value)
     return true;
 }
 
+/** @brief 只接受小写 true/false，避免宽松转换掩盖配置拼写错误。 */
 bool parseBoolean(const std::string& text, bool& value)
 {
     if(text == "true")
@@ -105,6 +135,17 @@ bool parseBoolean(const std::string& text, bool& value)
     return false;
 }
 
+/**
+ * @brief 校验一条 stream 在独立/Mosaic 模式下必需的字段组合。
+ * @param config 已解析的单路配置。
+ * @param stream_index 用于错误信息定位的序号。
+ * @param mosaic_enabled 当前是否统一合成输出。
+ * @param error_message 失败原因。
+ * @return name/input 存在且 output 规则正确时为 true。
+ *
+ * 重复 name/output 仍交给 PipelineManager 复用其既有检查，本层只阻止结构上
+ * 不完整或和 Mosaic 模式冲突的配置进入运行阶段。
+ */
 bool validateStream(
     const PipelineConfig& config,
     size_t stream_index,
@@ -140,12 +181,28 @@ bool validateStream(
     return true;
 }
 
+/** @brief 给解析错误补上源文件行号，形成面向用户的完整错误文本。 */
 std::string lineError(size_t line_number, const std::string& message)
 {
     return "line " + std::to_string(line_number) + ": " + message;
 }
 }
 
+/**
+ * @brief 解析项目专用 YAML 子集并生成现有 PipelineConfig 列表。
+ *
+ * 选择轻量解析层是为了不向 RK3568 Buildroot 部署新增 yaml-cpp/libyaml 动态库。
+ * 支持的结构严格限定为顶层 model/labels/max_frames/queue_capacity、可选 mosaic
+ * mapping 和 streams sequence；未知、重复、缺失字段立即失败，不尝试猜测。
+ * camera/rtsp/mp4 通过每路 input_type 与 input 字段区分，真正创建何种 source
+ * 仍由 StreamPipeline 完成，因此这里没有第二套 Pipeline 管理逻辑。
+ *
+ * @param path 配置文件路径，相对路径按启动时工作目录解释。
+ * @param configs 输出的每路配置；进入函数先清空。
+ * @param mosaic_config 输出 Mosaic 开关与画布参数。
+ * @param error_message 失败时返回明确原因。
+ * @return 全文件语法、字段和必需条件均通过时为 true。
+ */
 bool ConfigLoader::load(
     const std::string& path,
     std::vector<PipelineConfig>& configs,
@@ -184,6 +241,8 @@ bool ConfigLoader::load(
     std::string line;
     size_t line_number = 0;
 
+    // 单遍状态机足以表达固定 schema：顶层字段必须先出现，mosaic 是 mapping，
+    // streams 是最后的 sequence。严格顺序减少歧义，也让错误能精确定位到行。
     while(std::getline(input, line))
     {
         ++line_number;
@@ -199,6 +258,7 @@ bool ConfigLoader::load(
 
         if(!indented)
         {
+            // 无缩进内容只可能是顶层标量，或 mosaic:/streams: 段落入口。
             if(section == ConfigSection::Streams)
             {
                 error_message = lineError(
@@ -290,6 +350,8 @@ bool ConfigLoader::load(
 
         if(section == ConfigSection::Mosaic)
         {
+            // Mosaic 只有一个共享 output 和一组画布/帧率参数；启用时各 stream
+            // 不应再配置独立 output。
             if(!parseKeyValue(content, key, value) || value.empty())
             {
                 error_message = lineError(
@@ -365,6 +427,7 @@ bool ConfigLoader::load(
 
         if(content.compare(0, 1, "-") == 0)
         {
+            // “- name:” 开始新 stream；先验证并保存上一条，避免半成品进入列表。
             if(has_current_stream)
             {
                 if(!validateStream(
@@ -400,6 +463,8 @@ bool ConfigLoader::load(
             return false;
         }
 
+        // camera 专属 width/height/fps 与通用字段共处一条 PipelineConfig；非 camera
+        // 来源保持 0，由 StreamPipeline 按 FFmpeg 探测值运行。
         if(key == "input" && current_stream.input_url.empty())
             current_stream.input_url = value;
         else if(key == "input_type" && current_stream.input_type.empty())
@@ -459,6 +524,8 @@ bool ConfigLoader::load(
         return false;
     }
 
+    // 顶层公共值复制到每条现有 PipelineConfig，之后直接交给 PipelineManager，
+    // CLI 和 config 两种入口从这里起复用完全相同的运行架构。
     for(PipelineConfig& config : configs)
     {
         config.model_path = model_path;

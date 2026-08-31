@@ -1,3 +1,5 @@
+// 核心实现模块：保留实时性、帧所有权与硬件资源约束。
+// 教学重点：RGA 在 DMA buffer 上执行 NV12 缩放与 RGB 转换，避免 CPU 图像处理。
 #include "rga_processor.h"
 
 #include <chrono>
@@ -14,6 +16,14 @@
 
 namespace
 {
+/**
+ * @brief 从 Linux dma-heap 申请一块 RK3568 硬件可访问的 DMA32 buffer。
+ * @param size 申请字节数。
+ * @return 成功时返回 dma-buf fd，失败返回 -1。
+ *
+ * dma-buf fd 是可在 MPP/RGA 等驱动间传递的共享内存句柄；DMA32 heap 保证地址
+ * 位于硬件兼容范围。关闭 heap fd 不会释放 allocation，allocation fd 才拥有内存。
+ */
 int allocateDma32Buffer(size_t size)
 {
     int heap_fd = open("/dev/dma_heap/system-dma32", O_RDWR);
@@ -38,6 +48,12 @@ int allocateDma32Buffer(size_t size)
     return allocation.fd;
 }
 
+/**
+ * @brief 把 dma-buf 映射到 CPU 地址空间。
+ * @param fd dma-heap 返回的 allocation fd。
+ * @param size 映射长度。
+ * @return 成功时为可读写指针，失败时为 nullptr。
+ */
 uint8_t* mapDmaBuffer(int fd, size_t size)
 {
     void* address = mmap(
@@ -46,6 +62,7 @@ uint8_t* mapDmaBuffer(int fd, size_t size)
 }
 }
 
+/** @brief 构造空的 RGA 处理器；DMA buffer 延迟到首帧按真实 stride 分配。 */
 RgaProcessor::RgaProcessor()
     : source_fd_(-1),
       resized_nv12_fd_(-1),
@@ -65,6 +82,12 @@ RgaProcessor::RgaProcessor()
 {
 }
 
+/**
+ * @brief 解除三块 DMA 内存映射并关闭 allocation fd。
+ *
+ * source 是兼容性 fallback，resized_nv12 是中间结果，rgb 是 RKNN 输入。munmap
+ * 只移除 CPU 映射，close fd 才最终归还 dma-heap allocation。
+ */
 RgaProcessor::~RgaProcessor()
 {
     if(source_data_)
@@ -82,6 +105,14 @@ RgaProcessor::~RgaProcessor()
         close(rgb_fd_);
 }
 
+/**
+ * @brief 配置模型要求的前处理输出尺寸。
+ * @param output_width/output_height RKNN input tensor 的宽高。
+ * @return 尺寸为正偶数时返回 true。
+ *
+ * NV12 使用 2x2 色度采样，宽高必须为偶数。此处不分配源 buffer，因为其大小
+ * 还取决于首个 MPP/V4L2 frame 的实际 hor_stride/ver_stride。
+ */
 bool RgaProcessor::init(int output_width, int output_height)
 {
     if(output_width <= 0 || output_height <= 0 ||
@@ -102,6 +133,18 @@ bool RgaProcessor::init(int output_width, int output_height)
     return true;
 }
 
+/**
+ * @brief 把上游 NV12 frame 缩放到模型尺寸并转换成 RGB888。
+ *
+ * 数据流：MPP/Camera NV12 → RGA imresize → 模型尺寸 NV12 → RGA imcvtcolor →
+ * RGB tensor → RKNNDetector::inference。优先直接用 frame.buffer 的 dma-buf fd；
+ * 首次发现硬件不兼容后固定走 memcpy 到 DMA32 的回退路径，避免每帧重复试错。
+ *
+ * @param frame 只读 NV12 帧，stride 可能大于有效宽高。
+ * @param rgb_data 返回本类内部 RGB buffer 指针；只在本对象及下次 process 前有效。
+ * @param size 返回 RGB 字节数。
+ * @return 两次 RGA 操作都成功时为 true。
+ */
 bool RgaProcessor::process(
     const VideoFrame& frame,
     uint8_t*& rgb_data,
@@ -123,6 +166,7 @@ bool RgaProcessor::process(
         return false;
     }
 
+    // RGA 通过 fd 访问 DMA buffer，不需要把像素先读回普通 CPU heap。
     rga_buffer_t resized = wrapbuffer_fd(
         resized_nv12_fd_,
         output_width_,
@@ -140,6 +184,8 @@ bool RgaProcessor::process(
     const std::chrono::steady_clock::time_point resize_start =
         std::chrono::steady_clock::now();
 
+    // direct path 保留上游真实 width/height/stride。stride 描述每行/平面实际跨度，
+    // 若误用有效宽高计算地址，RGA 会读错 UV 起点或越过 buffer 边界。
     if(!direct_source_checked_ || direct_source_supported_)
     {
         int decoded_fd = mpp_buffer_get_fd(frame.buffer);
@@ -171,6 +217,8 @@ bool RgaProcessor::process(
             ++direct_frame_count_;
     }
 
+    // 某些来源的 MppBuffer fd 不能直接由 RGA 导入，此时复制完整 stride 区域到
+    // 本类自己的 DMA32 buffer，再执行相同的硬件 resize。
     if(!resize_success)
     {
         memcpy(source_data_, frame.data, required_source_size);
@@ -194,6 +242,8 @@ bool RgaProcessor::process(
 
     const std::chrono::steady_clock::time_point color_convert_start =
         std::chrono::steady_clock::now();
+    // RKNN YOLO 模型输入为 RGB888，而视频硬件链路使用 NV12；颜色转换继续交给
+    // RGA，避免在 Cortex-A55 上逐像素转换。
     status = imcvtcolor(
         resized,
         rgb,
@@ -216,16 +266,19 @@ bool RgaProcessor::process(
     return rgb_data != nullptr;
 }
 
+/** @brief 返回成功直接导入上游 MPP dma-buf 的累计帧数。 */
 size_t RgaProcessor::directFrameCount() const
 {
     return direct_frame_count_;
 }
 
+/** @brief 返回进入 DMA32 fallback copy 的累计帧数。 */
 size_t RgaProcessor::sourceCopyCount() const
 {
     return source_copy_count_;
 }
 
+/** @brief 统一打印 resize、NV12→RGB 和整个前处理阶段的累计延迟。 */
 void RgaProcessor::printProfilingStats() const
 {
     printLatencyStats("RGA resize", resize_stats_);
@@ -233,6 +286,14 @@ void RgaProcessor::printProfilingStats() const
     printLatencyStats("RGA preprocess total", preprocess_stats_);
 }
 
+/**
+ * @brief 为兼容源、中间 NV12 和最终 RGB 分配并映射 DMA32 内存。
+ * @param source_size 根据首帧 stride 计算出的完整 NV12 字节数。
+ * @return 三块 allocation 与 mmap 全部成功时为 true。
+ *
+ * 三个 fd/data 由 RgaProcessor 独占并在析构释放；process 返回的 rgb_data 只是
+ * 借用指针，RKNN 必须在下一帧覆盖前完成 inputs_set/run。
+ */
 bool RgaProcessor::allocateBuffers(size_t source_size)
 {
     source_size_ = source_size;

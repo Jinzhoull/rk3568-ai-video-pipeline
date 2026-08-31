@@ -1,3 +1,4 @@
+# 构建入口：定义 RK3568 交叉编译目标及外部硬件库链接。
 cmake_minimum_required(VERSION 3.10)
 
 project(ai_stream_demo)

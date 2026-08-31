@@ -1,3 +1,5 @@
+// 核心实现模块：保留实时性、帧所有权与硬件资源约束。
+// 教学重点：RKNN 输入 RGB tensor，输出 YOLO head；后处理负责解码、NMS 和坐标映射。
 #include "rknn_detector.h"
 
 #include <algorithm>
@@ -16,6 +18,7 @@ const int kYoloValuesPerCandidate = 85;
 const int kYoloClassCount = 80;
 }
 
+/** @brief 构造空 RKNN detector，并清零尚未查询的 tensor 属性。 */
 RKNNDetector::RKNNDetector()
     : context_(0),
       input_width_(0),
@@ -28,12 +31,31 @@ RKNNDetector::RKNNDetector()
     memset(&input_attribute_, 0, sizeof(input_attribute_));
 }
 
+/**
+ * @brief 销毁 RKNN context。
+ *
+ * context 拥有 Runtime 中的模型、tensor 和 NPU 调度资源；只有 rknn_init 成功后
+ * initialized_ 才为 true，从而保证加载中途失败也不会销毁无效句柄。
+ */
 RKNNDetector::~RKNNDetector()
 {
     if(initialized_)
         rknn_destroy(context_);
 }
 
+/**
+ * @brief 从磁盘加载 RKNN 模型、建立 context 并查询输入输出 tensor 元数据。
+ *
+ * 工作流程：读取完整 .rknn → rknn_init → 查询 Runtime/Driver 版本 → 查询 I/O
+ * 数量与 tensor 属性 → 根据 NHWC/NCHW 得到模型输入尺寸 → 读取 labels。
+ * tensor 是多维数组的描述；type 表示元素类型，fmt 表示维度布局，qnt_type/
+ * scale/zero point 描述 INT8 量化。模型 context 随本对象存在，供每帧 inference
+ * 串行复用，避免重复加载模型。
+ *
+ * @param model_path RKNN Toolkit2 转换出的模型文件。
+ * @param labels_path 与 class_id 顺序一致的标签文件。
+ * @return 模型具有一个三通道有效输入并成功初始化时为 true。
+ */
 bool RKNNDetector::loadModel(
     const std::string& model_path,
     const std::string& labels_path)
@@ -65,6 +87,8 @@ bool RKNNDetector::loadModel(
         return false;
     }
 
+    // rknn_init 在 RKNN Runtime 内创建 context；NPU 是 RK3568 的神经网络加速器，
+    // rknn_run 会把已编译模型提交给它执行。
     int ret = rknn_init(
         &context_, model_data.data(), model_data.size(), 0, nullptr);
     if(ret < 0)
@@ -107,6 +131,8 @@ bool RKNNDetector::loadModel(
         return false;
     }
 
+    // NHWC 与 NCHW 只是维度排列不同，RGA resize 尺寸不能硬编码为 640，必须
+    // 从当前 320 INT8 或历史对照模型的实际 input tensor 推导。
     if(input_attribute_.fmt == RKNN_TENSOR_NHWC)
     {
         input_height_ = input_attribute_.dims[1];
@@ -120,6 +146,8 @@ bool RKNNDetector::loadModel(
         input_width_ = input_attribute_.dims[3];
     }
 
+    // 保存每个输出的元素数量和量化信息，后处理据此推导三个 detection head
+    // 的 feature-map grid，而不是把 640 模型的 80/40/20 写死。
     output_attributes_.resize(io_count_.n_output);
     for(uint32_t index = 0; index < io_count_.n_output; ++index)
     {
@@ -151,6 +179,8 @@ bool RKNNDetector::loadModel(
         input_attribute_.scale,
         input_attribute_.zp);
 
+    // 实际属性同时用于确认模型是否为 INT8 affine 输出；日志是部署环境的
+    // 可复现证据，不依赖模型文件名猜测精度类型。
     bool all_outputs_int8_affine = !output_attributes_.empty();
     for(uint32_t index = 0; index < io_count_.n_output; ++index)
     {
@@ -179,6 +209,21 @@ bool RKNNDetector::loadModel(
     return input_width_ > 0 && input_height_ > 0 && input_channels_ == 3;
 }
 
+/**
+ * @brief 对一帧 RGB tensor 执行 RKNN 推理并返回原图坐标 Detection。
+ *
+ * 数据流：RGA RGB888 → rknn_inputs_set → rknn_run(NPU) →
+ * rknn_outputs_get → YOLO postprocess → Detection snapshot。
+ * outputs_get 使用 want_float=1，让 Runtime 把量化输出反量化为 float，后处理可
+ * 对 FP16/INT8 对照模型共用同一套数学逻辑。Runtime 分配的 output buffer 必须
+ * 在后处理完成后用 rknn_outputs_release 归还，不能跨下一次 inference 保存。
+ *
+ * @param input_data 模型尺寸、NHWC 排列的 RGB888 数据。
+ * @param input_size 输入 buffer 可用字节数。
+ * @param source_width/source_height 原视频有效尺寸。
+ * @param detections 输出当前帧检测结果，进入函数时先清空。
+ * @return RKNN 三阶段和 YOLO 后处理均成功时为 true。
+ */
 bool RKNNDetector::inference(
     const uint8_t* input_data,
     size_t input_size,
@@ -192,6 +237,8 @@ bool RKNNDetector::inference(
     if(!initialized_ || !input_data || input_size < expected_size)
         return false;
 
+    // pass_through=0 表示 Runtime 按模型输入属性完成必要的数据转换/量化；
+    // 调用方提供的是 UINT8 RGB 像素，而不是自行构造的量化 tensor 内存。
     rknn_input input;
     memset(&input, 0, sizeof(input));
     input.index = 0;
@@ -212,6 +259,7 @@ bool RKNNDetector::inference(
         return false;
     }
 
+    // rknn_run 是真正提交 NPU 执行模型的同步调用，也是主要推理耗时来源。
     operation_start = std::chrono::steady_clock::now();
     ret = rknn_run(context_, nullptr);
     rknn_run_stats_.add(std::chrono::steady_clock::now() - operation_start);
@@ -221,6 +269,8 @@ bool RKNNDetector::inference(
         return false;
     }
 
+    // output descriptor 只在本次调用内存在。is_prealloc=0 让 Runtime 提供 buffer，
+    // 后续必须逐 context 调用 outputs_release，避免 Runtime 内存泄漏。
     std::vector<rknn_output> outputs(io_count_.n_output);
     memset(outputs.data(), 0, outputs.size() * sizeof(rknn_output));
     for(uint32_t index = 0; index < io_count_.n_output; ++index)
@@ -242,6 +292,8 @@ bool RKNNDetector::inference(
     }
     inference_api_stats_.add(std::chrono::steady_clock::now() - api_start);
 
+    // 某些 Runtime 支持查询纯 NPU run_duration；该数据与 API 墙钟耗时分开记录，
+    // 若驱动不支持则保持 unavailable，不假设接口一定存在。
     rknn_perf_run perf_run = {};
     ret = rknn_query(
         context_, RKNN_QUERY_PERF_RUN, &perf_run, sizeof(perf_run));
@@ -262,16 +314,23 @@ bool RKNNDetector::inference(
     return success;
 }
 
+/** @brief 返回 input tensor 宽度，RgaProcessor 用它选择动态 resize 目标。 */
 int RKNNDetector::inputWidth() const
 {
     return input_width_;
 }
 
+/** @brief 返回 input tensor 高度。 */
 int RKNNDetector::inputHeight() const
 {
     return input_height_;
 }
 
+/**
+ * @brief 在 Pipeline 结束时输出 RKNN API、YOLO 解码/NMS 的累计性能分解。
+ *
+ * 不在逐帧热路径打印，避免日志锁和终端 I/O 影响 AI FPS。
+ */
 void RKNNDetector::printProfilingStats() const
 {
     printLatencyStats("rknn_inputs_set", inputs_set_stats_);
@@ -289,6 +348,14 @@ void RKNNDetector::printProfilingStats() const
         printf("[AI profile] RKNN runtime reported NPU run: unavailable\n");
 }
 
+/**
+ * @brief 读取每行一个类别名称的标签文件。
+ * @param labels_path labels.txt 路径。
+ * @return 至少读取到一个非空标签时为 true。
+ *
+ * 标签缺失不阻止 NPU 推理，后处理会退回 class_N 文本；因此 loadModel 记录
+ * 错误但仍能用于诊断模型输出。
+ */
 bool RKNNDetector::loadLabels(const std::string& labels_path)
 {
     labels_.clear();
@@ -318,6 +385,23 @@ bool RKNNDetector::loadLabels(const std::string& labels_path)
     return !labels_.empty();
 }
 
+/**
+ * @brief 把 YOLOv5 的三个原始 detection head 解码成原视频坐标检测框。
+ *
+ * 本模型 output[1..3] 是三个尺度 head，分别擅长小/中/大目标；每个 grid cell
+ * 对应 3 个 anchor，每个候选包含 4 个框参数、1 个 objectness 和 80 个类别分数。
+ * grid 尺寸由 tensor 元素总数推导，所以 320/640 输入共用此实现。候选框先经过
+ * sigmoid、阈值和有限数检查，再按 x/y 独立比例映射回 source_width/height，
+ * 最后按置信度排序执行同类别 NMS。
+ *
+ * NMS（Non-Maximum Suppression，非极大值抑制）保留最高分框，并删除与其 IoU
+ * 超过阈值的同类别重复框，从而让 Overlay 不会给同一目标画大量重叠框。
+ *
+ * @param outputs 本次 Runtime 分配的 float 输出，函数返回前仍有效。
+ * @param source_width/source_height 原视频尺寸，用于坐标映射和边界裁剪。
+ * @param detections 输出最终最多 kMaximumDetections 个结果。
+ * @return 三个 head 的形状与内容合法时为 true。
+ */
 bool RKNNDetector::postprocessRawOutputs(
     const std::vector<rknn_output>& outputs,
     int source_width,
@@ -339,11 +423,14 @@ bool RKNNDetector::postprocessRawOutputs(
     std::vector<Detection> candidates;
     candidates.reserve(256);
 
+    // 模型当前采用直接 resize，而非 letterbox，因此 x/y 分别按原图与模型尺寸
+    // 的比例反变换。即使源画面不是正方形，框仍能回到正确像素坐标。
     const float x_scale =
         static_cast<float>(source_width) / input_width_;
     const float y_scale =
         static_cast<float>(source_height) / input_height_;
 
+    // sigmoid 把网络的任意实数 logit 映射到 0~1，供位置偏移和概率解释。
     const auto sigmoid = [](float value)
     {
         return 1.0f / (1.0f + std::exp(-value));
@@ -355,6 +442,8 @@ bool RKNNDetector::postprocessRawOutputs(
         std::chrono::steady_clock::now();
     for(int head_index = 0; head_index < 3; ++head_index)
     {
+        // output 0 是当前模型导出的额外输出；经过板端验证的原始 YOLO 三头位于
+        // 1~3。每头的 grid 从 n_elems / (3 anchors * 85 values) 求平方根得到。
         const int output_index = head_index + 1;
         const size_t values_per_grid_cell = static_cast<size_t>(3) *
             kYoloValuesPerCandidate;
@@ -383,6 +472,8 @@ bool RKNNDetector::postprocessRawOutputs(
 
         const float* output = static_cast<const float*>(
             outputs[output_index].buf);
+        // 当前 RKNN output 的连续布局为 anchor/grid-y/grid-x/value。集中计算
+        // index 可降低循环主体的地址表达复杂度，并始终受 n_elems 校验保护。
         const auto valueAt = [&](int anchor, int value, int y, int x)
         {
             size_t index =
@@ -454,6 +545,8 @@ bool RKNNDetector::postprocessRawOutputs(
                         continue;
                     }
 
+                    // YOLOv5 解码公式：中心点相对 grid cell 偏移，宽高相对 anchor
+                    // 缩放。随后乘 x_scale/y_scale 回到原视频坐标。
                     float center_x =
                         (sigmoid(raw_x) * 2.0f - 0.5f + x) * x_stride;
                     float center_y =
@@ -505,6 +598,7 @@ bool RKNNDetector::postprocessRawOutputs(
 
     const std::chrono::steady_clock::time_point nms_start =
         std::chrono::steady_clock::now();
+    // NMS 必须先按置信度从高到低处理，后遇到的重叠框才会被更可信结果抑制。
     std::sort(
         candidates.begin(), candidates.end(),
         [](const Detection& lhs, const Detection& rhs)
@@ -540,6 +634,13 @@ bool RKNNDetector::postprocessRawOutputs(
     return true;
 }
 
+/**
+ * @brief 计算两个矩形的交并比（Intersection over Union）。
+ * @param lhs/rhs 两个原视频坐标检测框。
+ * @return 交集面积 / 并集面积；无有效并集时返回 0。
+ *
+ * IoU 与目标绝对尺寸无关，适合 NMS 判断两个框是否描述同一目标。
+ */
 float RKNNDetector::intersectionOverUnion(
     const Detection& lhs,
     const Detection& rhs)

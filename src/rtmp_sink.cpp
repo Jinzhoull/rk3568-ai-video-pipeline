@@ -1,3 +1,5 @@
+// 核心实现模块：保留实时性、帧所有权与硬件资源约束。
+// 教学重点：RTMP Sink 用 FLV 封装 H.264，断线后重连并请求下一帧 IDR。
 #include "rtmp_sink.h"
 
 #include <stdio.h>
@@ -13,6 +15,7 @@ namespace
 {
 const int kNetworkIoTimeoutUs = 10000000;
 
+/** @brief 将 FFmpeg 输出错误码翻译成可读文本并打印。 */
 void printSinkError(const char* operation, int error_code)
 {
     char error_text[AV_ERROR_MAX_STRING_SIZE] = {0};
@@ -21,6 +24,7 @@ void printSinkError(const char* operation, int error_code)
 }
 }
 
+/** @brief 构造关闭状态的 FLV/RTMP 输出端，并设置安全默认时间基。 */
 RtmpSink::RtmpSink()
     : format_context_(nullptr),
       video_stream_(nullptr),
@@ -35,11 +39,26 @@ RtmpSink::RtmpSink()
 {
 }
 
+/** @brief 尝试写 trailer 并释放 FFmpeg 输出资源。 */
 RtmpSink::~RtmpSink()
 {
     close();
 }
 
+/**
+ * @brief 创建 FLV muxer、H.264 video stream，并连接文件或 RTMP URL。
+ *
+ * StreamEncoder 输出的是裸 H.264，本函数只封装（mux）而不重新编码。SPS/PPS
+ * 复制到 codecpar extradata，FFmpeg 用它生成 FLV sequence header。RTMP 使用
+ * 毫秒 time_base 和单调实时墙钟；文件输出保留 encoder 的 1/fps 媒体时间。
+ * 网络 open/header 写入都受 interrupt deadline 保护，失败交由 StreamPipeline
+ * 的重连状态机处理。
+ *
+ * @param output_url rtmp:// 地址或本地 .flv 路径。
+ * @param width/height/fps 编码流属性。
+ * @param codec_header StreamEncoder 提供的 SPS/PPS。
+ * @return FLV header 成功写出时为 true。
+ */
 bool RtmpSink::open(
     const std::string& output_url,
     int width,
@@ -83,6 +102,8 @@ bool RtmpSink::open(
     parameters->width = width;
     parameters->height = height;
 
+    // FFmpeg 要求 extradata 后保留 padding，解码/封装优化代码可能按机器字读取
+    // 尾部；av_mallocz 同时完成分配和清零。
     parameters->extradata = static_cast<uint8_t*>(av_mallocz(
         codec_header.size() + AV_INPUT_BUFFER_PADDING_SIZE));
     if(!parameters->extradata)
@@ -94,6 +115,7 @@ bool RtmpSink::open(
     memcpy(parameters->extradata, codec_header.data(), codec_header.size());
     parameters->extradata_size = codec_header.size();
 
+    // RTMP 和普通文件都通过 AVIO 写入；网络额外设置 rw_timeout。
     if(!(format_context_->oformat->flags & AVFMT_NOFILE))
     {
         AVDictionary* options = nullptr;
@@ -136,6 +158,16 @@ bool RtmpSink::open(
     return true;
 }
 
+/**
+ * @brief 把一份 EncodedPacket 写成 FLV video tag。
+ *
+ * @param encoded_packet MPP Encoder 输出的自有 H.264 字节和关键帧标记。
+ * @return packet 成功交给 muxer 并刷新 AVIO 时为 true。
+ *
+ * 对实时 RTMP，PTS/DTS 取 steady_clock 实际经过毫秒，因 AI/线程抖动导致帧间隔
+ * 不均匀时仍反映真实产生节奏。这样播放器不会按照虚假的 30 FPS 时间戳快速
+ * 消耗少量帧后长时间停住。单调校正确保同一毫秒内两帧也不会出现重复 PTS。
+ */
 bool RtmpSink::write(const EncodedPacket& encoded_packet)
 {
     if(!header_written_ || encoded_packet.data.empty())
@@ -161,6 +193,7 @@ bool RtmpSink::write(const EncodedPacket& encoded_packet)
 
     if(realtime_output_)
     {
+        // steady_clock 不受 NTP/手动改系统时间影响，适合生成进程内连续媒体时钟。
         const std::chrono::steady_clock::time_point now =
             std::chrono::steady_clock::now();
         int64_t realtime_pts = 0;
@@ -192,6 +225,8 @@ bool RtmpSink::write(const EncodedPacket& encoded_packet)
     if(encoded_packet.key_frame)
         packet->flags |= AV_PKT_FLAG_KEY;
 
+    // 在交给 muxer 前统一换算到 AVStream time_base；PTS/DTS 单位必须和
+    // time_base 配套，不能只改数值而不改单位。
     av_packet_rescale_ts(
         packet, input_time_base, video_stream_->time_base);
     beginIoTimeout();
@@ -210,11 +245,18 @@ bool RtmpSink::write(const EncodedPacket& encoded_packet)
     return true;
 }
 
+/** @brief 只有 FLV header 已成功写出时，sink 才被视为可写。 */
 bool RtmpSink::isOpen() const
 {
     return header_written_;
 }
 
+/**
+ * @brief 结束当前 FLV/RTMP 会话并恢复关闭状态。
+ *
+ * 正常路径先写 trailer，再关闭 AVIO，最后释放 format context；断线场景中这些
+ * 调用仍受 deadline 保护。close 可重复调用，供析构与重连共同使用。
+ */
 void RtmpSink::close()
 {
     if(format_context_)
@@ -246,18 +288,28 @@ void RtmpSink::close()
     io_timeout_active_ = false;
 }
 
+/**
+ * @brief FFmpeg 网络 I/O 的 C callback 入口。
+ * @return 当前调用超过 deadline 时为 1，通知 FFmpeg 中断；否则为 0。
+ */
 int RtmpSink::interruptCallback(void* opaque)
 {
     const RtmpSink* sink = static_cast<const RtmpSink*>(opaque);
     return sink && sink->shouldInterrupt() ? 1 : 0;
 }
 
+/** @brief 用单调时钟判断当前 RTMP open/write/close 是否超时。 */
 bool RtmpSink::shouldInterrupt() const
 {
     return io_timeout_active_ &&
            std::chrono::steady_clock::now() >= io_deadline_;
 }
 
+/**
+ * @brief 为即将执行的实时网络 I/O 设置十秒 deadline。
+ *
+ * 本地文件不启用，以免慢存储被网络重连逻辑误判。
+ */
 void RtmpSink::beginIoTimeout()
 {
     if(!realtime_output_)
@@ -268,6 +320,7 @@ void RtmpSink::beginIoTimeout()
     io_timeout_active_ = true;
 }
 
+/** @brief 清除 deadline 活动标记，防止 callback 在 I/O 调用外触发。 */
 void RtmpSink::endIoTimeout()
 {
     io_timeout_active_ = false;

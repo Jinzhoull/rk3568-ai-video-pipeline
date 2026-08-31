@@ -1,3 +1,4 @@
+# 校准集准备工具：从测试素材生成 INT8 量化所需的代表性样本列表。
 #!/usr/bin/env python3
 """Create a temporally distributed RKNN calibration image list from a video."""
 
