@@ -73,6 +73,28 @@ flowchart LR
     SnapshotWrite -. mutex-protected .-> SnapshotRead
 ```
 
+## Camera input and unified frame ownership
+
+MP4/RTSP follows FFmpeg demux and MPP H.264 decode; OV5695 uses `CameraVideoSource` directly.
+Both produce `ManagedVideoFrame`, after which Video Queue, AI Queue, RGA, RKNN, Overlay and MPP
+Encode are identical. The camera uses V4L2 `VIDEO_CAPTURE_MPLANE`, NV12 and MMAP. A DQBUF frame is
+copied row-by-row into an application-owned MPP DMA buffer before QBUF. Driver-owned mmap memory must
+not enter asynchronous queues: hardware may overwrite it while Video/AI consumers still read it.
+
+The verified camera configuration is `/dev/video-camera0`, NV12 1280x720@15 FPS.
+
+## Code Reading Order
+
+1. `src/main.cpp` — CLI/config entry points.
+2. `src/pipeline_manager.cpp` — independent and Mosaic lifecycle.
+3. `src/stream_pipeline.cpp` — shared video/AI orchestration.
+4. `src/video_source.cpp`, `src/video_decoder.cpp` — MP4/RTSP input.
+5. `src/camera_video_source.cpp` — OV5695 V4L2 NV12 capture.
+6. `src/common.cpp` — `ManagedVideoFrame` ownership.
+7. `include/bounded_queue.h`, `src/rga_processor.cpp`, `src/rknn_detector.cpp` — AI path.
+8. `src/video_overlay.cpp`, `src/stream_encoder.cpp`, `src/rtmp_sink.cpp` — output path.
+9. `src/mosaic_compositor.cpp` — latest-snapshot composition.
+
 ### Video queue 与 AI queue
 
 - 视频队列容量来自 `PipelineConfig::queue_capacity`，默认值为 3；满时丢最旧帧。
