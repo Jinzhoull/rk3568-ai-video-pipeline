@@ -1,0 +1,18 @@
+{
+  "date": "2026-10-20",
+  "formal_screen_cases_completed": 12,
+  "candidate_repeat_cases_completed": 3,
+  "candidate_repeat_window_seconds": 75,
+  "all_formal_cases_board_exit": 0,
+  "all_formal_cases_remote_cleanup_confirmed": true,
+  "ubuntu_ports_8554_1935_18554_listening": false,
+  "rk3568_pidof_ai_stream_demo": "empty",
+  "rk3568_npu_load_percent_after_stop": 0,
+  "board_available_memory_mib_after_stop": 3694,
+  "retained_artifacts": [
+    "host raw logs, per-case configs and metrics",
+    "pre-encoded reusable source videos outside project",
+    "board temporary raw evidence directories",
+    "original functional binary backup in /tmp"
+  ]
+}

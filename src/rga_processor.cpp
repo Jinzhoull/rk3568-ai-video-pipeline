@@ -239,6 +239,7 @@ bool RgaProcessor::process(
     }
 
     resize_stats_.add(std::chrono::steady_clock::now() - resize_start);
+    benchmark_.latency("resize_ms", resize_start);
 
     const std::chrono::steady_clock::time_point color_convert_start =
         std::chrono::steady_clock::now();
@@ -256,6 +257,7 @@ bool RgaProcessor::process(
     }
     color_convert_stats_.add(
         std::chrono::steady_clock::now() - color_convert_start);
+    benchmark_.latency("color_ms", color_convert_start);
 
     rgb_data = rgb_data_;
     size = rgb_size_;
@@ -281,6 +283,7 @@ size_t RgaProcessor::sourceCopyCount() const
 /** @brief 统一打印 resize、NV12→RGB 和整个前处理阶段的累计延迟。 */
 void RgaProcessor::printProfilingStats() const
 {
+    benchmark_.dump();
     printLatencyStats("RGA resize", resize_stats_);
     printLatencyStats("RGA NV12->RGB", color_convert_stats_);
     printLatencyStats("RGA preprocess total", preprocess_stats_);

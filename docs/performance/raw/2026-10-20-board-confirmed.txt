@@ -1,0 +1,35 @@
+日期：2026-10-20。用户接入网线后实际SSH读取，覆盖“尚未接通”的状态结论。
+Target: root@192.168.50.20
+ping: 2/2 responses, RTT 1.132~2.031 ms
+Kernel: Linux topeet 5.10.160 #1 SMP Tue Jan 27 19:17:51 PST 2026 aarch64
+compatible: rockchip,rk3568-evb1-ddr4-v10; rockchip,rk3568
+OS: Buildroot 2021.11 (topeet build 2026-01-28)
+CPU: 4 cores, ARM part 0xd05 (Cortex-A55)
+RAM: 3903 MiB, initial available 3697 MiB; no swap
+Initial load average: 0.00, 0.00, 0.00; no ai_stream_demo running
+RKNN Runtime: 1.4.0 (a10f100eb@2022-09-09T09:07:14)
+RKNN Driver: 0.9.6
+RGA API: 1.9.2_[0]
+RGA driver: v1.2.26
+MPP semantic/VCS version: not confirmed; library contains missing-VCS fallback text
+NPU debugfs: /sys/kernel/debug/rknpu/load, freq, version readable
+RGA debugfs: /sys/kernel/debug/rkrga/load, driver_version readable
+Read-only NPU frequency checks: 198000000 Hz
+RKVENC/RKVDEC cur_freq: 297000000 Hz; venc_ondemand/vdec2_ondemand
+CPU policy0/scaling_cur_freq: no such file (no CPU frequency claim)
+Thermal types: thermal_zone0=soc-thermal, thermal_zone1=gpu-thermal
+getconf missing; application sysconf(_SC_CLK_TCK) = 100
+
+LD_TRACE_LOADED_OBJECTS confirms application uses:
+/lib/libavformat.so.58, /lib/libavcodec.so.58, /lib/libavutil.so.56
+/lib/librga.so, /lib/librockchip_mpp.so.1, /lib/librknnrt.so
+
+Actual target library SHA-256:
+64ed84582cc8c668449bd5fe1442af022a5377435709de19b439a2cd442934dc librockchip_mpp.so.0
+8935a536e27ec6a88b258a7886ab656076317d5aedfa9edd9aa0019a752ebc3c librga.so.2.1.0
+88cedb95f7ffd520f9b615f92ea02143240a0f884aa445abcb17174df11e354c librknnrt.so
+
+Original target binary matches host a786126b2dac8e4433183ede8857cc9a48a51e83bd62d64ee0093c8ca99cd973
+Original model matches host dc9a7ccdb8469e44d5f95b492b8887e9ba6604ca5242687a7e363fbe1534f6bd
+Instrumented binary dba0428f4d019e767626551736d8f4a7ba5f09c4e8c3f5c0d29278a3c5b705a8
+Original binary backup: /tmp/ai-stream-benchmark-baseline-a786126b

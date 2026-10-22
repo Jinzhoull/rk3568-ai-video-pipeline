@@ -253,6 +253,7 @@ bool RKNNDetector::inference(
     std::chrono::steady_clock::time_point operation_start = api_start;
     int ret = rknn_inputs_set(context_, 1, &input);
     inputs_set_stats_.add(std::chrono::steady_clock::now() - operation_start);
+    benchmark_.latency("inputs_set_ms", operation_start);
     if(ret < 0)
     {
         printf("rknn_inputs_set failed: %d\n", ret);
@@ -263,6 +264,7 @@ bool RKNNDetector::inference(
     operation_start = std::chrono::steady_clock::now();
     ret = rknn_run(context_, nullptr);
     rknn_run_stats_.add(std::chrono::steady_clock::now() - operation_start);
+    benchmark_.latency("run_ms", operation_start);
     if(ret < 0)
     {
         printf("rknn_run failed: %d\n", ret);
@@ -285,12 +287,14 @@ bool RKNNDetector::inference(
         context_, io_count_.n_output, outputs.data(), nullptr);
     outputs_get_stats_.add(
         std::chrono::steady_clock::now() - operation_start);
+    benchmark_.latency("outputs_get_ms", operation_start);
     if(ret < 0)
     {
         printf("rknn_outputs_get failed: %d\n", ret);
         return false;
     }
     inference_api_stats_.add(std::chrono::steady_clock::now() - api_start);
+    benchmark_.latency("api_total_ms", api_start);
 
     // 某些 Runtime 支持查询纯 NPU run_duration；该数据与 API 墙钟耗时分开记录，
     // 若驱动不支持则保持 unavailable，不假设接口一定存在。
@@ -333,6 +337,7 @@ int RKNNDetector::inputHeight() const
  */
 void RKNNDetector::printProfilingStats() const
 {
+    benchmark_.dump();
     printLatencyStats("rknn_inputs_set", inputs_set_stats_);
     printLatencyStats("rknn_run", rknn_run_stats_);
     printLatencyStats("rknn_outputs_get", outputs_get_stats_);
@@ -595,6 +600,7 @@ bool RKNNDetector::postprocessRawOutputs(
 
     candidate_generation_stats_.add(
         std::chrono::steady_clock::now() - candidate_start);
+    benchmark_.latency("candidate_ms", candidate_start);
 
     const std::chrono::steady_clock::time_point nms_start =
         std::chrono::steady_clock::now();
@@ -628,8 +634,10 @@ bool RKNNDetector::postprocessRawOutputs(
     }
 
     sort_nms_stats_.add(std::chrono::steady_clock::now() - nms_start);
+    benchmark_.latency("nms_ms", nms_start);
     postprocess_stats_.add(
         std::chrono::steady_clock::now() - postprocess_start);
+    benchmark_.latency("postprocess_ms", postprocess_start);
 
     return true;
 }

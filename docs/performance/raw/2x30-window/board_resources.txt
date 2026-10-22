@@ -1,0 +1,681 @@
+CLK_TCK unavailable
+CPU_COUNT 4
+APP_PID 5165
+SAMPLE 3120.71
+cpu  33280 0 7588 1203660 74 0 2011 0 0 0
+5165 (ai_stream_demo) R 5164 733 733 0 -1 4194304 338 0 0 0 1 0 0 0 20 0 1 0 312069 40927232 1123 18446744073709551615 4194304 4368216 548772032640 0 0 0 0 6 0 0 0 0 17 3 0 0 0 0 0 4434760 4437504 125825024 548772036196 548772036257 548772036257 548772036583 0
+VmHWM:	    5852 kB
+VmRSS:	    5852 kB
+Threads:	1
+TEMP /sys/class/thermal/thermal_zone0/temp 51250
+TEMP /sys/class/thermal/thermal_zone1/temp 48333
+LOAD /sys/kernel/debug/rknpu/load
+NPU load:  0%
+LOAD /sys/kernel/debug/rkrga/load
+num of scheduler = 1
+================= load ==================
+scheduler[0]: rga2
+	 load = 0%
+-----------------------------------
+SAMPLE 3121.76
+cpu  33312 0 7598 1204036 74 0 2012 0 0 0
+5165 (ai_stream_demo) S 5164 733 733 0 -1 1077936128 2922 0 0 0 33 6 0 0 20 0 9 0 312069 394395648 5002 18446744073709551615 4194304 4368216 548772032640 0 0 0 0 4102 0 0 0 0 17 3 0 0 0 0 0 4434760 4437504 125825024 548772036196 548772036257 548772036257 548772036583 0
+VmHWM:	   20008 kB
+VmRSS:	   20008 kB
+Threads:	9
+TEMP /sys/class/thermal/thermal_zone0/temp 51250
+TEMP /sys/class/thermal/thermal_zone1/temp 48333
+LOAD /sys/kernel/debug/rknpu/load
+NPU load:  0%
+LOAD /sys/kernel/debug/rkrga/load
+num of scheduler = 1
+================= load ==================
+scheduler[0]: rga2
+	 load = 0%
+-----------------------------------
+SAMPLE 3122.82
+cpu  33345 0 7603 1204411 74 0 2013 0 0 0
+5165 (ai_stream_demo) S 5164 733 733 0 -1 1077936128 3415 0 0 0 70 8 0 0 20 0 9 0 312069 394248192 5237 18446744073709551615 4194304 4368216 548772032640 0 0 0 0 4102 0 0 0 0 17 3 0 0 0 0 0 4434760 4437504 125825024 548772036196 548772036257 548772036257 548772036583 0
+VmHWM:	   21184 kB
+VmRSS:	   20948 kB
+Threads:	9
+TEMP /sys/class/thermal/thermal_zone0/temp 51250
+TEMP /sys/class/thermal/thermal_zone1/temp 48333
+LOAD /sys/kernel/debug/rknpu/load
+NPU load:  0%
+LOAD /sys/kernel/debug/rkrga/load
+num of scheduler = 1
+================= load ==================
+scheduler[0]: rga2
+	 load = 0%
+-----------------------------------
+SAMPLE 3123.88
+cpu  33366 0 7626 1204788 74 0 2015 0 0 0
+5165 (ai_stream_demo) S 5164 733 733 0 -1 1077936128 9786 0 0 0 90 24 0 0 20 0 13 0 312069 1000497152 10614 18446744073709551615 4194304 4368216 548772032640 0 0 0 0 4102 0 0 0 0 17 3 0 0 0 0 0 4434760 4437504 125825024 548772036196 548772036257 548772036257 548772036583 0
+VmHWM:	   42456 kB
+VmRSS:	   42456 kB
+Threads:	13
+TEMP /sys/class/thermal/thermal_zone0/temp 52500
+TEMP /sys/class/thermal/thermal_zone1/temp 48333
+LOAD /sys/kernel/debug/rknpu/load
+NPU load:  0%
+LOAD /sys/kernel/debug/rkrga/load
+num of scheduler = 1
+================= load ==================
+scheduler[0]: rga2
+	 load = 0%
+-----------------------------------
+	 process 10: pid = 5165, name: ./ai_stream_demo --config /tmp/ai-benchmark.Eqborb/case.yaml
+SAMPLE 3124.94
+cpu  33487 0 7651 1205059 74 0 2019 0 0 0
+5165 (ai_stream_demo) S 5164 733 733 0 -1 1077936128 10303 0 0 0 214 38 0 0 20 0 13 0 312069 1001472000 10805 18446744073709551615 4194304 4368216 548772032640 0 0 0 0 4102 0 0 0 0 17 3 0 0 0 0 0 4434760 4437504 125825024 548772036196 548772036257 548772036257 548772036583 0
+VmHWM:	   43220 kB
+VmRSS:	   43220 kB
+Threads:	13
+TEMP /sys/class/thermal/thermal_zone0/temp 53125
+TEMP /sys/class/thermal/thermal_zone1/temp 48888
+LOAD /sys/kernel/debug/rknpu/load
+NPU load: 59%
+LOAD /sys/kernel/debug/rkrga/load
+num of scheduler = 1
+================= load ==================
+scheduler[0]: rga2
+	 load = 15%
+-----------------------------------
+	 process 10: pid = 5165, name: ./ai_stream_demo --config /tmp/ai-benchmark.Eqborb/case.yaml
+SAMPLE 3126.01
+cpu  33622 0 7671 1205325 74 0 2027 0 0 0
+5165 (ai_stream_demo) S 5164 733 733 0 -1 1077936128 10308 0 0 0 347 51 0 0 20 0 13 0 312069 1001472000 10805 18446744073709551615 4194304 4368216 548772032640 0 0 0 0 4102 0 0 0 0 17 3 0 0 0 0 0 4434760 4437504 125825024 548772036196 548772036257 548772036257 548772036583 0
+VmHWM:	   43220 kB
+VmRSS:	   43220 kB
+Threads:	13
+TEMP /sys/class/thermal/thermal_zone0/temp 53125
+TEMP /sys/class/thermal/thermal_zone1/temp 49444
+LOAD /sys/kernel/debug/rknpu/load
+NPU load: 74%
+LOAD /sys/kernel/debug/rkrga/load
+num of scheduler = 1
+================= load ==================
+scheduler[0]: rga2
+	 load = 12%
+-----------------------------------
+	 process 10: pid = 5165, name: ./ai_stream_demo --config /tmp/ai-benchmark.Eqborb/case.yaml
+SAMPLE 3127.08
+cpu  33760 0 7693 1205590 74 0 2031 0 0 0
+5165 (ai_stream_demo) S 5164 733 733 0 -1 1077936128 10451 0 0 0 482 65 0 0 20 0 13 0 312069 1001472000 10935 18446744073709551615 4194304 4368216 548772032640 0 0 0 0 4102 0 0 0 0 17 3 0 0 0 0 0 4434760 4437504 125825024 548772036196 548772036257 548772036257 548772036583 0
+VmHWM:	   43740 kB
+VmRSS:	   43740 kB
+Threads:	13
+TEMP /sys/class/thermal/thermal_zone0/temp 53750
+TEMP /sys/class/thermal/thermal_zone1/temp 50000
+LOAD /sys/kernel/debug/rknpu/load
+NPU load: 73%
+LOAD /sys/kernel/debug/rkrga/load
+num of scheduler = 1
+================= load ==================
+scheduler[0]: rga2
+	 load = 12%
+-----------------------------------
+	 process 10: pid = 5165, name: ./ai_stream_demo --config /tmp/ai-benchmark.Eqborb/case.yaml
+SAMPLE 3128.15
+cpu  33888 0 7709 1205863 74 0 2036 0 0 0
+5165 (ai_stream_demo) S 5164 733 733 0 -1 1077936128 10451 0 0 0 613 74 0 0 20 0 13 0 312069 1001472000 10935 18446744073709551615 4194304 4368216 548772032640 0 0 0 0 4102 0 0 0 0 17 3 0 0 0 0 0 4434760 4437504 125825024 548772036196 548772036257 548772036257 548772036583 0
+VmHWM:	   43740 kB
+VmRSS:	   43740 kB
+Threads:	13
+TEMP /sys/class/thermal/thermal_zone0/temp 53750
+TEMP /sys/class/thermal/thermal_zone1/temp 49444
+LOAD /sys/kernel/debug/rknpu/load
+NPU load: 74%
+LOAD /sys/kernel/debug/rkrga/load
+num of scheduler = 1
+================= load ==================
+scheduler[0]: rga2
+	 load = 12%
+-----------------------------------
+	 process 10: pid = 5165, name: ./ai_stream_demo --config /tmp/ai-benchmark.Eqborb/case.yaml
+SAMPLE 3129.22
+cpu  34017 0 7732 1206128 74 0 2044 0 0 0
+5165 (ai_stream_demo) S 5164 733 733 0 -1 1077936128 10451 0 0 0 744 88 0 0 20 0 13 0 312069 1001472000 10935 18446744073709551615 4194304 4368216 548772032640 0 0 0 0 4102 0 0 0 0 17 3 0 0 0 0 0 4434760 4437504 125825024 548772036196 548772036257 548772036257 548772036583 0
+VmHWM:	   43740 kB
+VmRSS:	   43740 kB
+Threads:	13
+TEMP /sys/class/thermal/thermal_zone0/temp 53750
+TEMP /sys/class/thermal/thermal_zone1/temp 50000
+LOAD /sys/kernel/debug/rknpu/load
+NPU load: 74%
+LOAD /sys/kernel/debug/rkrga/load
+num of scheduler = 1
+================= load ==================
+scheduler[0]: rga2
+	 load = 12%
+-----------------------------------
+	 process 10: pid = 5165, name: ./ai_stream_demo --config /tmp/ai-benchmark.Eqborb/case.yaml
+SAMPLE 3130.29
+cpu  34153 0 7759 1206387 74 0 2050 0 0 0
+5165 (ai_stream_demo) S 5164 733 733 0 -1 1077936128 10451 0 0 0 874 104 0 0 20 0 13 0 312069 1001472000 10935 18446744073709551615 4194304 4368216 548772032640 0 0 0 0 4102 0 0 0 0 17 3 0 0 0 0 0 4434760 4437504 125825024 548772036196 548772036257 548772036257 548772036583 0
+VmHWM:	   43740 kB
+VmRSS:	   43740 kB
+Threads:	13
+TEMP /sys/class/thermal/thermal_zone0/temp 54375
+TEMP /sys/class/thermal/thermal_zone1/temp 50000
+LOAD /sys/kernel/debug/rknpu/load
+NPU load: 74%
+LOAD /sys/kernel/debug/rkrga/load
+num of scheduler = 1
+================= load ==================
+scheduler[0]: rga2
+	 load = 12%
+-----------------------------------
+	 process 10: pid = 5165, name: ./ai_stream_demo --config /tmp/ai-benchmark.Eqborb/case.yaml
+SAMPLE 3131.35
+cpu  34287 0 7783 1206652 74 0 2057 0 0 0
+5165 (ai_stream_demo) S 5164 733 733 0 -1 1077936128 10458 0 0 0 1006 118 0 0 20 0 13 0 312069 1001472000 11001 18446744073709551615 4194304 4368216 548772032640 0 0 0 0 4102 0 0 0 0 17 3 0 0 0 0 0 4434760 4437504 125825024 548772036196 548772036257 548772036257 548772036583 0
+VmHWM:	   44004 kB
+VmRSS:	   44004 kB
+Threads:	13
+TEMP /sys/class/thermal/thermal_zone0/temp 55000
+TEMP /sys/class/thermal/thermal_zone1/temp 50000
+LOAD /sys/kernel/debug/rknpu/load
+NPU load: 74%
+LOAD /sys/kernel/debug/rkrga/load
+num of scheduler = 1
+================= load ==================
+scheduler[0]: rga2
+	 load = 12%
+-----------------------------------
+	 process 10: pid = 5165, name: ./ai_stream_demo --config /tmp/ai-benchmark.Eqborb/case.yaml
+SAMPLE 3132.42
+cpu  34429 0 7808 1206912 74 0 2063 0 0 0
+5165 (ai_stream_demo) S 5164 733 733 0 -1 1077936128 10458 0 0 0 1135 132 0 0 20 0 13 0 312069 1001472000 11001 18446744073709551615 4194304 4368216 548772032640 0 0 0 0 4102 0 0 0 0 17 3 0 0 0 0 0 4434760 4437504 125825024 548772036196 548772036257 548772036257 548772036583 0
+VmHWM:	   44004 kB
+VmRSS:	   44004 kB
+Threads:	13
+TEMP /sys/class/thermal/thermal_zone0/temp 55555
+TEMP /sys/class/thermal/thermal_zone1/temp 50000
+LOAD /sys/kernel/debug/rknpu/load
+NPU load: 73%
+LOAD /sys/kernel/debug/rkrga/load
+num of scheduler = 1
+================= load ==================
+scheduler[0]: rga2
+	 load = 12%
+-----------------------------------
+	 process 10: pid = 5165, name: ./ai_stream_demo --config /tmp/ai-benchmark.Eqborb/case.yaml
+SAMPLE 3133.51
+cpu  34568 0 7831 1207175 74 0 2071 0 0 0
+5165 (ai_stream_demo) S 5164 733 733 0 -1 1077936128 10611 0 0 0 1268 146 0 0 20 0 13 0 312069 1001472000 11199 18446744073709551615 4194304 4368216 548772032640 0 0 0 0 4102 0 0 0 0 17 3 0 0 0 0 0 4434760 4437504 125825024 548772036196 548772036257 548772036257 548772036583 0
+VmHWM:	   44796 kB
+VmRSS:	   44796 kB
+Threads:	13
+TEMP /sys/class/thermal/thermal_zone0/temp 55000
+TEMP /sys/class/thermal/thermal_zone1/temp 50000
+LOAD /sys/kernel/debug/rknpu/load
+NPU load: 73%
+LOAD /sys/kernel/debug/rkrga/load
+num of scheduler = 1
+================= load ==================
+scheduler[0]: rga2
+	 load = 12%
+-----------------------------------
+	 process 10: pid = 5165, name: ./ai_stream_demo --config /tmp/ai-benchmark.Eqborb/case.yaml
+SAMPLE 3134.56
+cpu  34701 0 7849 1207444 74 0 2077 0 0 0
+5165 (ai_stream_demo) S 5164 733 733 0 -1 1077936128 10611 0 0 0 1399 156 0 0 20 0 13 0 312069 1001472000 11199 18446744073709551615 4194304 4368216 548772032640 0 0 0 0 4102 0 0 0 0 17 3 0 0 0 0 0 4434760 4437504 125825024 548772036196 548772036257 548772036257 548772036583 0
+VmHWM:	   44796 kB
+VmRSS:	   44796 kB
+Threads:	13
+TEMP /sys/class/thermal/thermal_zone0/temp 55000
+TEMP /sys/class/thermal/thermal_zone1/temp 50625
+LOAD /sys/kernel/debug/rknpu/load
+NPU load: 73%
+LOAD /sys/kernel/debug/rkrga/load
+num of scheduler = 1
+================= load ==================
+scheduler[0]: rga2
+	 load = 12%
+-----------------------------------
+	 process 10: pid = 5165, name: ./ai_stream_demo --config /tmp/ai-benchmark.Eqborb/case.yaml
+SAMPLE 3135.64
+cpu  34830 0 7872 1207713 74 0 2080 0 0 0
+5165 (ai_stream_demo) S 5164 733 733 0 -1 1077936128 10625 0 0 0 1527 171 0 0 20 0 13 0 312069 1001472000 11199 18446744073709551615 4194304 4368216 548772032640 0 0 0 0 4102 0 0 0 0 17 3 0 0 0 0 0 4434760 4437504 125825024 548772036196 548772036257 548772036257 548772036583 0
+VmHWM:	   44796 kB
+VmRSS:	   44796 kB
+Threads:	13
+TEMP /sys/class/thermal/thermal_zone0/temp 54375
+TEMP /sys/class/thermal/thermal_zone1/temp 50625
+LOAD /sys/kernel/debug/rknpu/load
+NPU load: 74%
+LOAD /sys/kernel/debug/rkrga/load
+num of scheduler = 1
+================= load ==================
+scheduler[0]: rga2
+	 load = 12%
+-----------------------------------
+	 process 10: pid = 5165, name: ./ai_stream_demo --config /tmp/ai-benchmark.Eqborb/case.yaml
+SAMPLE 3136.71
+cpu  34968 0 7891 1207981 74 0 2087 0 0 0
+5165 (ai_stream_demo) S 5164 733 733 0 -1 1077936128 10629 0 0 0 1663 183 0 0 20 0 13 0 312069 1001472000 11199 18446744073709551615 4194304 4368216 548772032640 0 0 0 0 4102 0 0 0 0 17 3 0 0 0 0 0 4434760 4437504 125825024 548772036196 548772036257 548772036257 548772036583 0
+VmHWM:	   44796 kB
+VmRSS:	   44796 kB
+Threads:	13
+TEMP /sys/class/thermal/thermal_zone0/temp 54375
+TEMP /sys/class/thermal/thermal_zone1/temp 50625
+LOAD /sys/kernel/debug/rknpu/load
+NPU load: 73%
+LOAD /sys/kernel/debug/rkrga/load
+num of scheduler = 1
+================= load ==================
+scheduler[0]: rga2
+	 load = 12%
+-----------------------------------
+	 process 10: pid = 5165, name: ./ai_stream_demo --config /tmp/ai-benchmark.Eqborb/case.yaml
+SAMPLE 3137.78
+cpu  35105 0 7915 1208247 74 0 2094 0 0 0
+5165 (ai_stream_demo) S 5164 733 733 0 -1 1077936128 10630 0 0 0 1800 195 0 0 20 0 13 0 312069 1001472000 11199 18446744073709551615 4194304 4368216 548772032640 0 0 0 0 4102 0 0 0 0 17 3 0 0 0 0 0 4434760 4437504 125825024 548772036196 548772036257 548772036257 548772036583 0
+VmHWM:	   44796 kB
+VmRSS:	   44796 kB
+Threads:	13
+TEMP /sys/class/thermal/thermal_zone0/temp 55000
+TEMP /sys/class/thermal/thermal_zone1/temp 50625
+LOAD /sys/kernel/debug/rknpu/load
+NPU load: 74%
+LOAD /sys/kernel/debug/rkrga/load
+num of scheduler = 1
+================= load ==================
+scheduler[0]: rga2
+	 load = 12%
+-----------------------------------
+	 process 10: pid = 5165, name: ./ai_stream_demo --config /tmp/ai-benchmark.Eqborb/case.yaml
+SAMPLE 3138.84
+cpu  35232 0 7936 1208515 74 0 2098 0 0 0
+5165 (ai_stream_demo) S 5164 733 733 0 -1 1077936128 10631 0 0 0 1927 208 0 0 20 0 13 0 312069 1001472000 11199 18446744073709551615 4194304 4368216 548772032640 0 0 0 0 4102 0 0 0 0 17 3 0 0 0 0 0 4434760 4437504 125825024 548772036196 548772036257 548772036257 548772036583 0
+VmHWM:	   44796 kB
+VmRSS:	   44796 kB
+Threads:	13
+TEMP /sys/class/thermal/thermal_zone0/temp 55000
+TEMP /sys/class/thermal/thermal_zone1/temp 50625
+LOAD /sys/kernel/debug/rknpu/load
+NPU load: 73%
+LOAD /sys/kernel/debug/rkrga/load
+num of scheduler = 1
+================= load ==================
+scheduler[0]: rga2
+	 load = 12%
+-----------------------------------
+	 process 10: pid = 5165, name: ./ai_stream_demo --config /tmp/ai-benchmark.Eqborb/case.yaml
+SAMPLE 3139.92
+cpu  35364 0 7955 1208784 74 0 2106 0 0 0
+5165 (ai_stream_demo) S 5164 733 733 0 -1 1077936128 10631 0 0 0 2064 219 0 0 20 0 13 0 312069 1001472000 11199 18446744073709551615 4194304 4368216 548772032640 0 0 0 0 4102 0 0 0 0 17 3 0 0 0 0 0 4434760 4437504 125825024 548772036196 548772036257 548772036257 548772036583 0
+VmHWM:	   44796 kB
+VmRSS:	   44796 kB
+Threads:	13
+TEMP /sys/class/thermal/thermal_zone0/temp 54375
+TEMP /sys/class/thermal/thermal_zone1/temp 50625
+LOAD /sys/kernel/debug/rknpu/load
+NPU load: 73%
+LOAD /sys/kernel/debug/rkrga/load
+num of scheduler = 1
+================= load ==================
+scheduler[0]: rga2
+	 load = 12%
+-----------------------------------
+	 process 10: pid = 5165, name: ./ai_stream_demo --config /tmp/ai-benchmark.Eqborb/case.yaml
+SAMPLE 3140.99
+cpu  35494 0 7978 1209051 74 0 2114 0 0 0
+5165 (ai_stream_demo) S 5164 733 733 0 -1 1077936128 10631 0 0 0 2197 233 0 0 20 0 13 0 312069 1001472000 11199 18446744073709551615 4194304 4368216 548772032640 0 0 0 0 4102 0 0 0 0 17 3 0 0 0 0 0 4434760 4437504 125825024 548772036196 548772036257 548772036257 548772036583 0
+VmHWM:	   44796 kB
+VmRSS:	   44796 kB
+Threads:	13
+TEMP /sys/class/thermal/thermal_zone0/temp 54375
+TEMP /sys/class/thermal/thermal_zone1/temp 50625
+LOAD /sys/kernel/debug/rknpu/load
+NPU load: 74%
+LOAD /sys/kernel/debug/rkrga/load
+num of scheduler = 1
+================= load ==================
+scheduler[0]: rga2
+	 load = 12%
+-----------------------------------
+	 process 10: pid = 5165, name: ./ai_stream_demo --config /tmp/ai-benchmark.Eqborb/case.yaml
+SAMPLE 3142.05
+cpu  35617 0 7998 1209321 74 0 2120 0 0 0
+5165 (ai_stream_demo) S 5164 733 733 0 -1 1077936128 10634 0 0 0 2325 244 0 0 20 0 13 0 312069 1001472000 11199 18446744073709551615 4194304 4368216 548772032640 0 0 0 0 4102 0 0 0 0 17 3 0 0 0 0 0 4434760 4437504 125825024 548772036196 548772036257 548772036257 548772036583 0
+VmHWM:	   44796 kB
+VmRSS:	   44796 kB
+Threads:	13
+TEMP /sys/class/thermal/thermal_zone0/temp 55000
+TEMP /sys/class/thermal/thermal_zone1/temp 50625
+LOAD /sys/kernel/debug/rknpu/load
+NPU load: 74%
+LOAD /sys/kernel/debug/rkrga/load
+num of scheduler = 1
+================= load ==================
+scheduler[0]: rga2
+	 load = 12%
+-----------------------------------
+	 process 10: pid = 5165, name: ./ai_stream_demo --config /tmp/ai-benchmark.Eqborb/case.yaml
+SAMPLE 3143.12
+cpu  35752 0 8015 1209588 74 0 2125 0 0 0
+5165 (ai_stream_demo) S 5164 733 733 0 -1 1077936128 10638 0 0 0 2461 255 0 0 20 0 13 0 312069 1001472000 11199 18446744073709551615 4194304 4368216 548772032640 0 0 0 0 4102 0 0 0 0 17 3 0 0 0 0 0 4434760 4437504 125825024 548772036196 548772036257 548772036257 548772036583 0
+VmHWM:	   44796 kB
+VmRSS:	   44796 kB
+Threads:	13
+TEMP /sys/class/thermal/thermal_zone0/temp 54375
+TEMP /sys/class/thermal/thermal_zone1/temp 50625
+LOAD /sys/kernel/debug/rknpu/load
+NPU load: 74%
+LOAD /sys/kernel/debug/rkrga/load
+num of scheduler = 1
+================= load ==================
+scheduler[0]: rga2
+	 load = 12%
+-----------------------------------
+	 process 10: pid = 5165, name: ./ai_stream_demo --config /tmp/ai-benchmark.Eqborb/case.yaml
+SAMPLE 3144.19
+cpu  35887 0 8035 1209854 74 0 2133 0 0 0
+5165 (ai_stream_demo) S 5164 733 733 0 -1 1077936128 10639 0 0 0 2594 269 0 0 20 0 13 0 312069 1001472000 11199 18446744073709551615 4194304 4368216 548772032640 0 0 0 0 4102 0 0 0 0 17 3 0 0 0 0 0 4434760 4437504 125825024 548772036196 548772036257 548772036257 548772036583 0
+VmHWM:	   44796 kB
+VmRSS:	   44796 kB
+Threads:	13
+TEMP /sys/class/thermal/thermal_zone0/temp 55000
+TEMP /sys/class/thermal/thermal_zone1/temp 50625
+LOAD /sys/kernel/debug/rknpu/load
+NPU load: 74%
+LOAD /sys/kernel/debug/rkrga/load
+num of scheduler = 1
+================= load ==================
+scheduler[0]: rga2
+	 load = 12%
+-----------------------------------
+	 process 10: pid = 5165, name: ./ai_stream_demo --config /tmp/ai-benchmark.Eqborb/case.yaml
+SAMPLE 3145.25
+cpu  36014 0 8056 1210121 74 0 2139 0 0 0
+5165 (ai_stream_demo) S 5164 733 733 0 -1 1077936128 10639 0 0 0 2724 281 0 0 20 0 13 0 312069 1001472000 11199 18446744073709551615 4194304 4368216 548772032640 0 0 0 0 4102 0 0 0 0 17 3 0 0 0 0 0 4434760 4437504 125825024 548772036196 548772036257 548772036257 548772036583 0
+VmHWM:	   44796 kB
+VmRSS:	   44796 kB
+Threads:	13
+TEMP /sys/class/thermal/thermal_zone0/temp 55555
+TEMP /sys/class/thermal/thermal_zone1/temp 50625
+LOAD /sys/kernel/debug/rknpu/load
+NPU load: 74%
+LOAD /sys/kernel/debug/rkrga/load
+num of scheduler = 1
+================= load ==================
+scheduler[0]: rga2
+	 load = 12%
+-----------------------------------
+	 process 10: pid = 5165, name: ./ai_stream_demo --config /tmp/ai-benchmark.Eqborb/case.yaml
+SAMPLE 3146.32
+cpu  36140 0 8079 1210390 74 0 2147 0 0 0
+5165 (ai_stream_demo) S 5164 733 733 0 -1 1077936128 10639 0 0 0 2851 297 0 0 20 0 13 0 312069 1001472000 11199 18446744073709551615 4194304 4368216 548772032640 0 0 0 0 4102 0 0 0 0 17 3 0 0 0 0 0 4434760 4437504 125825024 548772036196 548772036257 548772036257 548772036583 0
+VmHWM:	   44796 kB
+VmRSS:	   44796 kB
+Threads:	13
+TEMP /sys/class/thermal/thermal_zone0/temp 54375
+TEMP /sys/class/thermal/thermal_zone1/temp 50625
+LOAD /sys/kernel/debug/rknpu/load
+NPU load: 73%
+LOAD /sys/kernel/debug/rkrga/load
+num of scheduler = 1
+================= load ==================
+scheduler[0]: rga2
+	 load = 12%
+-----------------------------------
+	 process 10: pid = 5165, name: ./ai_stream_demo --config /tmp/ai-benchmark.Eqborb/case.yaml
+SAMPLE 3147.38
+cpu  36276 0 8100 1210654 74 0 2154 0 0 0
+5165 (ai_stream_demo) S 5164 733 733 0 -1 1077936128 10639 0 0 0 2986 310 0 0 20 0 13 0 312069 1001472000 11199 18446744073709551615 4194304 4368216 548772032640 0 0 0 0 4102 0 0 0 0 17 3 0 0 0 0 0 4434760 4437504 125825024 548772036196 548772036257 548772036257 548772036583 0
+VmHWM:	   44796 kB
+VmRSS:	   44796 kB
+Threads:	13
+TEMP /sys/class/thermal/thermal_zone0/temp 55000
+TEMP /sys/class/thermal/thermal_zone1/temp 50625
+LOAD /sys/kernel/debug/rknpu/load
+NPU load: 73%
+LOAD /sys/kernel/debug/rkrga/load
+num of scheduler = 1
+================= load ==================
+scheduler[0]: rga2
+	 load = 12%
+-----------------------------------
+	 process 10: pid = 5165, name: ./ai_stream_demo --config /tmp/ai-benchmark.Eqborb/case.yaml
+SAMPLE 3148.44
+cpu  36397 0 8119 1210925 74 0 2162 0 0 0
+5165 (ai_stream_demo) S 5164 733 733 0 -1 1077936128 10643 0 0 0 3111 324 0 0 20 0 13 0 312069 1001472000 11199 18446744073709551615 4194304 4368216 548772032640 0 0 0 0 4102 0 0 0 0 17 3 0 0 0 0 0 4434760 4437504 125825024 548772036196 548772036257 548772036257 548772036583 0
+VmHWM:	   44796 kB
+VmRSS:	   44796 kB
+Threads:	13
+TEMP /sys/class/thermal/thermal_zone0/temp 55000
+TEMP /sys/class/thermal/thermal_zone1/temp 51250
+LOAD /sys/kernel/debug/rknpu/load
+NPU load: 73%
+LOAD /sys/kernel/debug/rkrga/load
+num of scheduler = 1
+================= load ==================
+scheduler[0]: rga2
+	 load = 12%
+-----------------------------------
+	 process 10: pid = 5165, name: ./ai_stream_demo --config /tmp/ai-benchmark.Eqborb/case.yaml
+SAMPLE 3149.52
+cpu  36527 0 8143 1211192 74 0 2167 0 0 0
+5165 (ai_stream_demo) S 5164 733 733 0 -1 1077936128 10643 0 0 0 3241 338 0 0 20 0 13 0 312069 1001472000 11199 18446744073709551615 4194304 4368216 548772032640 0 0 0 0 4102 0 0 0 0 17 3 0 0 0 0 0 4434760 4437504 125825024 548772036196 548772036257 548772036257 548772036583 0
+VmHWM:	   44796 kB
+VmRSS:	   44796 kB
+Threads:	13
+TEMP /sys/class/thermal/thermal_zone0/temp 55000
+TEMP /sys/class/thermal/thermal_zone1/temp 50625
+LOAD /sys/kernel/debug/rknpu/load
+NPU load: 73%
+LOAD /sys/kernel/debug/rkrga/load
+num of scheduler = 1
+================= load ==================
+scheduler[0]: rga2
+	 load = 12%
+-----------------------------------
+	 process 10: pid = 5165, name: ./ai_stream_demo --config /tmp/ai-benchmark.Eqborb/case.yaml
+SAMPLE 3150.60
+cpu  36665 0 8161 1211462 74 0 2172 0 0 0
+5165 (ai_stream_demo) S 5164 733 733 0 -1 1077936128 10643 0 0 0 3376 350 0 0 20 0 13 0 312069 1001472000 11199 18446744073709551615 4194304 4368216 548772032640 0 0 0 0 4102 0 0 0 0 17 3 0 0 0 0 0 4434760 4437504 125825024 548772036196 548772036257 548772036257 548772036583 0
+VmHWM:	   44796 kB
+VmRSS:	   44796 kB
+Threads:	13
+TEMP /sys/class/thermal/thermal_zone0/temp 55000
+TEMP /sys/class/thermal/thermal_zone1/temp 50625
+LOAD /sys/kernel/debug/rknpu/load
+NPU load: 73%
+LOAD /sys/kernel/debug/rkrga/load
+num of scheduler = 1
+================= load ==================
+scheduler[0]: rga2
+	 load = 12%
+-----------------------------------
+	 process 10: pid = 5165, name: ./ai_stream_demo --config /tmp/ai-benchmark.Eqborb/case.yaml
+SAMPLE 3151.66
+cpu  36794 0 8178 1211730 74 0 2176 0 0 0
+5165 (ai_stream_demo) S 5164 733 733 0 -1 1077936128 10643 0 0 0 3511 359 0 0 20 0 13 0 312069 1001472000 11199 18446744073709551615 4194304 4368216 548772032640 0 0 0 0 4102 0 0 0 0 17 3 0 0 0 0 0 4434760 4437504 125825024 548772036196 548772036257 548772036257 548772036583 0
+VmHWM:	   44796 kB
+VmRSS:	   44796 kB
+Threads:	13
+TEMP /sys/class/thermal/thermal_zone0/temp 55555
+TEMP /sys/class/thermal/thermal_zone1/temp 50625
+LOAD /sys/kernel/debug/rknpu/load
+NPU load: 74%
+LOAD /sys/kernel/debug/rkrga/load
+num of scheduler = 1
+================= load ==================
+scheduler[0]: rga2
+	 load = 12%
+-----------------------------------
+	 process 10: pid = 5165, name: ./ai_stream_demo --config /tmp/ai-benchmark.Eqborb/case.yaml
+SAMPLE 3152.72
+cpu  36921 0 8200 1211999 74 0 2183 0 0 0
+5165 (ai_stream_demo) S 5164 733 733 0 -1 1077936128 10643 0 0 0 3637 374 0 0 20 0 13 0 312069 1001472000 11199 18446744073709551615 4194304 4368216 548772032640 0 0 0 0 4102 0 0 0 0 17 3 0 0 0 0 0 4434760 4437504 125825024 548772036196 548772036257 548772036257 548772036583 0
+VmHWM:	   44796 kB
+VmRSS:	   44796 kB
+Threads:	13
+TEMP /sys/class/thermal/thermal_zone0/temp 55000
+TEMP /sys/class/thermal/thermal_zone1/temp 50625
+LOAD /sys/kernel/debug/rknpu/load
+NPU load: 73%
+LOAD /sys/kernel/debug/rkrga/load
+num of scheduler = 1
+================= load ==================
+scheduler[0]: rga2
+	 load = 12%
+-----------------------------------
+	 process 10: pid = 5165, name: ./ai_stream_demo --config /tmp/ai-benchmark.Eqborb/case.yaml
+SAMPLE 3153.80
+cpu  37049 0 8224 1212267 74 0 2190 0 0 0
+5165 (ai_stream_demo) S 5164 733 733 0 -1 1077936128 10644 0 0 0 3768 389 0 0 20 0 13 0 312069 1001472000 11199 18446744073709551615 4194304 4368216 548772032640 0 0 0 0 4102 0 0 0 0 17 3 0 0 0 0 0 4434760 4437504 125825024 548772036196 548772036257 548772036257 548772036583 0
+VmHWM:	   44796 kB
+VmRSS:	   44796 kB
+Threads:	13
+TEMP /sys/class/thermal/thermal_zone0/temp 55000
+TEMP /sys/class/thermal/thermal_zone1/temp 51250
+LOAD /sys/kernel/debug/rknpu/load
+NPU load: 74%
+LOAD /sys/kernel/debug/rkrga/load
+num of scheduler = 1
+================= load ==================
+scheduler[0]: rga2
+	 load = 12%
+-----------------------------------
+	 process 10: pid = 5165, name: ./ai_stream_demo --config /tmp/ai-benchmark.Eqborb/case.yaml
+SAMPLE 3154.86
+cpu  37179 0 8243 1212536 74 0 2196 0 0 0
+5165 (ai_stream_demo) S 5164 733 733 0 -1 1077936128 10644 0 0 0 3900 399 0 0 20 0 13 0 312069 1001472000 11199 18446744073709551615 4194304 4368216 548772032640 0 0 0 0 4102 0 0 0 0 17 3 0 0 0 0 0 4434760 4437504 125825024 548772036196 548772036257 548772036257 548772036583 0
+VmHWM:	   44796 kB
+VmRSS:	   44796 kB
+Threads:	13
+TEMP /sys/class/thermal/thermal_zone0/temp 55555
+TEMP /sys/class/thermal/thermal_zone1/temp 51250
+LOAD /sys/kernel/debug/rknpu/load
+NPU load: 73%
+LOAD /sys/kernel/debug/rkrga/load
+num of scheduler = 1
+================= load ==================
+scheduler[0]: rga2
+	 load = 12%
+-----------------------------------
+	 process 10: pid = 5165, name: ./ai_stream_demo --config /tmp/ai-benchmark.Eqborb/case.yaml
+SAMPLE 3155.92
+cpu  37304 0 8267 1212805 74 0 2203 0 0 0
+5165 (ai_stream_demo) S 5164 733 733 0 -1 1077936128 10644 0 0 0 4026 416 0 0 20 0 13 0 312069 1001472000 11199 18446744073709551615 4194304 4368216 548772032640 0 0 0 0 4102 0 0 0 0 17 3 0 0 0 0 0 4434760 4437504 125825024 548772036196 548772036257 548772036257 548772036583 0
+VmHWM:	   44796 kB
+VmRSS:	   44796 kB
+Threads:	13
+TEMP /sys/class/thermal/thermal_zone0/temp 55000
+TEMP /sys/class/thermal/thermal_zone1/temp 51250
+LOAD /sys/kernel/debug/rknpu/load
+NPU load: 73%
+LOAD /sys/kernel/debug/rkrga/load
+num of scheduler = 1
+================= load ==================
+scheduler[0]: rga2
+	 load = 12%
+-----------------------------------
+	 process 10: pid = 5165, name: ./ai_stream_demo --config /tmp/ai-benchmark.Eqborb/case.yaml
+SAMPLE 3156.99
+cpu  37434 0 8285 1213069 74 0 2208 0 0 0
+5165 (ai_stream_demo) S 5164 733 733 0 -1 1077936128 10644 0 0 0 4162 426 0 0 20 0 13 0 312069 1001472000 11199 18446744073709551615 4194304 4368216 548772032640 0 0 0 0 4102 0 0 0 0 17 3 0 0 0 0 0 4434760 4437504 125825024 548772036196 548772036257 548772036257 548772036583 0
+VmHWM:	   44796 kB
+VmRSS:	   44796 kB
+Threads:	13
+TEMP /sys/class/thermal/thermal_zone0/temp 55000
+TEMP /sys/class/thermal/thermal_zone1/temp 50625
+LOAD /sys/kernel/debug/rknpu/load
+NPU load: 74%
+LOAD /sys/kernel/debug/rkrga/load
+num of scheduler = 1
+================= load ==================
+scheduler[0]: rga2
+	 load = 12%
+-----------------------------------
+	 process 10: pid = 5165, name: ./ai_stream_demo --config /tmp/ai-benchmark.Eqborb/case.yaml
+SAMPLE 3158.05
+cpu  37565 0 8301 1213340 74 0 2216 0 0 0
+5165 (ai_stream_demo) S 5164 733 733 0 -1 1077936128 10644 0 0 0 4294 436 0 0 20 0 13 0 312069 1001472000 11199 18446744073709551615 4194304 4368216 548772032640 0 0 0 0 4102 0 0 0 0 17 3 0 0 0 0 0 4434760 4437504 125825024 548772036196 548772036257 548772036257 548772036583 0
+VmHWM:	   44796 kB
+VmRSS:	   44796 kB
+Threads:	13
+TEMP /sys/class/thermal/thermal_zone0/temp 55000
+TEMP /sys/class/thermal/thermal_zone1/temp 51250
+LOAD /sys/kernel/debug/rknpu/load
+NPU load: 74%
+LOAD /sys/kernel/debug/rkrga/load
+num of scheduler = 1
+================= load ==================
+scheduler[0]: rga2
+	 load = 12%
+-----------------------------------
+	 process 10: pid = 5165, name: ./ai_stream_demo --config /tmp/ai-benchmark.Eqborb/case.yaml
+SAMPLE 3159.12
+cpu  37695 0 8325 1213610 74 0 2221 0 0 0
+5165 (ai_stream_demo) S 5164 733 733 0 -1 1077936128 10651 0 0 0 4420 450 0 0 20 0 13 0 312069 1001472000 11199 18446744073709551615 4194304 4368216 548772032640 0 0 0 0 4102 0 0 0 0 17 3 0 0 0 0 0 4434760 4437504 125825024 548772036196 548772036257 548772036257 548772036583 0
+VmHWM:	   44796 kB
+VmRSS:	   44796 kB
+Threads:	13
+TEMP /sys/class/thermal/thermal_zone0/temp 55000
+TEMP /sys/class/thermal/thermal_zone1/temp 51250
+LOAD /sys/kernel/debug/rknpu/load
+NPU load: 75%
+LOAD /sys/kernel/debug/rkrga/load
+num of scheduler = 1
+================= load ==================
+scheduler[0]: rga2
+	 load = 12%
+-----------------------------------
+	 process 10: pid = 5165, name: ./ai_stream_demo --config /tmp/ai-benchmark.Eqborb/case.yaml
+SAMPLE 3160.19
+cpu  37825 0 8345 1213878 74 0 2227 0 0 0
+5165 (ai_stream_demo) S 5164 733 733 0 -1 1077936128 10651 0 0 0 4552 461 0 0 20 0 13 0 312069 1001472000 11199 18446744073709551615 4194304 4368216 548772032640 0 0 0 0 4102 0 0 0 0 17 3 0 0 0 0 0 4434760 4437504 125825024 548772036196 548772036257 548772036257 548772036583 0
+VmHWM:	   44796 kB
+VmRSS:	   44796 kB
+Threads:	13
+TEMP /sys/class/thermal/thermal_zone0/temp 55000
+TEMP /sys/class/thermal/thermal_zone1/temp 51250
+LOAD /sys/kernel/debug/rknpu/load
+NPU load: 74%
+LOAD /sys/kernel/debug/rkrga/load
+num of scheduler = 1
+================= load ==================
+scheduler[0]: rga2
+	 load = 12%
+-----------------------------------
+	 process 10: pid = 5165, name: ./ai_stream_demo --config /tmp/ai-benchmark.Eqborb/case.yaml
+SAMPLE 3161.25
+cpu  37957 0 8362 1214148 74 0 2234 0 0 0
+5165 (ai_stream_demo) S 5164 733 733 0 -1 1077936128 10652 0 0 0 4687 471 0 0 20 0 13 0 312069 1001472000 11199 18446744073709551615 4194304 4368216 548772032640 0 0 0 0 4102 0 0 0 0 17 3 0 0 0 0 0 4434760 4437504 125825024 548772036196 548772036257 548772036257 548772036583 0
+VmHWM:	   44796 kB
+VmRSS:	   44796 kB
+Threads:	13
+TEMP /sys/class/thermal/thermal_zone0/temp 55000
+TEMP /sys/class/thermal/thermal_zone1/temp 50625
+LOAD /sys/kernel/debug/rknpu/load
+NPU load: 73%
+LOAD /sys/kernel/debug/rkrga/load
+num of scheduler = 1
+================= load ==================
+scheduler[0]: rga2
+	 load = 12%
+-----------------------------------
+	 process 10: pid = 5165, name: ./ai_stream_demo --config /tmp/ai-benchmark.Eqborb/case.yaml
+SAMPLE 3162.32
+cpu  38080 0 8383 1214422 74 0 2242 0 0 0
+5165 (ai_stream_demo) S 5164 733 733 0 -1 1077936128 10652 0 0 0 4812 483 0 0 20 0 13 0 312069 1001472000 11199 18446744073709551615 4194304 4368216 548772032640 0 0 0 0 4102 0 0 0 0 17 3 0 0 0 0 0 4434760 4437504 125825024 548772036196 548772036257 548772036257 548772036583 0
+VmHWM:	   44796 kB
+VmRSS:	   44796 kB
+Threads:	13
+TEMP /sys/class/thermal/thermal_zone0/temp 55000
+TEMP /sys/class/thermal/thermal_zone1/temp 50625
+LOAD /sys/kernel/debug/rknpu/load
+NPU load: 73%
+LOAD /sys/kernel/debug/rkrga/load
+num of scheduler = 1
+================= load ==================
+scheduler[0]: rga2
+	 load = 12%
+-----------------------------------
+	 process 10: pid = 5165, name: ./ai_stream_demo --config /tmp/ai-benchmark.Eqborb/case.yaml
+APP_EXIT 0

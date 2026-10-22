@@ -55,6 +55,8 @@ struct MosaicCompositor::Snapshot
     int ver_stride;
     int front_index;
     bool valid;
+    uint64_t generation = 0;
+    uint64_t last_composed_generation = 0;
 };
 
 /**
@@ -108,6 +110,7 @@ MosaicCompositor::~MosaicCompositor()
  */
 bool MosaicCompositor::init()
 {
+    benchmark_.start("mosaic");
     if(!config_.enabled || config_.output_url.empty() || config_.width <= 0 ||
        config_.height <= 0 || config_.fps <= 0 ||
        (config_.width & 1) || (config_.height & 1) || stream_names_.empty())
@@ -209,6 +212,7 @@ void MosaicCompositor::run()
     }
 
     sink_.close();
+    benchmark_.dump();
     printf(
         "MosaicCompositor stopped: output_frames=%d output_fps=%.3f\n",
         frame_count_, outputFps());
@@ -282,6 +286,7 @@ bool MosaicCompositor::publish(
 
     snapshot.front_index = target_index;
     snapshot.valid = true;
+    ++snapshot.generation;
     return true;
 }
 
@@ -494,6 +499,7 @@ bool MosaicCompositor::allocateSnapshotBuffers(
  */
 bool MosaicCompositor::composeAndOutput()
 {
+    const auto compose_start = BenchmarkStats::Clock::now();
     const int canvas_index = 1 - active_canvas_index_;
     VideoFrame canvas = {};
     canvas.buffer = canvas_buffers_[canvas_index];
@@ -517,13 +523,19 @@ bool MosaicCompositor::composeAndOutput()
 
         for(const MosaicTileLayout& cell : layout_.tiles)
         {
-            const Snapshot& snapshot = *snapshots_[cell.stream_index];
+            Snapshot& snapshot = *snapshots_[cell.stream_index];
             if(!snapshot.valid)
                 continue;
             if(!blitSnapshot(snapshot, cell, canvas))
                 return false;
+            if(snapshot.generation != snapshot.last_composed_generation)
+            {
+                benchmark_.add(("tile" + std::to_string(cell.stream_index) + "_updates").c_str());
+                snapshot.last_composed_generation = snapshot.generation;
+            }
         }
     }
+    benchmark_.latency("compose_ms", compose_start);
 
     if(!ensureSinkConnected())
     {
@@ -533,15 +545,22 @@ bool MosaicCompositor::composeAndOutput()
     }
 
     EncodedPacket packet;
+    const auto encode_start = BenchmarkStats::Clock::now();
     if(!encoder_.encode(canvas, frame_count_, packet))
         return false;
+    benchmark_.latency("encode_ms", encode_start);
+    benchmark_.add("encoded");
 
     active_canvas_index_ = canvas_index;
+    const auto write_start = BenchmarkStats::Clock::now();
     if(!sink_.write(packet))
     {
+        benchmark_.add("write_error");
         markSinkDisconnected();
         return true;
     }
+    benchmark_.latency("write_ms", write_start);
+    benchmark_.add("written");
 
     ++frame_count_;
     const std::chrono::steady_clock::time_point now =

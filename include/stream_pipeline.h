@@ -9,6 +9,7 @@
 #include <mutex>
 
 #include "bounded_queue.h"
+#include "benchmark_stats.h"
 #include "common.h"
 #include "rga_processor.h"
 #include "rknn_detector.h"
@@ -126,6 +127,7 @@ private:
     const char* name() const;
 
     PipelineConfig config_;
+    mutable BenchmarkStats benchmark_;
     MosaicCompositor* mosaic_compositor_;
     size_t mosaic_stream_index_;
     VideoSource source_;

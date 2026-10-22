@@ -1,0 +1,85 @@
+2026/10/20 18:28:49 INF MediaMTX v1.20.1, linux, amd64
+2026/10/20 18:28:49 INF configuration loaded from /home/jzl/RK3568/workspace/ai_stream_demo/docs/performance/raw/4x15-initial/mediamtx.yml
+2026/10/20 18:28:49 INF [RTSP] started with listeners on :8554 (TCP/RTSP)
+2026/10/20 18:28:49 INF [RTMP] started with listener on :1935 (TCP/RTMP)
+2026/10/20 18:28:50 INF [RTSP] [conn 127.0.0.1:45864] opened
+2026/10/20 18:28:50 INF [RTSP] [conn 127.0.0.1:45872] opened
+2026/10/20 18:28:50 INF [RTSP] [conn 127.0.0.1:45882] opened
+2026/10/20 18:28:50 INF [RTSP] [conn 127.0.0.1:45892] opened
+2026/10/20 18:28:50 INF [RTSP] [session 632cab40] created by 127.0.0.1:45864
+2026/10/20 18:28:50 INF [RTSP] [session f5f01237] created by 127.0.0.1:45872
+2026/10/20 18:28:50 INF [path bench/input0] stream is available and online, 1 track (H264)
+2026/10/20 18:28:50 INF [path bench/input1] stream is available and online, 1 track (H264)
+2026/10/20 18:28:50 INF [RTSP] [session 632cab40] is publishing to path 'bench/input1'
+2026/10/20 18:28:50 INF [RTSP] [session f5f01237] is publishing to path 'bench/input0'
+2026/10/20 18:28:50 INF [path bench/input0] RTP packets are too big (1460 > 1440), remuxing them into smaller ones
+2026/10/20 18:28:50 INF [RTSP] [session 1f23f3bb] created by 127.0.0.1:45882
+2026/10/20 18:28:50 INF [path bench/input1] RTP packets are too big (1460 > 1440), remuxing them into smaller ones
+2026/10/20 18:28:50 INF [path bench/input2] stream is available and online, 1 track (H264)
+2026/10/20 18:28:50 INF [RTSP] [session 1f23f3bb] is publishing to path 'bench/input2'
+2026/10/20 18:28:50 INF [path bench/input2] RTP packets are too big (1460 > 1440), remuxing them into smaller ones
+2026/10/20 18:28:50 INF [RTSP] [session 3c2c0544] created by 127.0.0.1:45892
+2026/10/20 18:28:50 INF [path bench/input3] stream is available and online, 1 track (H264)
+2026/10/20 18:28:50 INF [RTSP] [session 3c2c0544] is publishing to path 'bench/input3'
+2026/10/20 18:28:50 INF [path bench/input3] RTP packets are too big (1460 > 1440), remuxing them into smaller ones
+2026/10/20 18:28:52 INF [RTMP] [conn 192.168.50.20:60348] opened
+2026/10/20 18:28:52 INF [RTSP] [conn 192.168.50.20:41908] opened
+2026/10/20 18:28:52 INF [RTSP] [conn 192.168.50.20:41880] opened
+2026/10/20 18:28:52 INF [RTSP] [conn 192.168.50.20:41894] opened
+2026/10/20 18:28:52 INF [RTSP] [conn 192.168.50.20:41882] opened
+2026/10/20 18:28:52 INF [RTSP] [session e3da3924] created by 192.168.50.20:41908
+2026/10/20 18:28:52 INF [RTSP] [session 9e0de05b] created by 192.168.50.20:41880
+2026/10/20 18:28:52 INF [RTSP] [session c6609701] created by 192.168.50.20:41894
+2026/10/20 18:28:52 INF [RTSP] [session f93e943d] created by 192.168.50.20:41882
+2026/10/20 18:28:52 INF [RTSP] [session e3da3924] is reading from path 'bench/input3', with TCP, 1 track (H264)
+2026/10/20 18:28:52 INF [RTSP] [session 9e0de05b] is reading from path 'bench/input2', with TCP, 1 track (H264)
+2026/10/20 18:28:52 INF [RTSP] [session f93e943d] is reading from path 'bench/input0', with TCP, 1 track (H264)
+2026/10/20 18:28:52 INF [RTSP] [session c6609701] is reading from path 'bench/input1', with TCP, 1 track (H264)
+2026/10/20 18:28:54 INF [path bench/mosaic] stream is available and online, 1 track (H264)
+2026/10/20 18:28:54 INF [RTMP] [conn 192.168.50.20:60348] is publishing to path 'bench/mosaic'
+2026/10/20 18:28:57 INF [RTSP] [conn 127.0.0.1:52930] opened
+2026/10/20 18:28:57 INF [RTSP] [session a96c37f8] created by 127.0.0.1:52930
+2026/10/20 18:28:57 INF [RTSP] [session a96c37f8] is reading from path 'bench/input2', with TCP, 1 track (H264)
+2026/10/20 18:28:57 INF [RTSP] [conn 127.0.0.1:52934] opened
+2026/10/20 18:28:57 INF [RTSP] [session cb512d77] created by 127.0.0.1:52934
+2026/10/20 18:28:57 INF [RTSP] [session cb512d77] is reading from path 'bench/input0', with TCP, 1 track (H264)
+2026/10/20 18:28:57 INF [RTSP] [conn 127.0.0.1:52936] opened
+2026/10/20 18:28:57 INF [RTSP] [session aff1ae71] created by 127.0.0.1:52936
+2026/10/20 18:28:57 INF [RTSP] [session aff1ae71] is reading from path 'bench/input3', with TCP, 1 track (H264)
+2026/10/20 18:28:57 INF [RTSP] [conn 127.0.0.1:52952] opened
+2026/10/20 18:28:57 INF [RTSP] [session 3ab1c50f] created by 127.0.0.1:52952
+2026/10/20 18:28:57 INF [RTSP] [session 3ab1c50f] is reading from path 'bench/input1', with TCP, 1 track (H264)
+2026/10/20 18:28:57 INF [RTSP] [conn 127.0.0.1:52962] opened
+2026/10/20 18:28:57 INF [RTSP] [session 917ecbe6] created by 127.0.0.1:52962
+2026/10/20 18:28:57 INF [RTSP] [session 917ecbe6] is reading from path 'bench/mosaic', with TCP, 1 track (H264)
+2026/10/20 18:29:28 INF [RTSP] [session 3ab1c50f] destroyed: torn down by 127.0.0.1:52952
+2026/10/20 18:29:28 INF [RTSP] [conn 127.0.0.1:52952] closed: EOF
+2026/10/20 18:29:28 INF [RTSP] [session a96c37f8] destroyed: torn down by 127.0.0.1:52930
+2026/10/20 18:29:28 INF [RTSP] [conn 127.0.0.1:52930] closed: EOF
+2026/10/20 18:29:28 INF [RTSP] [session cb512d77] destroyed: torn down by 127.0.0.1:52934
+2026/10/20 18:29:28 INF [RTSP] [conn 127.0.0.1:52934] closed: EOF
+2026/10/20 18:29:28 INF [RTSP] [session aff1ae71] destroyed: torn down by 127.0.0.1:52936
+2026/10/20 18:29:28 INF [RTSP] [conn 127.0.0.1:52936] closed: EOF
+2026/10/20 18:29:29 INF [RTSP] [session 917ecbe6] destroyed: torn down by 127.0.0.1:52962
+2026/10/20 18:29:29 INF [RTSP] [conn 127.0.0.1:52962] closed: EOF
+2026/10/20 18:29:30 INF [RTSP] [session 9e0de05b] destroyed: torn down by 192.168.50.20:41880
+2026/10/20 18:29:30 INF [RTSP] [conn 192.168.50.20:41880] closed: EOF
+2026/10/20 18:29:30 INF [RTSP] [session e3da3924] destroyed: torn down by 192.168.50.20:41908
+2026/10/20 18:29:30 INF [RTSP] [conn 192.168.50.20:41908] closed: EOF
+2026/10/20 18:29:30 INF [RTSP] [session c6609701] destroyed: torn down by 192.168.50.20:41894
+2026/10/20 18:29:30 INF [RTSP] [conn 192.168.50.20:41894] closed: EOF
+2026/10/20 18:29:30 INF [RTSP] [session f93e943d] destroyed: torn down by 192.168.50.20:41882
+2026/10/20 18:29:30 INF [RTSP] [conn 192.168.50.20:41882] closed: EOF
+2026/10/20 18:29:30 INF [RTMP] [conn 192.168.50.20:60348] closed: EOF
+2026/10/20 18:29:31 INF [RTSP] [session 3c2c0544] destroyed: torn down by 127.0.0.1:45892
+2026/10/20 18:29:31 INF [RTSP] [conn 127.0.0.1:45892] closed: EOF
+2026/10/20 18:29:31 INF [RTSP] [session 1f23f3bb] destroyed: torn down by 127.0.0.1:45882
+2026/10/20 18:29:31 INF [RTSP] [conn 127.0.0.1:45882] closed: EOF
+2026/10/20 18:29:31 INF [RTSP] [session 632cab40] destroyed: torn down by 127.0.0.1:45864
+2026/10/20 18:29:31 INF [RTSP] [conn 127.0.0.1:45864] closed: EOF
+2026/10/20 18:29:31 INF [RTSP] [session f5f01237] destroyed: torn down by 127.0.0.1:45872
+2026/10/20 18:29:31 INF [RTSP] [conn 127.0.0.1:45872] closed: EOF
+2026/10/20 18:29:31 INF shutting down gracefully
+2026/10/20 18:29:31 INF [RTMP] closing
+2026/10/20 18:29:31 INF [RTSP] closing
+2026/10/20 18:29:31 INF waiting for running hooks

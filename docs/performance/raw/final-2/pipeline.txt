@@ -1,0 +1,632 @@
+HandShake: client signature does not match!
+MPP encoder initialized: H.264 1024x768 @ 20 fps, bitrate=1966080
+MPP encoder SPS/PPS size: 37 bytes
+MosaicCompositor initialized: streams=4 layout=2x2 canvas=1024x768@20 output=rtmp://192.168.50.10:1935/bench/mosaic
+PipelineManager starting 4 mosaic input streams
+[stream1] mosaic worker started
+[stream1] pipeline initializing, video_queue_capacity=3, inference_queue_capacity=1, drop_policy=drop-oldest
+[stream0] mosaic worker started
+[stream0] pipeline initializing, video_queue_capacity=3, inference_queue_capacity=1, drop_policy=drop-oldest
+Mosaic RTMP connection attempt
+[stream3] mosaic worker started
+MPP decoder initialized with DMA32-preferred buffers
+MPP decoder initialized with DMA32-preferred buffers
+[stream2] mosaic worker started
+[stream2] pipeline initializing, video_queue_capacity=3, inference_queue_capacity=1, drop_policy=drop-oldest
+[stream3] pipeline initializing, video_queue_capacity=3, inference_queue_capacity=1, drop_policy=drop-oldest
+MPP decoder initialized with DMA32-preferred buffers
+MPP decoder initialized with DMA32-preferred buffers
+RTMP/FLV sink opened: rtmp://192.168.50.10:1935/bench/mosaic, timestamp clock=monotonic realtime (milliseconds)
+Mosaic RTMP connected, requesting IDR
+Mosaic output=30 output_fps=20.120 active_streams=4
+Mosaic output=60 output_fps=20.060 active_streams=4
+VideoSource opened: rtsp://192.168.50.10:8554/bench/input0, H.264 768x576 @ 20 fps
+VideoSource opened: rtsp://192.168.50.10:8554/bench/input1, H.264 768x576 @ 20 fps
+VideoSource opened: rtsp://192.168.50.10:8554/bench/input2, H.264 768x576 @ 20 fps
+VideoSource opened: rtsp://192.168.50.10:8554/bench/input3, H.264 768x576 @ 20 fps
+RKNN Runtime version: 1.4.0 (a10f100eb@2022-09-09T09:07:14)
+RKNN Driver version: 0.9.6
+RKNN model loaded: input=320x320x3, outputs=4
+RKNN input: index=0 dims=1x320x320x3 type=INT8 format=NHWC qnt_type=AFFINE scale=0.00392157 zero_point=-128
+RKNN output 0: dims=1x6300x85x1 elements=535500 type=INT8 format=NCHW qnt_type=AFFINE scale=1.46267 zero_point=-128
+RKNN output 1: dims=1x3x40x40x85 elements=408000 type=INT8 format=UNDEFINED qnt_type=AFFINE scale=0.0927014 zero_point=67
+RKNN output 2: dims=1x3x20x20x85 elements=102000 type=INT8 format=UNDEFINED qnt_type=AFFINE scale=0.0850005 zero_point=51
+RKNN output 3: dims=1x3x10x10x85 elements=25500 type=INT8 format=UNDEFINED qnt_type=AFFINE scale=0.0763381 zero_point=45
+RKNN model tensor quantization: INT8 affine outputs
+RGA processor configured: 320x320 RGB888
+RKNN Runtime version: 1.4.0 (a10f100eb@2022-09-09T09:07:14)
+RKNN Driver version: 0.9.6
+RKNN model loaded: input=320x320x3, outputs=4
+RKNN input: index=0 dims=1x320x320x3 type=INT8 format=NHWC qnt_type=AFFINE scale=0.00392157 zero_point=-128
+RKNN output 0: dims=1x6300x85x1 elements=535500 type=INT8 format=NCHW qnt_type=AFFINE scale=1.46267 zero_point=-128
+RKNN output 1: dims=1x3x40x40x85 elements=408000 type=INT8 format=UNDEFINED qnt_type=AFFINE scale=0.0927014 zero_point=67
+RKNN output 2: dims=1x3x20x20x85 elements=102000 type=INT8 format=UNDEFINED qnt_type=AFFINE scale=0.0850005 zero_point=51
+RKNN output 3: dims=1x3x10x10x85 elements=25500 type=INT8 format=UNDEFINED qnt_type=AFFINE scale=0.0763381 zero_point=45
+RKNN model tensor quantization: INT8 affine outputs
+RGA processor configured: 320x320 RGB888
+RKNN Runtime version: 1.4.0 (a10f100eb@2022-09-09T09:07:14)
+RKNN Driver version: 0.9.6
+RKNN model loaded: input=320x320x3, outputs=4
+RKNN input: index=0 dims=1x320x320x3 type=INT8 format=NHWC qnt_type=AFFINE scale=0.00392157 zero_point=-128
+RKNN output 0: dims=1x6300x85x1 elements=535500 type=INT8 format=NCHW qnt_type=AFFINE scale=1.46267 zero_point=-128
+RKNN output 1: dims=1x3x40x40x85 elements=408000 type=INT8 format=UNDEFINED qnt_type=AFFINE scale=0.0927014 zero_point=67
+RKNN output 2: dims=1x3x20x20x85 elements=102000 type=INT8 format=UNDEFINED qnt_type=AFFINE scale=0.0850005 zero_point=51
+RKNN output 3: dims=1x3x10x10x85 elements=25500 type=INT8 format=UNDEFINED qnt_type=AFFINE scale=0.0763381 zero_point=45
+RKNN model tensor quantization: INT8 affine outputs
+RGA processor configured: 320x320 RGB888
+RKNN Runtime version: 1.4.0 (a10f100eb@2022-09-09T09:07:14)
+RKNN Driver version: 0.9.6
+RKNN model loaded: input=320x320x3, outputs=4
+RKNN input: index=0 dims=1x320x320x3 type=INT8 format=NHWC qnt_type=AFFINE scale=0.00392157 zero_point=-128
+RKNN output 0: dims=1x6300x85x1 elements=535500 type=INT8 format=NCHW qnt_type=AFFINE scale=1.46267 zero_point=-128
+RKNN output 1: dims=1x3x40x40x85 elements=408000 type=INT8 format=UNDEFINED qnt_type=AFFINE scale=0.0927014 zero_point=67
+RKNN output 2: dims=1x3x20x20x85 elements=102000 type=INT8 format=UNDEFINED qnt_type=AFFINE scale=0.0850005 zero_point=51
+RKNN output 3: dims=1x3x10x10x85 elements=25500 type=INT8 format=UNDEFINED qnt_type=AFFINE scale=0.0763381 zero_point=45
+RKNN model tensor quantization: INT8 affine outputs
+RGA processor configured: 320x320 RGB888
+MPP decoder info change: 768x576 stride=768x576
+RGA dma32 buffers allocated: source=663552 resized=153600 rgb=307200
+rga_api version 1.9.2_[0]
+MPP decoder info change: 768x576 stride=768x576
+RGA decoded-buffer path: direct DMA32, source memcpy eliminated
+MPP decoder info change: 768x576 stride=768x576
+RGA dma32 buffers allocated: source=663552 resized=153600 rgb=307200
+RGA decoded-buffer path: direct DMA32, source memcpy eliminated
+MPP decoder info change: 768x576 stride=768x576
+RGA dma32 buffers allocated: source=663552 resized=153600 rgb=307200
+RGA decoded-buffer path: direct DMA32, source memcpy eliminated
+RGA dma32 buffers allocated: source=663552 resized=153600 rgb=307200
+RGA decoded-buffer path: direct DMA32, source memcpy eliminated
+[stream2] inference=1 source_pts=0 detections=9 | person 0.78 [372,178,414,259] | person 0.75 [566,236,603,326] | person 0.73 [595,237,637,331] | car 0.53 [731,54,767,94] | truck 0.46 [650,44,728,100]
+[stream0] inference=1 source_pts=0 detections=9 | person 0.78 [372,178,414,259] | person 0.75 [566,236,603,326] | person 0.73 [595,237,637,331] | car 0.53 [731,54,767,94] | truck 0.46 [650,44,728,100]
+[stream1] inference=1 source_pts=0 detections=9 | person 0.78 [372,178,414,259] | person 0.75 [566,236,603,326] | person 0.73 [595,237,637,331] | car 0.53 [731,54,767,94] | truck 0.46 [650,44,728,100]
+[stream3] inference=1 source_pts=0 detections=9 | person 0.78 [372,178,414,259] | person 0.75 [566,236,603,326] | person 0.73 [595,237,637,331] | car 0.53 [731,54,767,94] | truck 0.46 [650,44,728,100]
+Detection overlay uses an isolated encoder buffer: 663552 bytes
+Detection overlay uses an isolated encoder buffer: 663552 bytes
+Detection overlay active: stride-aware NV12, labels and confidence enabled
+Detection overlay active: stride-aware NV12, labels and confidence enabled
+Detection overlay uses an isolated encoder buffer: 663552 bytes
+Detection overlay uses an isolated encoder buffer: 663552 bytes
+Detection overlay active: stride-aware NV12, labels and confidence enabled
+Detection overlay active: stride-aware NV12, labels and confidence enabled
+[stream0] mosaic_snapshot=30 latest_detection_pts=27
+[stream3] mosaic_snapshot=30 latest_detection_pts=27
+[stream2] mosaic_snapshot=30 latest_detection_pts=34
+[stream1] mosaic_snapshot=30 latest_detection_pts=34
+Mosaic output=90 output_fps=20.019 active_streams=4
+[stream0] mosaic_snapshot=60 latest_detection_pts=59
+[stream3] mosaic_snapshot=60 latest_detection_pts=60
+[stream1] mosaic_snapshot=60 latest_detection_pts=64
+[stream2] mosaic_snapshot=60 latest_detection_pts=64
+Mosaic output=120 output_fps=19.965 active_streams=4
+[stream0] mosaic_snapshot=90 latest_detection_pts=88
+[stream3] mosaic_snapshot=90 latest_detection_pts=89
+[stream1] mosaic_snapshot=90 latest_detection_pts=93
+[stream2] mosaic_snapshot=90 latest_detection_pts=93
+Mosaic output=150 output_fps=19.988 active_streams=4
+[stream0] mosaic_snapshot=120 latest_detection_pts=118
+[stream3] mosaic_snapshot=120 latest_detection_pts=117
+[stream1] mosaic_snapshot=120 latest_detection_pts=122
+[stream2] mosaic_snapshot=120 latest_detection_pts=122
+[stream2] inference=30 source_pts=129 detections=10 | person 0.73 [514,144,542,209] | person 0.69 [607,146,636,222] | person 0.68 [382,175,408,259] | person 0.53 [539,150,567,209] | person 0.53 [198,63,219,99]
+Mosaic output=180 output_fps=20.009 active_streams=4
+[stream1] inference=30 source_pts=129 detections=10 | person 0.73 [514,144,542,209] | person 0.69 [607,146,636,222] | person 0.68 [382,175,408,259] | person 0.53 [539,150,567,209] | person 0.53 [198,63,219,99]
+[stream3] inference=30 source_pts=131 detections=9 | person 0.74 [611,142,642,223] | person 0.72 [375,177,406,252] | person 0.71 [410,189,452,283] | car 0.59 [725,47,767,92] | person 0.59 [531,145,570,209]
+[stream0] inference=30 source_pts=133 detections=9 | person 0.74 [612,139,646,216] | person 0.71 [376,179,405,248] | person 0.58 [531,147,569,206] | person 0.56 [412,190,449,280] | car 0.50 [726,47,767,92]
+[stream0] mosaic_snapshot=150 latest_detection_pts=149
+[stream3] mosaic_snapshot=150 latest_detection_pts=147
+[stream1] mosaic_snapshot=150 latest_detection_pts=152
+[stream2] mosaic_snapshot=150 latest_detection_pts=154
+Mosaic output=210 output_fps=20.005 active_streams=4
+[stream0] mosaic_snapshot=180 latest_detection_pts=179
+[stream3] mosaic_snapshot=180 latest_detection_pts=177
+[stream1] mosaic_snapshot=180 latest_detection_pts=183
+[stream2] mosaic_snapshot=180 latest_detection_pts=185
+Mosaic output=240 output_fps=20.006 active_streams=4
+[stream0] mosaic_snapshot=210 latest_detection_pts=206
+[stream3] mosaic_snapshot=210 latest_detection_pts=206
+[stream1] mosaic_snapshot=210 latest_detection_pts=214
+[stream2] mosaic_snapshot=210 latest_detection_pts=214
+Mosaic output=270 output_fps=20.006 active_streams=4
+[stream0] mosaic_snapshot=240 latest_detection_pts=237
+[stream3] mosaic_snapshot=240 latest_detection_pts=237
+[stream2] inference=60 source_pts=241 detections=9 | person 0.81 [334,173,363,243] | person 0.70 [482,203,517,308] | person 0.66 [30,97,51,141] | person 0.64 [438,203,466,296] | person 0.59 [661,102,702,186]
+[stream3] inference=60 source_pts=244 detections=8 | person 0.79 [495,207,526,294] | person 0.66 [23,100,47,140] | person 0.63 [306,172,350,243] | person 0.62 [451,212,493,301] | person 0.59 [686,105,707,159]
+[stream1] mosaic_snapshot=240 latest_detection_pts=241
+[stream2] mosaic_snapshot=240 latest_detection_pts=244
+[stream1] inference=60 source_pts=247 detections=9 | person 0.83 [498,208,533,295] | person 0.69 [451,213,487,305] | person 0.63 [687,107,710,156] | person 0.55 [22,105,46,140] | person 0.53 [648,105,683,186]
+[stream0] inference=60 source_pts=248 detections=9 | person 0.81 [502,207,535,292] | person 0.70 [449,212,486,302] | person 0.68 [647,107,678,189] | person 0.66 [686,109,712,154] | person 0.60 [297,167,338,242]
+Mosaic output=300 output_fps=20.005 active_streams=4
+[stream0] mosaic_snapshot=270 latest_detection_pts=266
+[stream3] mosaic_snapshot=270 latest_detection_pts=266
+[stream2] mosaic_snapshot=270 latest_detection_pts=272
+[stream1] mosaic_snapshot=270 latest_detection_pts=272
+Mosaic output=330 output_fps=19.978 active_streams=4
+[stream0] mosaic_snapshot=300 latest_detection_pts=300
+[stream3] mosaic_snapshot=300 latest_detection_pts=299
+[stream1] mosaic_snapshot=300 latest_detection_pts=303
+[stream2] mosaic_snapshot=300 latest_detection_pts=303
+Mosaic output=360 output_fps=20.005 active_streams=4
+[stream0] mosaic_snapshot=330 latest_detection_pts=330
+[stream3] mosaic_snapshot=330 latest_detection_pts=330
+[stream1] mosaic_snapshot=330 latest_detection_pts=334
+[stream2] mosaic_snapshot=330 latest_detection_pts=334
+Mosaic output=390 output_fps=20.004 active_streams=4
+[stream2] inference=90 source_pts=355 detections=9 | person 0.80 [582,291,627,412] | person 0.60 [99,183,128,252] | person 0.57 [658,113,692,162] | person 0.57 [675,112,701,161] | car 0.50 [728,47,767,92]
+[stream3] inference=90 source_pts=356 detections=8 | person 0.77 [570,291,621,412] | person 0.66 [92,181,118,247] | person 0.61 [729,236,766,321] | person 0.57 [654,113,690,163] | person 0.57 [675,112,701,161]
+[stream1] inference=90 source_pts=360 detections=9 | person 0.79 [335,163,381,243] | person 0.74 [556,286,598,400] | person 0.70 [714,232,756,317] | person 0.55 [675,114,701,163] | person 0.51 [80,182,112,252]
+[stream0] inference=90 source_pts=360 detections=9 | person 0.79 [335,163,381,243] | person 0.74 [556,286,598,400] | person 0.70 [714,232,756,317] | person 0.55 [675,114,701,163] | person 0.51 [80,182,112,252]
+[stream0] mosaic_snapshot=360 latest_detection_pts=356
+[stream3] mosaic_snapshot=360 latest_detection_pts=360
+[stream1] mosaic_snapshot=360 latest_detection_pts=364
+[stream2] mosaic_snapshot=360 latest_detection_pts=362
+Mosaic output=420 output_fps=19.992 active_streams=4
+[stream0] mosaic_snapshot=390 latest_detection_pts=389
+[stream3] mosaic_snapshot=390 latest_detection_pts=389
+[stream1] mosaic_snapshot=390 latest_detection_pts=392
+[stream2] mosaic_snapshot=390 latest_detection_pts=392
+Mosaic output=450 output_fps=19.991 active_streams=4
+[stream0] mosaic_snapshot=420 latest_detection_pts=419
+[stream3] mosaic_snapshot=420 latest_detection_pts=419
+[stream1] mosaic_snapshot=420 latest_detection_pts=423
+[stream2] mosaic_snapshot=420 latest_detection_pts=423
+Mosaic output=480 output_fps=20.000 active_streams=4
+[stream0] mosaic_snapshot=450 latest_detection_pts=449
+[stream3] mosaic_snapshot=450 latest_detection_pts=447
+[stream1] mosaic_snapshot=450 latest_detection_pts=452
+[stream2] mosaic_snapshot=450 latest_detection_pts=452
+Mosaic output=510 output_fps=20.003 active_streams=4
+[stream3] inference=120 source_pts=466 detections=10 | person 0.80 [428,241,464,321] | person 0.79 [265,185,302,274] | person 0.75 [18,172,49,242] | person 0.63 [381,168,410,238] | person 0.59 [597,138,628,202]
+[stream2] inference=120 source_pts=468 detections=11 | person 0.77 [264,188,302,270] | person 0.74 [115,147,143,213] | person 0.72 [12,170,46,242] | person 0.62 [376,167,408,237] | person 0.57 [596,141,627,200]
+[stream1] inference=120 source_pts=472 detections=10 | person 0.78 [363,165,391,234] | person 0.76 [263,184,301,265] | person 0.66 [113,148,142,214] | person 0.65 [1,168,42,242] | person 0.57 [597,140,629,204]
+[stream0] inference=120 source_pts=475 detections=11 | person 0.80 [263,183,298,265] | person 0.74 [356,167,387,237] | person 0.70 [114,147,143,215] | person 0.56 [597,142,628,206] | person 0.52 [629,147,654,206]
+[stream0] mosaic_snapshot=480 latest_detection_pts=478
+[stream3] mosaic_snapshot=480 latest_detection_pts=478
+[stream2] mosaic_snapshot=480 latest_detection_pts=482
+[stream1] mosaic_snapshot=480 latest_detection_pts=483
+Mosaic output=540 output_fps=20.002 active_streams=4
+[stream0] mosaic_snapshot=510 latest_detection_pts=509
+[stream3] mosaic_snapshot=510 latest_detection_pts=507
+[stream2] mosaic_snapshot=510 latest_detection_pts=512
+[stream1] mosaic_snapshot=510 latest_detection_pts=512
+Mosaic output=570 output_fps=20.002 active_streams=4
+[stream0] mosaic_snapshot=540 latest_detection_pts=538
+[stream3] mosaic_snapshot=540 latest_detection_pts=537
+[stream2] mosaic_snapshot=540 latest_detection_pts=542
+[stream1] mosaic_snapshot=540 latest_detection_pts=542
+Mosaic output=600 output_fps=20.003 active_streams=4
+[stream0] mosaic_snapshot=570 latest_detection_pts=568
+[stream3] mosaic_snapshot=570 latest_detection_pts=570
+[stream1] mosaic_snapshot=570 latest_detection_pts=571
+[stream2] mosaic_snapshot=570 latest_detection_pts=575
+[stream3] inference=150 source_pts=577 detections=9 | person 0.79 [362,179,394,254] | person 0.76 [479,153,510,223] | person 0.69 [614,197,652,278] | person 0.67 [288,209,329,285] | person 0.66 [646,201,681,283]
+[stream2] inference=150 source_pts=578 detections=9 | person 0.77 [482,153,514,222] | person 0.67 [298,209,330,285] | person 0.66 [375,182,404,250] | person 0.61 [643,207,685,288] | person 0.60 [617,201,652,282]
+Mosaic output=630 output_fps=20.002 active_streams=4
+[stream1] inference=150 source_pts=586 detections=9 | person 0.85 [482,154,513,231] | person 0.81 [625,206,663,291] | person 0.80 [311,213,352,291] | person 0.58 [657,211,692,292] | truck 0.48 [651,44,726,100]
+[stream0] inference=150 source_pts=586 detections=9 | person 0.85 [482,154,513,231] | person 0.81 [625,206,663,291] | person 0.80 [311,213,352,291] | person 0.58 [657,211,692,292] | truck 0.48 [651,44,726,100]
+[stream3] mosaic_snapshot=600 latest_detection_pts=598
+[stream0] mosaic_snapshot=600 latest_detection_pts=597
+[stream1] mosaic_snapshot=600 latest_detection_pts=604
+[stream2] mosaic_snapshot=600 latest_detection_pts=604
+Mosaic output=660 output_fps=20.002 active_streams=4
+[stream0] mosaic_snapshot=630 latest_detection_pts=626
+[stream3] mosaic_snapshot=630 latest_detection_pts=628
+[stream1] mosaic_snapshot=630 latest_detection_pts=634
+[stream2] mosaic_snapshot=630 latest_detection_pts=634
+Mosaic output=690 output_fps=19.986 active_streams=4
+[stream0] mosaic_snapshot=660 latest_detection_pts=659
+[stream3] mosaic_snapshot=660 latest_detection_pts=658
+[stream1] mosaic_snapshot=660 latest_detection_pts=663
+[stream2] mosaic_snapshot=660 latest_detection_pts=663
+Mosaic output=720 output_fps=20.002 active_streams=4
+[stream2] inference=180 source_pts=689 detections=7 | person 0.76 [253,186,290,266] | person 0.72 [562,154,591,216] | person 0.65 [612,278,649,388] | truck 0.49 [651,43,726,99] | person 0.47 [707,229,739,321]
+[stream0] mosaic_snapshot=690 latest_detection_pts=689
+[stream3] mosaic_snapshot=690 latest_detection_pts=688
+[stream3] inference=180 source_pts=691 detections=7 | person 0.74 [252,187,289,267] | person 0.73 [565,150,594,219] | person 0.66 [619,282,656,384] | car 0.55 [727,47,767,90] | truck 0.45 [651,43,726,99]
+[stream2] mosaic_snapshot=690 latest_detection_pts=693
+[stream1] mosaic_snapshot=690 latest_detection_pts=693
+[stream1] inference=180 source_pts=698 detections=7 | person 0.79 [574,143,606,213] | person 0.76 [256,194,289,271] | person 0.75 [649,284,691,397] | car 0.52 [728,47,767,90] | truck 0.46 [651,43,723,101]
+[stream0] inference=180 source_pts=697 detections=6 | person 0.79 [572,144,601,214] | person 0.71 [256,188,292,272] | person 0.71 [636,284,686,393] | car 0.52 [728,47,767,92] | truck 0.51 [651,44,726,100]
+Mosaic output=750 output_fps=20.002 active_streams=4
+[stream0] mosaic_snapshot=720 latest_detection_pts=719
+[stream3] mosaic_snapshot=720 latest_detection_pts=719
+[stream2] mosaic_snapshot=720 latest_detection_pts=722
+[stream1] mosaic_snapshot=720 latest_detection_pts=723
+Mosaic output=780 output_fps=19.999 active_streams=4
+[stream0] mosaic_snapshot=750 latest_detection_pts=748
+[stream3] mosaic_snapshot=750 latest_detection_pts=746
+[stream1] mosaic_snapshot=750 latest_detection_pts=754
+[stream2] mosaic_snapshot=750 latest_detection_pts=751
+Mosaic output=810 output_fps=20.002 active_streams=4
+[stream0] mosaic_snapshot=780 latest_detection_pts=777
+[stream3] mosaic_snapshot=780 latest_detection_pts=780
+[stream2] mosaic_snapshot=780 latest_detection_pts=781
+[stream1] mosaic_snapshot=780 latest_detection_pts=783
+Mosaic output=840 output_fps=20.002 active_streams=4
+[stream2] inference=210 source_pts=800 detections=6 | person 0.78 [592,254,629,346] | person 0.76 [488,175,519,245] | person 0.69 [295,209,324,285] | car 0.47 [728,47,767,92] | truck 0.45 [650,43,728,99]
+[stream3] inference=210 source_pts=805 detections=6 | person 0.82 [487,176,518,246] | person 0.76 [295,206,325,291] | person 0.70 [583,248,621,342] | car 0.50 [730,47,767,92] | truck 0.44 [651,43,726,99]
+[stream1] inference=210 source_pts=809 detections=6 | person 0.79 [298,203,331,288] | person 0.79 [485,178,518,254] | person 0.72 [575,248,615,340] | car 0.48 [728,47,767,92] | truck 0.45 [651,43,726,99]
+[stream0] mosaic_snapshot=810 latest_detection_pts=807
+[stream3] mosaic_snapshot=810 latest_detection_pts=809
+[stream0] inference=210 source_pts=811 detections=6 | person 0.79 [571,241,609,339] | person 0.77 [485,178,518,254] | person 0.74 [300,206,332,288] | truck 0.51 [651,43,726,99] | car 0.45 [728,47,767,92]
+[stream1] mosaic_snapshot=810 latest_detection_pts=813
+[stream2] mosaic_snapshot=810 latest_detection_pts=814
+Mosaic output=870 output_fps=20.001 active_streams=4
+[stream0] mosaic_snapshot=840 latest_detection_pts=839
+[stream3] mosaic_snapshot=840 latest_detection_pts=839
+[stream1] mosaic_snapshot=840 latest_detection_pts=843
+[stream2] mosaic_snapshot=840 latest_detection_pts=843
+Mosaic output=900 output_fps=19.997 active_streams=4
+[stream0] mosaic_snapshot=870 latest_detection_pts=870
+[stream3] mosaic_snapshot=870 latest_detection_pts=870
+[stream1] mosaic_snapshot=870 latest_detection_pts=874
+[stream2] mosaic_snapshot=870 latest_detection_pts=872
+Mosaic output=930 output_fps=20.002 active_streams=4
+[stream0] mosaic_snapshot=900 latest_detection_pts=900
+[stream3] mosaic_snapshot=900 latest_detection_pts=896
+[stream1] mosaic_snapshot=900 latest_detection_pts=904
+[stream2] mosaic_snapshot=900 latest_detection_pts=904
+Mosaic output=960 output_fps=20.002 active_streams=4
+[stream2] inference=240 source_pts=911 detections=6 | person 0.76 [607,271,644,373] | person 0.72 [311,187,352,270] | person 0.54 [557,263,602,383] | car 0.49 [727,47,767,92] | truck 0.44 [651,43,726,99]
+[stream3] inference=240 source_pts=918 detections=7 | person 0.67 [580,283,628,385] | person 0.52 [289,190,339,266] | car 0.50 [728,45,767,93] | person 0.48 [598,278,645,376] | truck 0.44 [650,43,725,99]
+[stream0] inference=240 source_pts=922 detections=8 | person 0.78 [554,231,592,330] | person 0.72 [283,187,314,266] | person 0.69 [597,287,644,401] | person 0.55 [726,448,767,575] | truck 0.47 [650,43,725,99]
+[stream1] inference=240 source_pts=922 detections=8 | person 0.78 [554,231,592,330] | person 0.72 [283,187,314,266] | person 0.69 [597,287,644,401] | person 0.55 [726,448,767,575] | truck 0.47 [650,43,725,99]
+[stream0] mosaic_snapshot=930 latest_detection_pts=926
+[stream3] mosaic_snapshot=930 latest_detection_pts=926
+[stream1] mosaic_snapshot=930 latest_detection_pts=934
+[stream2] mosaic_snapshot=930 latest_detection_pts=934
+Mosaic output=990 output_fps=20.002 active_streams=4
+[stream0] mosaic_snapshot=960 latest_detection_pts=958
+[stream3] mosaic_snapshot=960 latest_detection_pts=960
+[stream1] mosaic_snapshot=960 latest_detection_pts=962
+[stream2] mosaic_snapshot=960 latest_detection_pts=963
+Mosaic output=1020 output_fps=20.001 active_streams=4
+[stream0] mosaic_snapshot=990 latest_detection_pts=988
+[stream3] mosaic_snapshot=990 latest_detection_pts=988
+[stream1] mosaic_snapshot=990 latest_detection_pts=992
+[stream2] mosaic_snapshot=990 latest_detection_pts=992
+Mosaic output=1050 output_fps=20.001 active_streams=4
+[stream3] mosaic_snapshot=1020 latest_detection_pts=1018
+[stream0] mosaic_snapshot=1020 latest_detection_pts=1018
+[stream2] inference=270 source_pts=1022 detections=11 | person 0.78 [636,305,677,405] | person 0.78 [586,164,619,235] | person 0.75 [216,375,267,523] | person 0.71 [164,361,226,509] | person 0.66 [106,166,132,236]
+[stream1] mosaic_snapshot=1020 latest_detection_pts=1022
+[stream2] mosaic_snapshot=1020 latest_detection_pts=1022
+Mosaic output=1080 output_fps=20.001 active_streams=4
+[stream3] inference=270 source_pts=1032 detections=9 | person 0.80 [582,163,618,233] | person 0.80 [636,300,677,410] | person 0.71 [180,372,252,535] | person 0.66 [85,171,114,237] | car 0.56 [728,47,767,92]
+[stream0] inference=270 source_pts=1039 detections=9 | person 0.82 [583,162,616,234] | person 0.80 [175,349,247,546] | person 0.80 [635,300,676,410] | person 0.57 [69,167,95,235] | person 0.50 [373,160,405,236]
+[stream1] inference=270 source_pts=1038 detections=11 | person 0.83 [584,163,615,233] | person 0.79 [179,348,243,545] | person 0.78 [635,300,676,410] | person 0.59 [69,168,93,234] | sports ball 0.49 [328,452,352,467]
+[stream0] mosaic_snapshot=1050 latest_detection_pts=1049
+[stream3] mosaic_snapshot=1050 latest_detection_pts=1047
+[stream1] mosaic_snapshot=1050 latest_detection_pts=1053
+[stream2] mosaic_snapshot=1050 latest_detection_pts=1054
+Mosaic output=1110 output_fps=19.995 active_streams=4
+[stream0] mosaic_snapshot=1080 latest_detection_pts=1079
+[stream3] mosaic_snapshot=1080 latest_detection_pts=1077
+[stream1] mosaic_snapshot=1080 latest_detection_pts=1083
+[stream2] mosaic_snapshot=1080 latest_detection_pts=1084
+Mosaic output=1140 output_fps=19.993 active_streams=4
+[stream0] mosaic_snapshot=1110 latest_detection_pts=1109
+[stream3] mosaic_snapshot=1110 latest_detection_pts=1109
+[stream1] mosaic_snapshot=1110 latest_detection_pts=1112
+[stream2] mosaic_snapshot=1110 latest_detection_pts=1112
+Mosaic output=1170 output_fps=20.001 active_streams=4
+[stream2] inference=300 source_pts=1132 detections=10 | person 0.80 [333,427,397,575] | person 0.78 [528,293,579,402] | person 0.76 [516,190,547,272] | person 0.73 [636,306,672,407] | person 0.69 [148,141,177,210]
+[stream3] mosaic_snapshot=1140 latest_detection_pts=1137
+[stream0] mosaic_snapshot=1140 latest_detection_pts=1136
+[stream3] inference=300 source_pts=1144 detections=11 | person 0.77 [477,174,519,263] | person 0.77 [632,307,673,408] | person 0.76 [569,276,614,384] | person 0.76 [368,427,419,575] | person 0.67 [128,139,157,211]
+[stream2] mosaic_snapshot=1140 latest_detection_pts=1144
+[stream1] mosaic_snapshot=1140 latest_detection_pts=1143
+Mosaic output=1200 output_fps=20.001 active_streams=4
+[stream1] inference=300 source_pts=1151 detections=10 | person 0.80 [619,296,664,405] | person 0.80 [373,427,430,575] | person 0.73 [465,172,500,260] | person 0.73 [574,267,616,384] | person 0.64 [56,179,93,248]
+[stream0] inference=300 source_pts=1151 detections=10 | person 0.80 [619,296,664,405] | person 0.80 [373,427,430,575] | person 0.73 [465,172,500,260] | person 0.73 [574,267,616,384] | person 0.64 [56,179,93,248]
+[stream0] mosaic_snapshot=1170 latest_detection_pts=1166
+[stream3] mosaic_snapshot=1170 latest_detection_pts=1166
+[stream1] mosaic_snapshot=1170 latest_detection_pts=1174
+[stream2] mosaic_snapshot=1170 latest_detection_pts=1174
+Mosaic output=1230 output_fps=20.001 active_streams=4
+[stream0] mosaic_snapshot=1200 latest_detection_pts=1196
+[stream3] mosaic_snapshot=1200 latest_detection_pts=1197
+[stream2] mosaic_snapshot=1200 latest_detection_pts=1204
+[stream1] mosaic_snapshot=1200 latest_detection_pts=1204
+Mosaic output=1260 output_fps=20.001 active_streams=4
+[stream0] mosaic_snapshot=1230 latest_detection_pts=1227
+[stream3] mosaic_snapshot=1230 latest_detection_pts=1227
+[stream1] mosaic_snapshot=1230 latest_detection_pts=1234
+[stream2] mosaic_snapshot=1230 latest_detection_pts=1235
+Mosaic output=1290 output_fps=20.001 active_streams=4
+[stream2] inference=330 source_pts=1246 detections=12 | person 0.83 [259,350,304,471] | person 0.80 [604,277,651,387] | person 0.73 [462,194,498,270] | person 0.73 [247,156,275,226] | person 0.71 [200,150,228,231]
+[stream3] inference=330 source_pts=1257 detections=11 | person 0.79 [224,346,281,467] | person 0.75 [552,260,594,370] | person 0.73 [222,151,253,232] | person 0.72 [468,180,499,256] | person 0.71 [567,165,595,234]
+[stream0] mosaic_snapshot=1260 latest_detection_pts=1259
+[stream3] mosaic_snapshot=1260 latest_detection_pts=1257
+[stream1] inference=330 source_pts=1264 detections=11 | person 0.85 [471,177,502,249] | person 0.79 [510,256,548,354] | person 0.72 [195,341,246,462] | person 0.63 [548,159,574,234] | person 0.61 [238,161,270,232]
+[stream1] mosaic_snapshot=1260 latest_detection_pts=1264
+[stream2] mosaic_snapshot=1260 latest_detection_pts=1261
+[stream0] inference=330 source_pts=1266 detections=10 | person 0.86 [475,176,506,247] | person 0.69 [189,340,240,461] | person 0.64 [498,253,536,356] | person 0.61 [545,154,571,230] | person 0.53 [247,156,273,232]
+Mosaic output=1320 output_fps=20.000 active_streams=4
+[stream0] mosaic_snapshot=1290 latest_detection_pts=1289
+[stream3] mosaic_snapshot=1290 latest_detection_pts=1289
+[stream1] mosaic_snapshot=1290 latest_detection_pts=1293
+[stream2] mosaic_snapshot=1290 latest_detection_pts=1292
+Mosaic output=1350 output_fps=20.001 active_streams=4
+[stream0] mosaic_snapshot=1320 latest_detection_pts=1318
+[stream3] mosaic_snapshot=1320 latest_detection_pts=1318
+[stream2] mosaic_snapshot=1320 latest_detection_pts=1321
+[stream1] mosaic_snapshot=1320 latest_detection_pts=1322
+Mosaic output=1380 output_fps=20.001 active_streams=4
+[stream0] mosaic_snapshot=1350 latest_detection_pts=1349
+[stream3] mosaic_snapshot=1350 latest_detection_pts=1348
+[stream2] mosaic_snapshot=1350 latest_detection_pts=1352
+[stream1] mosaic_snapshot=1350 latest_detection_pts=1352
+[stream2] inference=360 source_pts=1360 detections=9 | person 0.74 [274,179,321,264] | person 0.72 [565,123,594,185] | person 0.71 [476,200,507,293] | person 0.69 [108,180,145,253] | person 0.67 [545,200,578,284]
+Mosaic output=1410 output_fps=20.001 active_streams=4
+[stream3] inference=360 source_pts=1372 detections=9 | person 0.78 [553,192,578,262] | person 0.75 [503,196,546,299] | person 0.68 [66,174,98,241] | person 0.63 [275,184,310,260] | person 0.59 [301,195,333,271]
+[stream1] inference=360 source_pts=1374 detections=11 | person 0.82 [557,192,586,261] | person 0.71 [272,182,310,263] | person 0.71 [64,171,95,244] | person 0.68 [497,196,534,281] | person 0.61 [291,187,331,270]
+[stream0] inference=360 source_pts=1378 detections=11 | person 0.76 [484,199,523,274] | person 0.76 [310,192,347,277] | person 0.76 [272,187,307,268] | person 0.73 [566,193,595,263] | person 0.72 [54,169,82,244]
+[stream0] mosaic_snapshot=1380 latest_detection_pts=1378
+[stream3] mosaic_snapshot=1380 latest_detection_pts=1376
+[stream1] mosaic_snapshot=1380 latest_detection_pts=1382
+[stream2] mosaic_snapshot=1380 latest_detection_pts=1384
+Mosaic output=1440 output_fps=20.001 active_streams=4
+[stream0] mosaic_snapshot=1410 latest_detection_pts=1410
+[stream3] mosaic_snapshot=1410 latest_detection_pts=1410
+[stream1] mosaic_snapshot=1410 latest_detection_pts=1412
+[stream2] mosaic_snapshot=1410 latest_detection_pts=1413
+Mosaic output=1470 output_fps=20.000 active_streams=4
+[stream0] mosaic_snapshot=1440 latest_detection_pts=1438
+[stream3] mosaic_snapshot=1440 latest_detection_pts=1437
+[stream1] mosaic_snapshot=1440 latest_detection_pts=1442
+[stream2] mosaic_snapshot=1440 latest_detection_pts=1445
+Mosaic output=1500 output_fps=20.001 active_streams=4
+[stream0] mosaic_snapshot=1470 latest_detection_pts=1469
+[stream3] mosaic_snapshot=1470 latest_detection_pts=1467
+[stream2] inference=390 source_pts=1471 detections=9 | person 0.81 [609,199,642,293] | person 0.80 [338,257,385,359] | person 0.80 [556,244,598,342] | person 0.71 [310,178,352,268] | person 0.70 [238,170,270,243]
+[stream1] mosaic_snapshot=1470 latest_detection_pts=1471
+[stream2] mosaic_snapshot=1470 latest_detection_pts=1471
+Mosaic output=1530 output_fps=20.001 active_streams=4
+[stream1] inference=390 source_pts=1487 detections=11 | person 0.82 [349,168,378,243] | person 0.74 [265,197,298,273] | person 0.74 [392,265,430,371] | person 0.71 [587,258,629,364] | person 0.69 [226,169,252,237]
+[stream3] inference=390 source_pts=1487 detections=11 | person 0.82 [349,168,378,243] | person 0.74 [265,197,298,273] | person 0.74 [392,265,430,371] | person 0.71 [587,258,629,364] | person 0.69 [226,169,252,237]
+[stream0] inference=390 source_pts=1490 detections=12 | person 0.68 [361,171,392,237] | person 0.64 [598,264,640,366] | person 0.62 [222,160,253,235] | person 0.61 [254,195,283,271] | person 0.61 [651,145,677,206]
+[stream0] mosaic_snapshot=1500 latest_detection_pts=1498
+[stream3] mosaic_snapshot=1500 latest_detection_pts=1499
+[stream2] mosaic_snapshot=1500 latest_detection_pts=1502
+[stream1] mosaic_snapshot=1500 latest_detection_pts=1502
+Mosaic output=1560 output_fps=19.998 active_streams=4
+[stream0] mosaic_snapshot=1530 latest_detection_pts=1528
+[stream3] mosaic_snapshot=1530 latest_detection_pts=1528
+[stream1] mosaic_snapshot=1530 latest_detection_pts=1532
+[stream2] mosaic_snapshot=1530 latest_detection_pts=1532
+Mosaic output=1590 output_fps=20.000 active_streams=4
+[stream0] mosaic_snapshot=1560 latest_detection_pts=1559
+[stream3] mosaic_snapshot=1560 latest_detection_pts=1555
+[stream1] mosaic_snapshot=1560 latest_detection_pts=1562
+[stream2] mosaic_snapshot=1560 latest_detection_pts=1562
+Mosaic output=1620 output_fps=20.000 active_streams=4
+[stream2] inference=420 source_pts=1585 detections=8 | person 0.76 [373,178,415,259] | person 0.75 [566,236,603,326] | person 0.73 [598,237,635,330] | car 0.51 [728,48,767,91] | truck 0.47 [651,43,726,99]
+[stream0] mosaic_snapshot=1590 latest_detection_pts=1588
+[stream3] mosaic_snapshot=1590 latest_detection_pts=1587
+[stream1] mosaic_snapshot=1590 latest_detection_pts=1592
+[stream2] mosaic_snapshot=1590 latest_detection_pts=1592
+[stream1] inference=420 source_pts=1600 detections=10 | person 0.77 [563,219,601,308] | person 0.76 [689,262,726,372] | person 0.72 [516,219,557,311] | person 0.71 [371,181,408,257] | person 0.70 [440,179,468,249]
+Mosaic output=1650 output_fps=20.001 active_streams=4
+[stream3] inference=420 source_pts=1602 detections=9 | person 0.81 [558,218,595,307] | person 0.77 [510,220,552,310] | person 0.73 [370,182,407,258] | person 0.70 [685,256,720,373] | person 0.61 [441,177,467,250]
+[stream0] inference=420 source_pts=1603 detections=10 | person 0.77 [557,218,596,306] | person 0.77 [510,219,552,308] | person 0.73 [371,181,408,257] | person 0.69 [684,258,721,372] | person 0.61 [440,177,468,250]
+[stream0] mosaic_snapshot=1620 latest_detection_pts=1618
+[stream3] mosaic_snapshot=1620 latest_detection_pts=1618
+[stream2] mosaic_snapshot=1620 latest_detection_pts=1622
+[stream1] mosaic_snapshot=1620 latest_detection_pts=1622
+Mosaic output=1680 output_fps=19.999 active_streams=4
+[stream0] mosaic_snapshot=1650 latest_detection_pts=1647
+[stream3] mosaic_snapshot=1650 latest_detection_pts=1648
+[stream2] mosaic_snapshot=1650 latest_detection_pts=1651
+[stream1] mosaic_snapshot=1650 latest_detection_pts=1655
+Mosaic output=1710 output_fps=20.001 active_streams=4
+[stream0] mosaic_snapshot=1680 latest_detection_pts=1677
+[stream3] mosaic_snapshot=1680 latest_detection_pts=1677
+[stream2] mosaic_snapshot=1680 latest_detection_pts=1681
+[stream1] mosaic_snapshot=1680 latest_detection_pts=1682
+Mosaic output=1740 output_fps=20.001 active_streams=4
+[stream2] inference=450 source_pts=1696 detections=9 | person 0.81 [320,198,352,272] | person 0.79 [381,178,415,259] | person 0.77 [582,162,610,243] | person 0.73 [480,155,508,226] | person 0.62 [500,153,535,228]
+[bench:stream0] window=75 warmup=5 covered=87.519 clk_tck=100
+[bench:stream0] ai_completed count=398 rate=5.3067 sum=0.0000 avg=0.0000 max=0.0000 p50=0.0000 p95=0.0000 buckets=6,5,5,6,5,5,5,6,5,5,6,5,5,6,5,5,6,5,5,5,5,6,5,5,6,5,6,5,6,5,6,5,5,5,5,6,5,5,6,5,6,5,5,6,4,6,5,5,5,6,5,6,5,5,5,6,5,5,5,5,5,6,6,5,5,6,5,5,5,6,5,6,5,5,5
+[bench:stream0] ai_depth count=1500 rate=20.0000 sum=1500.0000 avg=1.0000 max=1.0000 p50=0.0000 p95=0.0000 buckets=20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20
+[bench:stream0] ai_drop count=1500 rate=20.0000 sum=1102.0000 avg=0.7347 max=1.0000 p50=0.0000 p95=0.0000 buckets=20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20
+[bench:stream0] ai_pop count=398 rate=5.3067 sum=0.0000 avg=0.0000 max=0.0000 p50=0.0000 p95=0.0000 buckets=6,5,5,6,5,5,5,6,5,5,6,5,5,6,5,5,6,5,5,5,5,6,5,5,6,5,6,5,6,5,6,5,5,5,5,6,5,5,6,5,6,5,5,6,4,6,5,5,5,6,5,6,5,5,5,6,5,5,5,5,5,6,6,5,5,6,5,5,5,6,5,6,5,5,5
+[bench:stream0] ai_total_ms count=398 rate=5.3067 sum=74967.7783 avg=188.3613 max=304.0398 p50=0.0000 p95=0.0000 buckets=6,5,5,6,5,5,5,6,5,5,6,5,5,6,5,5,6,5,5,5,5,6,5,5,6,5,6,5,6,5,6,5,5,5,5,6,5,5,6,5,6,5,5,6,4,6,5,5,5,6,5,6,5,5,5,6,5,5,5,5,5,6,6,5,5,6,5,5,5,6,5,6,5,5,5
+[bench:stream0] car count=732 rate=9.7600 sum=0.0000 avg=0.0000 max=0.0000 p50=0.0000 p95=0.0000 buckets=12,7,7,12,9,10,9,8,9,8,12,10,10,12,10,8,10,9,9,8,9,12,10,10,12,9,12,10,11,10,12,8,10,10,9,12,7,10,12,10,11,10,10,10,8,12,10,10,10,12,8,11,10,10,10,12,10,10,10,10,10,12,10,9,5,7,9,7,10,8,5,12,10,10,10
+[bench:stream0] decoded count=1500 rate=20.0000 sum=0.0000 avg=0.0000 max=0.0000 p50=0.0000 p95=0.0000 buckets=20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20
+[bench:stream0] detection_age_ms count=1500 rate=20.0000 sum=460300.0000 avg=306.8667 max=500.0000 p50=300.0000 p95=400.0000 buckets=20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20
+[bench:stream0] inference_postprocess_ms count=398 rate=5.3067 sum=73740.3119 avg=185.2772 max=301.5994 p50=0.0000 p95=0.0000 buckets=6,5,5,6,5,5,5,6,5,5,6,5,5,6,5,5,6,5,5,5,5,6,5,5,6,5,6,5,6,5,6,5,5,5,5,6,5,5,6,5,6,5,5,6,4,6,5,5,5,6,5,6,5,5,5,6,5,5,5,5,5,6,6,5,5,6,5,5,5,6,5,6,5,5,5
+[bench:stream0] input_interval_ms count=1500 rate=20.0000 sum=74994.0502 avg=49.9960 max=65.3345 p50=0.0000 p95=0.0000 buckets=20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20
+[bench:stream0] input_packets count=1500 rate=20.0000 sum=0.0000 avg=0.0000 max=0.0000 p50=0.0000 p95=0.0000 buckets=20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20
+[bench:stream0] overlay_ms count=1500 rate=20.0000 sum=16081.1929 avg=10.7208 max=40.5557 p50=0.0000 p95=0.0000 buckets=20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20
+[bench:stream0] person count=2319 rate=30.9200 sum=0.0000 avg=0.0000 max=0.0000 p50=0.0000 p95=0.0000 buckets=39,31,30,33,35,40,40,50,30,31,43,35,30,41,28,28,45,38,37,36,35,43,30,31,31,29,36,25,26,27,27,21,17,13,10,16,15,15,18,17,23,17,19,25,24,32,28,28,27,32,37,37,31,32,37,30,31,36,32,35,32,39,40,35,40,46,43,36,36,41,33,41,25,17,20
+[bench:stream0] preprocess_ms count=398 rate=5.3067 sum=1223.9446 avg=3.0752 max=19.7108 p50=0.0000 p95=0.0000 buckets=6,5,5,6,5,5,5,6,5,5,6,5,5,6,5,5,6,5,5,5,5,6,5,5,6,5,6,5,6,5,6,5,5,5,5,6,5,5,6,5,6,5,5,6,4,6,5,5,5,6,5,5,6,5,5,6,5,5,5,5,5,6,5,6,5,6,5,5,5,6,5,6,5,5,5
+[bench:stream0] publish_ms count=1500 rate=20.0000 sum=4125.3043 avg=2.7502 max=19.8363 p50=0.0000 p95=0.0000 buckets=20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,19,21,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20
+[bench:stream0] snapshot count=1500 rate=20.0000 sum=0.0000 avg=0.0000 max=0.0000 p50=0.0000 p95=0.0000 buckets=20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,19,21,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20
+[bench:stream0] video_depth count=1500 rate=20.0000 sum=1442.0000 avg=0.9613 max=1.0000 p50=0.0000 p95=0.0000 buckets=20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20
+[bench:stream0] video_drop count=1500 rate=20.0000 sum=0.0000 avg=0.0000 max=0.0000 p50=0.0000 p95=0.0000 buckets=20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20
+[profile-stream:stream0] begin
+[bench:stream0.rga] window=75 warmup=5 covered=87.520 clk_tck=100
+[bench:stream0.rga] color_ms count=398 rate=5.3067 sum=383.5044 avg=0.9636 max=10.1042 p50=0.0000 p95=0.0000 buckets=6,5,5,6,5,5,5,6,5,5,6,5,5,6,5,5,6,5,5,5,5,6,5,5,6,5,6,5,6,5,6,5,5,5,5,6,5,5,6,5,6,5,5,6,4,6,5,5,5,6,5,5,6,5,5,6,5,5,5,5,5,6,5,6,5,6,5,5,5,6,5,6,5,5,5
+[bench:stream0.rga] resize_ms count=398 rate=5.3067 sum=833.5758 avg=2.0944 max=18.3639 p50=0.0000 p95=0.0000 buckets=6,5,5,6,5,5,5,6,5,5,6,5,5,6,5,5,6,5,5,5,5,6,5,5,6,5,6,5,6,5,6,5,5,5,5,6,5,5,6,5,6,5,5,6,4,6,5,5,5,6,5,5,6,5,5,6,5,5,5,5,5,6,6,5,5,6,5,5,5,6,5,6,5,5,5
+[AI profile] RGA resize: count=445 avg=2.064 ms min=1.021 ms max=18.363 ms
+[AI profile] RGA NV12->RGB: count=445 avg=0.978 ms min=0.321 ms max=10.102 ms
+[AI profile] RGA preprocess total: count=445 avg=3.058 ms min=1.399 ms max=19.708 ms
+[bench:stream0.rknn] window=75 warmup=5 covered=87.520 clk_tck=100
+[bench:stream0.rknn] api_total_ms count=398 rate=5.3067 sum=72919.0330 avg=183.2137 max=299.9766 p50=0.0000 p95=0.0000 buckets=6,5,5,6,5,5,5,6,5,5,6,5,5,6,5,5,6,5,5,5,5,6,5,5,6,5,6,5,6,5,6,5,5,5,5,6,5,5,6,5,6,5,5,6,5,5,5,5,5,6,5,6,5,5,5,6,5,5,5,5,5,6,6,5,5,6,5,5,5,6,5,6,5,5,5
+[bench:stream0.rknn] candidate_ms count=398 rate=5.3067 sum=778.7874 avg=1.9568 max=18.2858 p50=0.0000 p95=0.0000 buckets=6,5,5,6,5,5,5,6,5,5,6,5,5,6,5,5,6,5,5,5,5,6,5,5,6,5,6,5,6,5,6,5,5,5,5,6,5,5,6,5,6,5,5,6,4,6,5,5,5,6,5,6,5,5,5,6,5,5,5,5,5,6,6,5,5,6,5,5,5,6,5,6,5,5,5
+[bench:stream0.rknn] inputs_set_ms count=398 rate=5.3067 sum=223.1300 avg=0.5606 max=14.5466 p50=0.0000 p95=0.0000 buckets=6,5,5,6,5,5,5,6,5,5,6,5,5,6,5,5,6,5,5,5,5,6,5,5,6,5,6,5,6,5,6,5,5,5,5,6,5,5,6,5,6,5,5,6,4,6,5,5,5,6,5,5,6,5,5,6,5,5,5,5,5,6,5,6,5,6,5,5,5,6,5,6,5,5,5
+[bench:stream0.rknn] nms_ms count=398 rate=5.3067 sum=27.4184 avg=0.0689 max=1.9865 p50=0.0000 p95=0.0000 buckets=6,5,5,6,5,5,5,6,5,5,6,5,5,6,5,5,6,5,5,5,5,6,5,5,6,5,6,5,6,5,6,5,5,5,5,6,5,5,6,5,6,5,5,6,4,6,5,5,5,6,5,6,5,5,5,6,5,5,5,5,5,6,6,5,5,6,5,5,5,6,5,6,5,5,5
+[bench:stream0.rknn] outputs_get_ms count=398 rate=5.3067 sum=3419.3347 avg=8.5913 max=23.3418 p50=0.0000 p95=0.0000 buckets=6,5,5,6,5,5,5,6,5,5,6,5,5,6,5,5,6,5,5,5,5,6,5,5,6,5,6,5,6,5,6,5,5,5,5,6,5,5,6,5,6,5,5,6,5,5,5,5,5,6,5,6,5,5,5,6,5,5,5,5,5,6,6,5,5,6,5,5,5,6,5,6,5,5,5
+[bench:stream0.rknn] postprocess_ms count=398 rate=5.3067 sum=810.1856 avg=2.0356 max=18.4838 p50=0.0000 p95=0.0000 buckets=6,5,5,6,5,5,5,6,5,5,6,5,5,6,5,5,6,5,5,5,5,6,5,5,6,5,6,5,6,5,6,5,5,5,5,6,5,5,6,5,6,5,5,6,4,6,5,5,5,6,5,6,5,5,5,6,5,5,5,5,5,6,6,5,5,6,5,5,5,6,5,6,5,5,5
+[bench:stream0.rknn] run_ms count=398 rate=5.3067 sum=69255.9714 avg=174.0100 max=291.6929 p50=0.0000 p95=0.0000 buckets=6,5,5,6,5,5,5,6,5,5,6,5,5,6,5,5,6,5,5,5,5,6,5,5,6,5,6,5,6,5,6,5,5,5,5,6,5,5,6,6,5,5,5,6,5,5,5,6,5,5,5,6,5,5,5,6,5,5,5,5,5,6,6,5,5,6,5,5,5,6,5,6,5,5,5
+[AI profile] rknn_inputs_set: count=445 avg=0.568 ms min=0.366 ms max=14.545 ms
+[AI profile] rknn_run: count=445 avg=174.525 ms min=111.043 ms max=291.692 ms
+[AI profile] rknn_outputs_get: count=445 avg=8.627 ms min=7.079 ms max=23.340 ms
+[AI profile] RKNN inference API total (inputs_set through outputs_get): count=445 avg=183.771 ms min=119.037 ms max=299.976 ms
+[AI profile] YOLO decode / candidate generation: count=445 avg=1.940 ms min=1.170 ms max=18.285 ms
+[AI profile] YOLO sort + NMS: count=445 avg=0.067 ms min=0.027 ms max=1.985 ms
+[AI profile] YOLO postprocess total: count=445 avg=2.017 ms min=1.204 ms max=18.484 ms
+[AI profile] RKNN runtime reported NPU run: count=445 avg=174.518 ms min=111.036 ms max=291.683 ms
+[AI profile] AI Pipeline total: count=445 avg=188.900 ms min=123.057 ms max=304.052 ms
+[profile-stream:stream0] end
+[stream0] pipeline completed: decoded=1711 processed=1700 ai_inference=445 video_fps=20.215 ai_fps=5.292 video_dropped=11 video_max_queue_depth=3 ai_dropped=1265 ai_max_queue_depth=1 rga_direct=445 rga_copied=0 overlay_frames=1677 overlay_detections=14845 ai_detections=3938 rtsp_reconnect_attempts=0 rtsp_reconnect_successes=0 rtmp_reconnect_attempts=0 rtmp_reconnect_successes=0
+[stream0] worker completed, decoded=1711 processed=1700 ai_inference=445 video_fps=20.215 ai_fps=5.292 video_dropped=11 ai_dropped=1265
+[bench:stream3] window=75 warmup=5 covered=87.610 clk_tck=100
+[bench:stream3] ai_completed count=398 rate=5.3067 sum=0.0000 avg=0.0000 max=0.0000 p50=0.0000 p95=0.0000 buckets=5,6,5,5,5,6,5,6,5,5,6,5,5,6,5,5,6,5,6,5,6,5,5,6,5,6,5,5,5,5,6,5,5,5,6,5,5,6,5,5,6,5,5,5,6,6,5,5,6,4,6,5,6,5,5,6,5,5,5,6,5,6,5,5,5,5,5,6,5,5,5,5,6,5,5
+[bench:stream3] ai_depth count=1500 rate=20.0000 sum=1500.0000 avg=1.0000 max=1.0000 p50=0.0000 p95=0.0000 buckets=20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20
+[bench:stream3] ai_drop count=1500 rate=20.0000 sum=1102.0000 avg=0.7347 max=1.0000 p50=0.0000 p95=0.0000 buckets=20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20
+[bench:stream3] ai_pop count=398 rate=5.3067 sum=0.0000 avg=0.0000 max=0.0000 p50=0.0000 p95=0.0000 buckets=5,6,5,5,5,6,5,6,5,5,6,5,5,6,5,5,6,5,6,5,6,5,5,6,5,6,5,5,5,5,6,5,5,5,6,5,5,6,5,5,6,5,5,5,6,6,5,5,5,5,6,5,6,5,5,6,5,5,5,6,5,6,5,5,5,5,5,6,5,5,5,5,6,5,5
+[bench:stream3] ai_total_ms count=398 rate=5.3067 sum=74912.7540 avg=188.2230 max=296.7808 p50=0.0000 p95=0.0000 buckets=5,6,5,5,5,6,5,6,5,5,6,5,5,6,5,5,6,5,6,5,6,5,5,6,5,6,5,5,5,5,6,5,5,5,6,5,5,6,5,5,6,5,5,5,6,6,5,5,6,4,6,5,6,5,5,6,5,5,5,6,5,6,5,5,5,5,5,6,5,5,5,5,6,5,5
+[bench:stream3] car count=732 rate=9.7600 sum=0.0000 avg=0.0000 max=0.0000 p50=0.0000 p95=0.0000 buckets=8,10,7,10,9,12,10,8,9,8,12,10,10,12,10,8,9,8,11,8,11,10,10,12,10,10,10,10,10,10,12,9,10,10,11,10,10,12,10,10,11,10,10,9,11,12,10,10,12,8,10,9,12,10,10,12,10,10,10,12,10,12,9,9,5,5,7,7,10,7,6,9,12,10,10
+[bench:stream3] decoded count=1500 rate=20.0000 sum=0.0000 avg=0.0000 max=0.0000 p50=0.0000 p95=0.0000 buckets=20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20
+[bench:stream3] detection_age_ms count=1500 rate=20.0000 sum=460050.0000 avg=306.7000 max=550.0000 p50=300.0000 p95=400.0000 buckets=20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20
+[bench:stream3] inference_postprocess_ms count=398 rate=5.3067 sum=73793.6303 avg=185.4111 max=295.2376 p50=0.0000 p95=0.0000 buckets=5,6,5,5,5,6,5,6,5,5,6,5,5,6,5,5,6,5,6,5,6,5,5,6,5,6,5,5,5,5,6,5,5,5,6,5,5,6,5,5,6,5,5,5,6,6,5,5,6,4,6,5,6,5,5,6,5,5,5,6,5,6,5,5,5,5,5,6,5,5,5,5,6,5,5
+[bench:stream3] input_interval_ms count=1500 rate=20.0000 sum=74991.7233 avg=49.9945 max=100.5608 p50=0.0000 p95=0.0000 buckets=20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20
+[bench:stream3] input_packets count=1500 rate=20.0000 sum=0.0000 avg=0.0000 max=0.0000 p50=0.0000 p95=0.0000 buckets=20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20
+[bench:stream3] overlay_ms count=1500 rate=20.0000 sum=14440.7296 avg=9.6272 max=38.6231 p50=0.0000 p95=0.0000 buckets=20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20
+[bench:stream3] person count=2321 rate=30.9467 sum=0.0000 avg=0.0000 max=0.0000 p50=0.0000 p95=0.0000 buckets=32,34,27,28,32,48,42,48,30,31,43,34,32,41,28,28,46,37,45,36,44,36,30,34,30,35,31,23,21,27,27,21,17,13,12,14,15,18,15,18,23,17,18,20,35,32,28,28,32,22,45,29,37,33,38,30,31,35,32,43,34,39,33,35,40,36,43,46,35,33,33,33,33,17,20
+[bench:stream3] preprocess_ms count=398 rate=5.3067 sum=1115.3241 avg=2.8023 max=15.5380 p50=0.0000 p95=0.0000 buckets=5,6,5,5,5,6,5,6,5,5,6,5,5,6,5,5,6,5,6,5,6,5,5,6,5,6,5,5,5,5,6,5,5,5,6,5,5,6,5,5,6,5,5,5,6,6,5,5,5,5,6,5,6,5,5,6,5,5,5,6,5,6,5,5,5,5,5,6,5,5,5,5,6,5,5
+[bench:stream3] publish_ms count=1500 rate=20.0000 sum=2830.9744 avg=1.8873 max=15.8180 p50=0.0000 p95=0.0000 buckets=20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20
+[bench:stream3] snapshot count=1500 rate=20.0000 sum=0.0000 avg=0.0000 max=0.0000 p50=0.0000 p95=0.0000 buckets=20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20
+[bench:stream3] video_depth count=1500 rate=20.0000 sum=1464.0000 avg=0.9760 max=2.0000 p50=0.0000 p95=0.0000 buckets=20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20
+[bench:stream3] video_drop count=1500 rate=20.0000 sum=0.0000 avg=0.0000 max=0.0000 p50=0.0000 p95=0.0000 buckets=20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20
+[profile-stream:stream3] begin
+[bench:stream3.rga] window=75 warmup=5 covered=87.611 clk_tck=100
+[bench:stream3.rga] color_ms count=398 rate=5.3067 sum=370.7230 avg=0.9315 max=10.1130 p50=0.0000 p95=0.0000 buckets=5,6,5,5,5,6,5,6,5,5,6,5,5,6,5,5,6,5,6,5,6,5,5,6,5,6,5,5,5,5,6,5,5,5,6,5,5,6,5,5,6,5,5,5,6,6,5,5,5,5,6,5,6,5,5,6,5,5,5,6,5,6,5,5,5,5,5,6,5,5,5,5,6,5,5
+[bench:stream3.rga] resize_ms count=398 rate=5.3067 sum=737.6586 avg=1.8534 max=14.3754 p50=0.0000 p95=0.0000 buckets=5,6,5,5,5,6,5,6,5,5,6,5,5,6,5,5,6,5,6,5,6,5,5,6,5,6,5,5,5,5,6,5,5,5,6,5,5,6,5,5,6,5,5,5,6,6,5,5,5,5,6,5,6,5,5,6,5,5,5,6,5,6,5,5,5,5,5,6,5,5,5,5,6,5,5
+[AI profile] RGA resize: count=447 avg=1.853 ms min=0.956 ms max=14.375 ms
+[AI profile] RGA NV12->RGB: count=447 avg=0.973 ms min=0.321 ms max=12.476 ms
+[AI profile] RGA preprocess total: count=447 avg=2.841 ms min=1.354 ms max=15.535 ms
+[bench:stream3.rknn] window=75 warmup=5 covered=87.611 clk_tck=100
+[bench:stream3.rknn] api_total_ms count=398 rate=5.3067 sum=72951.4993 avg=183.2952 max=293.7151 p50=0.0000 p95=0.0000 buckets=5,6,5,5,5,6,5,6,5,5,6,5,5,6,5,5,6,5,6,5,6,5,5,6,5,6,5,5,5,5,6,5,5,5,6,5,6,5,5,6,5,5,5,5,6,6,5,5,6,4,6,6,5,5,5,6,5,5,5,6,5,6,5,5,5,5,5,6,5,5,5,6,5,5,5
+[bench:stream3.rknn] candidate_ms count=398 rate=5.3067 sum=800.8747 avg=2.0122 max=19.8823 p50=0.0000 p95=0.0000 buckets=5,6,5,5,5,6,5,6,5,5,6,5,5,6,5,5,6,5,6,5,6,5,5,6,5,6,5,5,5,5,6,5,5,5,6,5,5,6,5,5,6,5,5,5,6,6,5,5,6,4,6,5,6,5,5,6,5,5,5,6,5,6,5,5,5,5,5,6,5,5,5,5,6,5,5
+[bench:stream3.rknn] inputs_set_ms count=398 rate=5.3067 sum=200.0673 avg=0.5027 max=1.2580 p50=0.0000 p95=0.0000 buckets=5,6,5,5,5,6,5,6,5,5,6,5,5,6,5,5,6,5,6,5,6,5,5,6,5,6,5,5,5,5,6,5,5,5,6,5,5,6,5,5,6,5,5,5,6,6,5,5,5,5,6,5,6,5,5,6,5,5,5,6,5,6,5,5,5,5,5,6,5,5,5,5,6,5,5
+[bench:stream3.rknn] nms_ms count=398 rate=5.3067 sum=28.4865 avg=0.0716 max=3.3355 p50=0.0000 p95=0.0000 buckets=5,6,5,5,5,6,5,6,5,5,6,5,5,6,5,5,6,5,6,5,6,5,5,6,5,6,5,5,5,5,6,5,5,5,6,5,5,6,5,5,6,5,5,5,6,6,5,5,6,4,6,5,6,5,5,6,5,5,5,6,5,6,5,5,5,5,5,6,5,5,5,5,6,5,5
+[bench:stream3.rknn] outputs_get_ms count=398 rate=5.3067 sum=3523.2260 avg=8.8523 max=21.1531 p50=0.0000 p95=0.0000 buckets=5,6,5,5,5,6,5,6,5,5,6,5,5,6,5,5,6,5,6,5,6,5,5,6,5,6,5,5,5,5,6,5,5,5,6,5,6,5,5,6,5,5,5,5,6,6,5,5,6,4,6,6,5,5,5,6,5,5,5,6,5,6,5,5,5,5,5,6,5,5,5,6,5,5,5
+[bench:stream3.rknn] postprocess_ms count=398 rate=5.3067 sum=834.0507 avg=2.0956 max=19.9526 p50=0.0000 p95=0.0000 buckets=5,6,5,5,5,6,5,6,5,5,6,5,5,6,5,5,6,5,6,5,6,5,5,6,5,6,5,5,5,5,6,5,5,5,6,5,5,6,5,5,6,5,5,5,6,6,5,5,6,4,6,5,6,5,5,6,5,5,5,6,5,6,5,5,5,5,5,6,5,5,5,5,6,5,5
+[bench:stream3.rknn] run_ms count=398 rate=5.3067 sum=69219.5428 avg=173.9184 max=283.6747 p50=0.0000 p95=0.0000 buckets=5,6,5,5,5,6,5,6,5,5,6,5,5,6,5,5,6,5,6,5,6,5,5,6,5,6,5,5,5,5,6,5,5,5,6,5,6,5,5,6,5,5,5,5,6,6,5,5,6,5,5,6,5,5,5,6,5,5,5,6,5,6,5,5,5,5,5,6,5,5,5,6,5,5,5
+[AI profile] rknn_inputs_set: count=447 avg=0.534 ms min=0.363 ms max=12.002 ms
+[AI profile] rknn_run: count=447 avg=173.963 ms min=93.738 ms max=283.673 ms
+[AI profile] rknn_outputs_get: count=447 avg=8.793 ms min=7.077 ms max=21.153 ms
+[AI profile] RKNN inference API total (inputs_set through outputs_get): count=447 avg=183.312 ms min=101.781 ms max=293.715 ms
+[AI profile] YOLO decode / candidate generation: count=447 avg=2.018 ms min=1.231 ms max=19.881 ms
+[AI profile] YOLO sort + NMS: count=447 avg=0.070 ms min=0.030 ms max=3.334 ms
+[AI profile] YOLO postprocess total: count=447 avg=2.099 ms min=1.270 ms max=19.952 ms
+[AI profile] RKNN runtime reported NPU run: count=447 avg=173.956 ms min=93.732 ms max=283.667 ms
+[AI profile] AI Pipeline total: count=447 avg=188.303 ms min=106.340 ms max=296.792 ms
+[profile-stream:stream3] end
+[stream3] pipeline completed: decoded=1711 processed=1700 ai_inference=447 video_fps=20.210 ai_fps=5.311 video_dropped=11 video_max_queue_depth=3 ai_dropped=1263 ai_max_queue_depth=1 rga_direct=447 rga_copied=0 overlay_frames=1677 overlay_detections=14868 ai_detections=3960 rtsp_reconnect_attempts=0 rtsp_reconnect_successes=0 rtmp_reconnect_attempts=0 rtmp_reconnect_successes=0
+[stream3] worker completed, decoded=1711 processed=1700 ai_inference=447 video_fps=20.210 ai_fps=5.311 video_dropped=11 ai_dropped=1263
+[bench:stream1] window=75 warmup=5 covered=87.775 clk_tck=100
+[bench:stream1] ai_completed count=398 rate=5.3067 sum=0.0000 avg=0.0000 max=0.0000 p50=0.0000 p95=0.0000 buckets=5,6,5,5,6,5,5,6,5,5,5,5,5,6,5,5,6,5,6,5,5,6,5,5,5,5,6,5,6,5,5,6,5,5,6,5,5,6,5,5,6,5,5,6,4,6,5,5,5,6,5,6,5,5,5,6,5,5,5,6,5,6,6,5,5,6,5,5,5,6,5,6,5,5,5
+[bench:stream1] ai_depth count=1500 rate=20.0000 sum=1500.0000 avg=1.0000 max=1.0000 p50=0.0000 p95=0.0000 buckets=20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20
+[bench:stream1] ai_drop count=1500 rate=20.0000 sum=1102.0000 avg=0.7347 max=1.0000 p50=0.0000 p95=0.0000 buckets=20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20
+[bench:stream1] ai_pop count=398 rate=5.3067 sum=0.0000 avg=0.0000 max=0.0000 p50=0.0000 p95=0.0000 buckets=5,6,5,5,6,5,5,6,5,5,5,5,5,6,5,5,6,5,6,5,5,6,5,5,5,5,6,5,6,5,5,6,5,5,6,5,5,6,5,5,6,5,5,6,4,6,5,5,5,6,5,6,5,5,5,6,5,5,5,6,5,6,6,5,5,6,5,5,5,6,5,6,5,5,5
+[bench:stream1] ai_total_ms count=398 rate=5.3067 sum=74913.2772 avg=188.2243 max=293.5815 p50=0.0000 p95=0.0000 buckets=5,6,5,5,6,5,5,6,5,5,5,5,5,6,5,5,6,5,6,5,5,6,5,5,5,5,6,5,6,5,5,6,5,5,6,5,5,6,5,5,6,5,5,6,4,6,5,5,5,6,5,6,5,5,5,6,5,5,5,6,5,6,6,5,5,6,5,5,5,6,5,6,5,5,5
+[bench:stream1] car count=734 rate=9.7867 sum=0.0000 avg=0.0000 max=0.0000 p50=0.0000 p95=0.0000 buckets=8,11,7,10,11,10,9,8,8,9,10,10,10,12,10,8,10,9,11,9,9,12,10,10,10,8,12,10,11,10,10,10,10,10,11,10,10,12,10,10,11,9,10,11,8,12,10,10,10,12,8,11,10,10,10,12,10,10,10,12,10,12,10,9,5,7,9,7,10,7,6,11,10,10,10
+[bench:stream1] decoded count=1500 rate=20.0000 sum=0.0000 avg=0.0000 max=0.0000 p50=0.0000 p95=0.0000 buckets=20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20
+[bench:stream1] detection_age_ms count=1500 rate=20.0000 sum=459550.0000 avg=306.3667 max=550.0000 p50=300.0000 p95=400.0000 buckets=20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20
+[bench:stream1] inference_postprocess_ms count=398 rate=5.3067 sum=73640.2807 avg=185.0258 max=291.2161 p50=0.0000 p95=0.0000 buckets=5,6,5,5,6,5,5,6,5,5,5,5,5,6,5,5,6,5,6,5,5,6,5,5,5,5,6,5,6,5,5,6,5,5,6,5,5,6,5,5,6,5,5,6,4,6,5,5,5,6,5,6,5,5,5,6,5,5,5,6,5,6,6,5,5,6,5,5,5,6,5,6,5,5,5
+[bench:stream1] input_interval_ms count=1500 rate=20.0000 sum=74993.7865 avg=49.9959 max=99.2833 p50=0.0000 p95=0.0000 buckets=20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20
+[bench:stream1] input_packets count=1500 rate=20.0000 sum=0.0000 avg=0.0000 max=0.0000 p50=0.0000 p95=0.0000 buckets=20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20
+[bench:stream1] overlay_ms count=1500 rate=20.0000 sum=16282.7317 avg=10.8552 max=35.8286 p50=0.0000 p95=0.0000 buckets=20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20
+[bench:stream1] person count=2321 rate=30.9467 sum=0.0000 avg=0.0000 max=0.0000 p50=0.0000 p95=0.0000 buckets=32,34,28,26,42,40,41,48,31,33,37,34,32,41,28,28,44,38,45,38,35,43,30,29,26,28,36,25,26,27,23,25,18,13,12,14,15,18,15,16,22,18,18,25,24,32,28,27,27,32,37,37,31,33,39,30,30,35,32,44,34,39,40,35,40,45,43,38,36,40,33,41,25,17,20
+[bench:stream1] preprocess_ms count=398 rate=5.3067 sum=1267.7766 avg=3.1854 max=18.8586 p50=0.0000 p95=0.0000 buckets=5,6,5,5,6,5,5,6,5,5,5,5,5,6,5,5,6,5,6,5,5,6,5,5,5,5,6,5,6,5,5,6,5,5,6,5,5,6,5,5,6,5,5,6,4,6,5,5,5,6,5,5,6,5,5,6,5,5,5,6,5,6,6,5,5,6,5,5,5,6,5,5,6,5,5
+[bench:stream1] publish_ms count=1500 rate=20.0000 sum=3997.5974 avg=2.6651 max=21.0324 p50=0.0000 p95=0.0000 buckets=20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20
+[bench:stream1] snapshot count=1500 rate=20.0000 sum=0.0000 avg=0.0000 max=0.0000 p50=0.0000 p95=0.0000 buckets=20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20
+[bench:stream1] video_depth count=1500 rate=20.0000 sum=1451.0000 avg=0.9673 max=1.0000 p50=0.0000 p95=0.0000 buckets=20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20
+[bench:stream1] video_drop count=1500 rate=20.0000 sum=0.0000 avg=0.0000 max=0.0000 p50=0.0000 p95=0.0000 buckets=20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20
+[profile-stream:stream1] begin
+[bench:stream1.rga] window=75 warmup=5 covered=87.777 clk_tck=100
+[bench:stream1.rga] color_ms count=398 rate=5.3067 sum=431.4961 avg=1.0842 max=11.4503 p50=0.0000 p95=0.0000 buckets=5,6,5,5,6,5,5,6,5,5,5,5,5,6,5,5,6,5,6,5,5,6,5,5,5,5,6,5,6,5,5,6,5,5,6,5,5,6,5,5,6,5,5,6,4,6,5,5,5,6,5,5,6,5,5,6,5,5,5,6,5,6,6,5,5,6,5,5,5,6,5,5,6,5,5
+[bench:stream1.rga] resize_ms count=398 rate=5.3067 sum=829.3099 avg=2.0837 max=17.5805 p50=0.0000 p95=0.0000 buckets=5,6,5,5,6,5,5,6,5,5,5,5,5,6,5,5,6,5,6,5,5,6,5,5,5,5,6,5,6,5,5,6,5,5,6,5,5,6,5,5,6,5,5,6,4,6,5,5,5,6,5,5,6,5,5,6,5,5,5,6,5,6,6,5,5,6,5,5,5,6,5,6,5,5,5
+[AI profile] RGA resize: count=449 avg=2.078 ms min=1.019 ms max=17.580 ms
+[AI profile] RGA NV12->RGB: count=449 avg=1.047 ms min=0.295 ms max=11.449 ms
+[AI profile] RGA preprocess total: count=449 avg=3.141 ms min=1.387 ms max=18.857 ms
+[bench:stream1.rknn] window=75 warmup=5 covered=87.777 clk_tck=100
+[bench:stream1.rknn] api_total_ms count=398 rate=5.3067 sum=72798.4965 avg=182.9108 max=287.5629 p50=0.0000 p95=0.0000 buckets=5,6,5,5,6,5,5,6,5,5,5,5,5,6,5,5,6,5,6,5,5,6,5,5,5,5,6,5,6,5,6,5,5,5,6,5,5,6,5,5,6,5,5,6,4,6,5,5,5,6,5,6,5,5,5,6,5,5,5,6,5,6,6,5,5,6,5,5,5,6,5,6,5,5,5
+[bench:stream1.rknn] candidate_ms count=398 rate=5.3067 sum=803.6491 avg=2.0192 max=14.2503 p50=0.0000 p95=0.0000 buckets=5,6,5,5,6,5,5,6,5,5,5,5,5,6,5,5,6,5,6,5,5,6,5,5,5,5,6,5,6,5,5,6,5,5,6,5,5,6,5,5,6,5,5,6,4,6,5,5,5,6,5,6,5,5,5,6,5,5,5,6,5,6,6,5,5,6,5,5,5,6,5,6,5,5,5
+[bench:stream1.rknn] inputs_set_ms count=398 rate=5.3067 sum=219.0292 avg=0.5503 max=12.5997 p50=0.0000 p95=0.0000 buckets=5,6,5,5,6,5,5,6,5,5,5,5,5,6,5,5,6,5,6,5,5,6,5,5,5,5,6,5,6,5,5,6,5,5,6,5,5,6,5,5,6,5,5,6,4,6,5,5,5,6,5,5,6,5,5,6,5,5,5,6,5,6,6,5,5,6,5,5,5,6,5,5,6,5,5
+[bench:stream1.rknn] nms_ms count=398 rate=5.3067 sum=25.8565 avg=0.0650 max=1.4566 p50=0.0000 p95=0.0000 buckets=5,6,5,5,6,5,5,6,5,5,5,5,5,6,5,5,6,5,6,5,5,6,5,5,5,5,6,5,6,5,5,6,5,5,6,5,5,6,5,5,6,5,5,6,4,6,5,5,5,6,5,6,5,5,5,6,5,5,5,6,5,6,6,5,5,6,5,5,5,6,5,6,5,5,5
+[bench:stream1.rknn] outputs_get_ms count=398 rate=5.3067 sum=3533.4076 avg=8.8779 max=25.6678 p50=0.0000 p95=0.0000 buckets=5,6,5,5,6,5,5,6,5,5,5,5,5,6,5,5,6,5,6,5,5,6,5,5,5,5,6,5,6,5,6,5,5,5,6,5,5,6,5,5,6,5,5,6,4,6,5,5,5,6,5,6,5,5,5,6,5,5,5,6,5,6,6,5,5,6,5,5,5,6,5,6,5,5,5
+[bench:stream1.rknn] postprocess_ms count=398 rate=5.3067 sum=833.5228 avg=2.0943 max=15.7153 p50=0.0000 p95=0.0000 buckets=5,6,5,5,6,5,5,6,5,5,5,5,5,6,5,5,6,5,6,5,5,6,5,5,5,5,6,5,6,5,5,6,5,5,6,5,5,6,5,5,6,5,5,6,4,6,5,5,5,6,5,6,5,5,5,6,5,5,5,6,5,6,6,5,5,6,5,5,5,6,5,6,5,5,5
+[bench:stream1.rknn] run_ms count=398 rate=5.3067 sum=69036.5864 avg=173.4588 max=278.1191 p50=0.0000 p95=0.0000 buckets=5,6,5,5,6,5,5,6,5,5,5,5,5,6,5,5,6,5,6,5,5,6,5,5,5,5,6,5,6,5,6,5,5,5,6,5,6,5,5,5,6,5,5,6,5,5,5,5,6,5,5,6,5,5,5,6,5,5,6,5,5,6,6,5,5,6,5,5,5,6,5,6,5,5,5
+[AI profile] rknn_inputs_set: count=449 avg=0.548 ms min=0.362 ms max=12.598 ms
+[AI profile] rknn_run: count=449 avg=173.168 ms min=97.714 ms max=278.118 ms
+[AI profile] rknn_outputs_get: count=449 avg=8.813 ms min=7.064 ms max=25.666 ms
+[AI profile] RKNN inference API total (inputs_set through outputs_get): count=449 avg=182.554 ms min=105.348 ms max=287.562 ms
+[AI profile] YOLO decode / candidate generation: count=449 avg=1.968 ms min=1.130 ms max=14.249 ms
+[AI profile] YOLO sort + NMS: count=449 avg=0.064 ms min=0.028 ms max=1.456 ms
+[AI profile] YOLO postprocess total: count=449 avg=2.043 ms min=1.170 ms max=15.715 ms
+[AI profile] RKNN runtime reported NPU run: count=449 avg=173.161 ms min=97.710 ms max=278.111 ms
+[AI profile] AI Pipeline total: count=449 avg=187.797 ms min=108.263 ms max=293.592 ms
+[profile-stream:stream1] end
+[stream1] pipeline completed: decoded=1716 processed=1700 ai_inference=449 video_fps=20.157 ai_fps=5.324 video_dropped=16 video_max_queue_depth=3 ai_dropped=1266 ai_max_queue_depth=1 rga_direct=449 rga_copied=0 overlay_frames=1682 overlay_detections=14931 ai_detections=3984 rtsp_reconnect_attempts=0 rtsp_reconnect_successes=0 rtmp_reconnect_attempts=0 rtmp_reconnect_successes=0
+[stream1] worker completed, decoded=1716 processed=1700 ai_inference=449 video_fps=20.157 ai_fps=5.324 video_dropped=16 ai_dropped=1266
+[bench:stream2] window=75 warmup=5 covered=87.809 clk_tck=100
+[bench:stream2] ai_completed count=402 rate=5.3600 sum=0.0000 avg=0.0000 max=0.0000 p50=0.0000 p95=0.0000 buckets=5,6,5,6,5,6,5,6,5,5,6,5,5,5,5,6,5,5,6,5,5,6,5,5,6,5,6,5,6,5,5,6,5,6,5,6,5,5,6,5,6,5,5,6,5,6,5,5,6,5,6,5,6,5,5,6,5,5,5,6,5,5,6,5,5,5,5,6,5,6,5,6,5,5,5
+[bench:stream2] ai_depth count=1500 rate=20.0000 sum=1500.0000 avg=1.0000 max=1.0000 p50=0.0000 p95=0.0000 buckets=20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20
+[bench:stream2] ai_drop count=1500 rate=20.0000 sum=1098.0000 avg=0.7320 max=1.0000 p50=0.0000 p95=0.0000 buckets=20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20
+[bench:stream2] ai_pop count=402 rate=5.3600 sum=0.0000 avg=0.0000 max=0.0000 p50=0.0000 p95=0.0000 buckets=5,6,5,6,5,6,5,6,5,5,6,5,5,5,5,6,5,5,6,5,5,6,5,5,6,5,6,5,6,5,5,6,5,6,5,6,5,5,6,5,6,5,5,6,5,6,5,5,6,5,6,5,6,5,5,6,5,5,5,6,5,5,6,5,5,5,5,6,5,6,5,6,5,5,5
+[bench:stream2] ai_total_ms count=402 rate=5.3600 sum=74956.3885 avg=186.4587 max=304.1322 p50=0.0000 p95=0.0000 buckets=5,6,5,6,5,6,5,6,5,5,6,5,5,5,5,6,5,5,6,5,5,6,5,5,6,5,6,5,6,5,5,6,5,6,5,6,5,5,6,5,6,5,5,6,5,6,5,5,6,5,6,5,6,5,5,6,5,5,5,6,5,5,6,5,5,5,5,6,5,6,5,6,5,5,5
+[bench:stream2] car count=734 rate=9.7867 sum=0.0000 avg=0.0000 max=0.0000 p50=0.0000 p95=0.0000 buckets=8,10,7,12,9,12,9,8,8,8,12,10,10,10,10,9,8,10,11,9,9,12,10,10,12,9,12,10,11,10,10,9,10,12,9,12,7,10,11,10,12,10,10,10,10,12,10,10,12,10,10,9,12,10,10,12,10,10,10,12,10,10,10,9,5,5,7,7,10,8,6,11,10,10,10
+[bench:stream2] decoded count=1500 rate=20.0000 sum=0.0000 avg=0.0000 max=0.0000 p50=0.0000 p95=0.0000 buckets=20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20
+[bench:stream2] detection_age_ms count=1500 rate=20.0000 sum=454950.0000 avg=303.3000 max=500.0000 p50=300.0000 p95=400.0000 buckets=20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20
+[bench:stream2] inference_postprocess_ms count=402 rate=5.3600 sum=73707.7085 avg=183.3525 max=301.5055 p50=0.0000 p95=0.0000 buckets=5,6,5,6,5,6,5,6,5,5,6,5,5,5,5,6,5,5,6,5,5,6,5,5,6,5,6,5,6,5,5,6,5,6,5,6,5,5,6,5,6,5,5,6,5,6,5,5,6,5,6,5,6,5,5,6,5,5,5,6,5,5,6,5,5,5,5,6,5,6,5,6,5,5,5
+[bench:stream2] input_interval_ms count=1500 rate=20.0000 sum=74993.3738 avg=49.9956 max=99.3650 p50=0.0000 p95=0.0000 buckets=20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20
+[bench:stream2] input_packets count=1500 rate=20.0000 sum=0.0000 avg=0.0000 max=0.0000 p50=0.0000 p95=0.0000 buckets=20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20
+[bench:stream2] overlay_ms count=1500 rate=20.0000 sum=15867.9799 avg=10.5787 max=34.4598 p50=0.0000 p95=0.0000 buckets=20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20
+[bench:stream2] person count=2350 rate=31.3333 sum=0.0000 avg=0.0000 max=0.0000 p50=0.0000 p95=0.0000 buckets=32,34,28,33,33,48,40,48,31,31,43,35,32,35,28,37,39,38,45,38,35,43,30,29,31,29,36,25,26,27,23,25,17,15,10,16,16,15,18,17,23,17,18,25,30,32,28,28,33,28,45,29,36,33,39,30,31,35,32,44,34,33,40,35,40,37,44,47,35,41,33,41,25,17,21
+[bench:stream2] preprocess_ms count=402 rate=5.3600 sum=1229.8540 avg=3.0593 max=18.5068 p50=0.0000 p95=0.0000 buckets=5,6,5,6,5,6,5,6,5,5,6,5,5,5,5,6,5,5,6,5,5,6,5,5,6,5,6,5,6,5,5,6,5,6,5,6,5,5,6,5,6,5,5,6,5,6,5,5,6,5,6,5,6,5,5,6,5,5,5,6,5,5,6,5,5,5,5,6,5,6,5,6,5,5,5
+[bench:stream2] publish_ms count=1500 rate=20.0000 sum=3717.7287 avg=2.4785 max=23.2423 p50=0.0000 p95=0.0000 buckets=20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20
+[bench:stream2] snapshot count=1500 rate=20.0000 sum=0.0000 avg=0.0000 max=0.0000 p50=0.0000 p95=0.0000 buckets=20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20
+[bench:stream2] video_depth count=1500 rate=20.0000 sum=1446.0000 avg=0.9640 max=2.0000 p50=0.0000 p95=0.0000 buckets=20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20
+[bench:stream2] video_drop count=1500 rate=20.0000 sum=0.0000 avg=0.0000 max=0.0000 p50=0.0000 p95=0.0000 buckets=20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20
+[profile-stream:stream2] begin
+[bench:stream2.rga] window=75 warmup=5 covered=87.811 clk_tck=100
+[bench:stream2.rga] color_ms count=402 rate=5.3600 sum=404.9369 avg=1.0073 max=10.4469 p50=0.0000 p95=0.0000 buckets=5,6,5,6,5,6,5,6,5,5,6,5,5,5,5,6,5,5,6,5,5,6,5,5,6,5,6,5,6,5,5,6,5,6,5,6,5,5,6,5,6,5,5,6,5,6,5,5,6,5,6,5,6,5,5,6,5,5,5,6,5,5,6,5,5,5,5,6,5,6,5,6,5,5,5
+[bench:stream2.rga] resize_ms count=402 rate=5.3600 sum=817.9833 avg=2.0348 max=17.3168 p50=0.0000 p95=0.0000 buckets=5,6,5,6,5,6,5,6,5,5,6,5,5,5,5,6,5,5,6,5,5,6,5,5,6,5,6,5,6,5,5,6,5,6,5,6,5,5,6,5,6,5,5,6,5,6,5,5,6,5,6,5,6,5,5,6,5,5,5,6,5,5,6,5,5,5,5,6,5,6,5,6,5,5,5
+[AI profile] RGA resize: count=454 avg=2.065 ms min=0.968 ms max=17.317 ms
+[AI profile] RGA NV12->RGB: count=454 avg=1.024 ms min=0.321 ms max=10.446 ms
+[AI profile] RGA preprocess total: count=454 avg=3.105 ms min=1.327 ms max=18.504 ms
+[bench:stream2.rknn] window=75 warmup=5 covered=87.811 clk_tck=100
+[bench:stream2.rknn] api_total_ms count=402 rate=5.3600 sum=72884.7867 avg=181.3054 max=300.0816 p50=0.0000 p95=0.0000 buckets=5,6,5,6,5,6,5,6,5,5,6,5,5,5,5,6,5,5,6,5,5,6,5,5,6,5,6,5,6,5,5,6,5,6,5,6,5,5,6,5,6,5,5,6,5,6,5,5,6,5,6,6,5,5,5,6,5,5,5,6,5,5,6,5,5,5,5,6,5,6,5,6,5,5,5
+[bench:stream2.rknn] candidate_ms count=402 rate=5.3600 sum=784.0917 avg=1.9505 max=12.3751 p50=0.0000 p95=0.0000 buckets=5,6,5,6,5,6,5,6,5,5,6,5,5,5,5,6,5,5,6,5,5,6,5,5,6,5,6,5,6,5,5,6,5,6,5,6,5,5,6,5,6,5,5,6,5,6,5,5,6,5,6,5,6,5,5,6,5,5,5,6,5,5,6,5,5,5,5,6,5,6,5,6,5,5,5
+[bench:stream2.rknn] inputs_set_ms count=402 rate=5.3600 sum=207.8633 avg=0.5171 max=1.9434 p50=0.0000 p95=0.0000 buckets=5,6,5,6,5,6,5,6,5,5,6,5,5,5,5,6,5,5,6,5,5,6,5,5,6,5,6,5,6,5,5,6,5,6,5,6,5,5,6,5,6,5,5,6,5,6,5,5,6,5,6,5,6,5,5,6,5,5,5,6,5,5,6,5,5,5,5,6,5,6,5,6,5,5,5
+[bench:stream2.rknn] nms_ms count=402 rate=5.3600 sum=26.8745 avg=0.0669 max=2.5002 p50=0.0000 p95=0.0000 buckets=5,6,5,6,5,6,5,6,5,5,6,5,5,5,5,6,5,5,6,5,5,6,5,5,6,5,6,5,6,5,5,6,5,6,5,6,5,5,6,5,6,5,5,6,5,6,5,5,6,5,6,5,6,5,5,6,5,5,5,6,5,5,6,5,5,5,5,6,5,6,5,6,5,5,5
+[bench:stream2.rknn] outputs_get_ms count=402 rate=5.3600 sum=3672.0825 avg=9.1345 max=27.5053 p50=0.0000 p95=0.0000 buckets=5,6,5,6,5,6,5,6,5,5,6,5,5,5,5,6,5,5,6,5,5,6,5,5,6,5,6,5,6,5,5,6,5,6,5,6,5,5,6,5,6,5,5,6,5,6,5,5,6,5,6,6,5,5,5,6,5,5,5,6,5,5,6,5,5,5,5,6,5,6,5,6,5,5,5
+[bench:stream2.rknn] postprocess_ms count=402 rate=5.3600 sum=814.8077 avg=2.0269 max=12.4489 p50=0.0000 p95=0.0000 buckets=5,6,5,6,5,6,5,6,5,5,6,5,5,5,5,6,5,5,6,5,5,6,5,5,6,5,6,5,6,5,5,6,5,6,5,6,5,5,6,5,6,5,5,6,5,6,5,5,6,5,6,5,6,5,5,6,5,5,5,6,5,5,6,5,5,5,5,6,5,6,5,6,5,5,5
+[bench:stream2.rknn] run_ms count=402 rate=5.3600 sum=68995.7347 avg=171.6312 max=282.2552 p50=0.0000 p95=0.0000 buckets=5,6,5,6,5,6,5,6,5,5,6,5,5,6,4,6,5,5,6,5,5,6,5,5,6,5,6,5,6,5,5,6,5,6,5,6,5,5,6,5,6,5,5,6,5,6,5,5,6,5,6,6,5,5,5,6,5,5,5,6,5,5,6,5,5,5,5,6,5,6,5,6,5,5,5
+[AI profile] rknn_inputs_set: count=454 avg=0.520 ms min=0.355 ms max=2.991 ms
+[AI profile] rknn_run: count=454 avg=171.014 ms min=76.906 ms max=282.254 ms
+[AI profile] rknn_outputs_get: count=454 avg=9.065 ms min=7.065 ms max=27.504 ms
+[AI profile] RKNN inference API total (inputs_set through outputs_get): count=454 avg=180.635 ms min=84.495 ms max=300.081 ms
+[AI profile] YOLO decode / candidate generation: count=454 avg=1.943 ms min=1.163 ms max=12.375 ms
+[AI profile] YOLO sort + NMS: count=45[flv @ 0x7f98000b70] Failed to update header with correct duration.
+[flv @ 0x7f98000b70] Failed to update header with correct filesize.
+4 avg=0.065 ms min=0.028 ms max=2.499 ms
+[AI profile] YOLO postprocess total: count=454 avg=2.017 ms min=1.201 ms max=12.448 ms
+[AI profile] RKNN runtime reported NPU run: count=454 avg=171.007 ms min=76.900 ms max=282.248 ms
+[AI profile] AI Pipeline total: count=454 avg=185.807 ms min=88.856 ms max=304.144 ms
+[profile-stream:stream2] end
+[stream2] pipeline completed: decoded=1716 processed=1700 ai_inference=454 video_fps=20.154 ai_fps=5.381 video_dropped=16 video_max_queue_depth=3 ai_dropped=1261 ai_max_queue_depth=1 rga_direct=454 rga_copied=0 overlay_frames=1682 overlay_detections=14915 ai_detections=4023 rtsp_reconnect_attempts=0 rtsp_reconnect_successes=0 rtmp_reconnect_attempts=0 rtmp_reconnect_successes=0
+[stream2] worker completed, decoded=1716 processed=1700 ai_inference=454 video_fps=20.154 ai_fps=5.381 video_dropped=16 ai_dropped=1261
+[bench:mosaic] window=75 warmup=5 covered=87.856 clk_tck=100
+[bench:mosaic] compose_ms count=1500 rate=20.0000 sum=9412.4868 avg=6.2750 max=37.4450 p50=0.0000 p95=0.0000 buckets=20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20
+[bench:mosaic] encode_ms count=1500 rate=20.0000 sum=11736.9519 avg=7.8246 max=36.2548 p50=0.0000 p95=0.0000 buckets=20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20
+[bench:mosaic] encoded count=1500 rate=20.0000 sum=0.0000 avg=0.0000 max=0.0000 p50=0.0000 p95=0.0000 buckets=20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20
+[bench:mosaic] tile0_updates count=1497 rate=19.9600 sum=0.0000 avg=0.0000 max=0.0000 p50=0.0000 p95=0.0000 buckets=20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,19,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,19,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,19,20,20,20,20,20
+[bench:mosaic] tile1_updates count=1498 rate=19.9733 sum=0.0000 avg=0.0000 max=0.0000 p50=0.0000 p95=0.0000 buckets=20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,19,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,19,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20
+[bench:mosaic] tile2_updates count=1497 rate=19.9600 sum=0.0000 avg=0.0000 max=0.0000 p50=0.0000 p95=0.0000 buckets=20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,19,20,19,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,19,20,20,20,20,20,20,20,20
+[bench:mosaic] tile3_updates count=1495 rate=19.9333 sum=0.0000 avg=0.0000 max=0.0000 p50=0.0000 p95=0.0000 buckets=20,20,20,20,20,20,20,20,20,20,19,20,20,19,20,20,20,19,20,20,20,20,20,20,20,20,20,19,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,19,20
+[bench:mosaic] write_ms count=1500 rate=20.0000 sum=1194.6382 avg=0.7964 max=27.6838 p50=0.0000 p95=0.0000 buckets=20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20
+[bench:mosaic] written count=1500 rate=20.0000 sum=0.0000 avg=0.0000 max=0.0000 p50=0.0000 p95=0.0000 buckets=20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20
+MosaicCompositor stopped: output_frames=1757 output_fps=20.002
+PipelineManager summary:
+  stream0: success, decoded=1711 processed=1700 ai_inference=445 video_fps=20.215 ai_fps=5.292 video_dropped=11 video_max_queue_depth=3 ai_dropped=1265 ai_max_queue_depth=1 rga_direct=445 rga_copied=0, detail=completed
+  stream1: success, decoded=1716 processed=1700 ai_inference=449 video_fps=20.157 ai_fps=5.324 video_dropped=16 video_max_queue_depth=3 ai_dropped=1266 ai_max_queue_depth=1 rga_direct=449 rga_copied=0, detail=completed
+  stream2: success, decoded=1716 processed=1700 ai_inference=454 video_fps=20.154 ai_fps=5.381 video_dropped=16 video_max_queue_depth=3 ai_dropped=1261 ai_max_queue_depth=1 rga_direct=454 rga_copied=0, detail=completed
+  stream3: success, decoded=1711 processed=1700 ai_inference=447 video_fps=20.210 ai_fps=5.311 video_dropped=11 video_max_queue_depth=3 ai_dropped=1263 ai_max_queue_depth=1 rga_direct=447 rga_copied=0, detail=completed
+PipelineManager completed: 4/4 streams succeeded
+Mosaic summary: output_frames=1757 output_fps=20.002 failed=false

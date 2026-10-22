@@ -1,0 +1,56 @@
+{
+  "test_date": "2026-10-20",
+  "scope": "host audit; board not assumed",
+  "board_target": "root@192.168.50.20",
+  "source_probe": {
+    "programs": [],
+    "streams": [
+      {
+        "codec_name": "h264",
+        "width": 768,
+        "height": 576,
+        "r_frame_rate": "10/1",
+        "avg_frame_rate": "10/1",
+        "nb_frames": "795"
+      }
+    ],
+    "format": {
+      "duration": "79.500000"
+    }
+  },
+  "source_sha256": "1fa008d32b20b08c84b0b301fbcb0cc158af9a1618865ede4171951166ca513d",
+  "commands": {
+    "branch": {
+      "returncode": 0,
+      "output": "main\n"
+    },
+    "commit": {
+      "returncode": 0,
+      "output": "22f0e51e53df701eac87aa5bfc38c850690edcdc\n"
+    },
+    "status": {
+      "returncode": 0,
+      "output": " M src/main.cpp\n?? tests/\n"
+    },
+    "user_diff": {
+      "returncode": 0,
+      "output": "diff --git a/src/main.cpp b/src/main.cpp\nindex 71140c0..068d100 100644\n--- a/src/main.cpp\n+++ b/src/main.cpp\n@@ -246,8 +246,8 @@ int main(int argc, char* argv[])\n \n     // FFmpeg 网络全局初始化必须覆盖 RTSP 输入和 RTMP 输出的整个生命周期。\n     avformat_network_init();\n-    signal(SIGPIPE, SIG_IGN);\n-\n+    signal(SIGPIPE, SIG_IGN);//当程序发生“管道断裂”（SIGPIPE）时，直接忽略这个信号，不要终止进程。\n+    \n     bool success = false;\n     // 三种模式互斥：--config、以 --stream 开头的多路 CLI、单路位置参数。\n     if(strcmp(argv[1], \"--config\") == 0)\n"
+    },
+    "host_network": {
+      "returncode": 0,
+      "output": "lo               UNKNOWN        127.0.0.1/8 ::1/128 \nens33            UP             192.168.191.134/24 fe80::20c:29ff:fe65:1024/64 \nens38            UP             192.168.50.10/24 fe80::20c:29ff:fe65:102e/64 \n"
+    },
+    "neighbors": {
+      "returncode": 0,
+      "output": "192.168.50.2 dev ens38  FAILED\n192.168.191.254 dev ens33 lladdr 00:50:56:fa:65:a4 STALE\n192.168.191.1 dev ens33 lladdr 00:50:56:c0:00:08 REACHABLE\n192.168.191.2 dev ens33 lladdr 00:50:56:e2:e5:53 REACHABLE\n"
+    },
+    "board_access": {
+      "returncode": 255,
+      "output": "ssh: connect to host 192.168.50.20 port 22: No route to host\n"
+    }
+  },
+  "sha256": {
+    "build-release/ai_stream_demo": "a786126b2dac8e4433183ede8857cc9a48a51e83bd62d64ee0093c8ca99cd973",
+    "model/yolov5n_320_int8.rknn": "dc9a7ccdb8469e44d5f95b492b8887e9ba6604ca5242687a7e363fbe1534f6bd"
+  }
+}

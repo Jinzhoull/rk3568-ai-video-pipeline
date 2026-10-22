@@ -10,6 +10,7 @@
 #include <vector>
 
 #include "common.h"
+#include "benchmark_stats.h"
 #include "rtmp_sink.h"
 #include "stream_encoder.h"
 
@@ -102,6 +103,7 @@ private:
     static int evenFloor(int value);
 
     MosaicConfig config_;
+    BenchmarkStats benchmark_;
     std::vector<std::string> stream_names_;
     std::vector<std::unique_ptr<Snapshot>> snapshots_;
     MosaicLayout layout_;

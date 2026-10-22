@@ -1,0 +1,58 @@
+{
+  "url": "rtsp://127.0.0.1:18554/bench/input",
+  "decoded_frames": 300,
+  "startup_inclusive_wall_rate_fps": 32.47180023568702,
+  "steady_observer_rate_fps": 29.876429266581294,
+  "steady_observed_seconds": 8.166973295999924,
+  "progress_events": [
+    [
+      2.9695479189999787,
+      1
+    ],
+    [
+      4.010564258000159,
+      56
+    ],
+    [
+      5.011130763999972,
+      86
+    ],
+    [
+      6.015329909000229,
+      116
+    ],
+    [
+      7.046638677999908,
+      147
+    ],
+    [
+      8.04863547900004,
+      177
+    ],
+    [
+      9.045417425000323,
+      207
+    ],
+    [
+      10.046416791999945,
+      237
+    ],
+    [
+      11.080053491999934,
+      268
+    ],
+    [
+      12.111000755000077,
+      299
+    ],
+    [
+      12.177537554000082,
+      300
+    ]
+  ],
+  "returncode": 0,
+  "errors": "",
+  "visual_acceptance": "pending",
+  "unique_hashes": 300,
+  "scope": "Ubuntu tool smoke test ONLY; no RK3568 application or NPU ran"
+}

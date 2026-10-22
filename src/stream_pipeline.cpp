@@ -4,6 +4,7 @@
 #include <stdio.h>
 #include <string.h>
 #include <thread>
+#include <cmath>
 
 #include "mosaic_compositor.h"
 
@@ -98,6 +99,7 @@ bool StreamPipeline::run(
     size_t mosaic_stream_index)
 {
     config_ = config;
+    benchmark_.start(config.name);
     mosaic_compositor_ = mosaic_compositor;
     mosaic_stream_index_ = mosaic_stream_index;
     frame_count_ = 0;
@@ -180,6 +182,8 @@ bool StreamPipeline::run(
             return false;
     }
 
+    detector_.setBenchmarkName(config_.name);
+    rga_processor_.setBenchmarkName(config_.name);
     if(!detector_.loadModel(config_.model_path, config_.labels_path))
         return false;
 
@@ -249,9 +253,14 @@ bool StreamPipeline::run(
     if(mosaic_compositor_)
         mosaic_compositor_->invalidate(mosaic_stream_index_);
 
+    benchmark_.dump();
+    flockfile(stdout);
+    printf("[profile-stream:%s] begin\n", name());
     rga_processor_.printProfilingStats();
     detector_.printProfilingStats();
     printLatencyStats("AI Pipeline total", ai_pipeline_stats_);
+    printf("[profile-stream:%s] end\n", name());
+    funlockfile(stdout);
 
     const bool pipeline_failed = failed || decode_failed_ ||
                                  inference_failed_ || frame_count_ == 0 ||
@@ -391,6 +400,7 @@ void StreamPipeline::decodeLoop()
     std::vector<uint8_t> packet_data;
     int64_t packet_pts = 0;
     int64_t packet_dts = 0;
+    BenchmarkStats::Clock::time_point last_packet_time = BenchmarkStats::Clock::now();
 
     while(!stop_requested_)
     {
@@ -416,6 +426,9 @@ void StreamPipeline::decodeLoop()
         }
 
         bool packet_accepted = false;
+        benchmark_.add("input_packets");
+        benchmark_.latency("input_interval_ms", last_packet_time);
+        last_packet_time = BenchmarkStats::Clock::now();
         while(!stop_requested_ && !packet_accepted)
         {
             DecoderSendStatus send_status = decoder_.sendPacket(
@@ -441,6 +454,7 @@ void StreamPipeline::decodeLoop()
             }
             else
             {
+                benchmark_.add("decoder_send_error");
                 decode_failed_ = true;
                 break;
             }
@@ -664,14 +678,17 @@ void StreamPipeline::inferenceLoop()
         const uint64_t input_generation = input_generation_.load();
         const std::chrono::steady_clock::time_point pipeline_start =
             std::chrono::steady_clock::now();
+        benchmark_.add("ai_pop");
         uint8_t* rgb_data = nullptr;
         size_t rgb_size = 0;
         if(!rga_processor_.process(frame, rgb_data, rgb_size))
         {
             frame_failed = true;
         }
+        benchmark_.latency("preprocess_ms", pipeline_start);
 
         std::vector<Detection> detections;
+        const auto inference_start = BenchmarkStats::Clock::now();
         if(!frame_failed && !detector_.inference(
             rgb_data,
             rgb_size,
@@ -684,6 +701,19 @@ void StreamPipeline::inferenceLoop()
 
         if(!frame_failed)
         {
+            benchmark_.latency("inference_postprocess_ms", inference_start);
+            benchmark_.latency("ai_total_ms", pipeline_start);
+            benchmark_.add("ai_completed");
+            for(const Detection& detection : detections)
+            {
+                if(detection.label == "person") benchmark_.add("person");
+                if(detection.label == "car") benchmark_.add("car");
+                if(!std::isfinite(detection.x1) || !std::isfinite(detection.y1) ||
+                   !std::isfinite(detection.x2) || !std::isfinite(detection.y2) ||
+                   detection.x1 < 0 || detection.y1 < 0 ||
+                   detection.x2 >= frame.width || detection.y2 >= frame.height)
+                    benchmark_.add("invalid_detection");
+            }
             ai_pipeline_stats_.add(
                 std::chrono::steady_clock::now() - pipeline_start);
 
@@ -769,10 +799,19 @@ bool StreamPipeline::queueDecodedFrames(int timeout_ms)
             }
 
             ++decoded_frame_count_;
+            benchmark_.add("decoded");
+            const BoundedQueueStats video_before = frame_queue_->stats();
+            const BoundedQueueStats ai_before = inference_queue_->stats();
             if(!frame_queue_->push(std::move(video_frame)))
                 return false;
             if(!inference_queue_->push(std::move(inference_frame)))
                 return false;
+            const BoundedQueueStats video_after = frame_queue_->stats();
+            const BoundedQueueStats ai_after = inference_queue_->stats();
+            benchmark_.add("video_depth", video_after.current_depth);
+            benchmark_.add("ai_depth", ai_after.current_depth);
+            benchmark_.add("video_drop", video_after.dropped - video_before.dropped);
+            benchmark_.add("ai_drop", ai_after.dropped - ai_before.dropped);
         }
         else
         {
@@ -804,10 +843,15 @@ bool StreamPipeline::processVideoFrame(const VideoFrame& frame)
         const std::vector<Detection> detections =
             latestDetectionsForFrame(frame, detection_pts);
         VideoFrame overlay_frame = {};
+        const auto overlay_start = BenchmarkStats::Clock::now();
         if(!overlay_.draw(frame, detections, overlay_frame))
             return false;
+        benchmark_.latency("overlay_ms", overlay_start);
+        const auto publish_start = BenchmarkStats::Clock::now();
         if(!mosaic_compositor_->publish(mosaic_stream_index_, overlay_frame))
             return false;
+        benchmark_.latency("publish_ms", publish_start);
+        benchmark_.add("snapshot");
 
         ++frame_count_;
         const std::chrono::steady_clock::time_point now =
@@ -1075,6 +1119,10 @@ std::vector<Detection> StreamPipeline::latestDetectionsForFrame(
         return std::vector<Detection>();
     }
 
+    const int fps = config_.input_type == "camera" ? 1000 : source_.fps();
+    if(fps > 0)
+        benchmark_.add("detection_age_ms",
+            static_cast<double>(frame.pts - latest_detection_.source_pts) * 1000.0 / fps);
     return latest_detection_.detections;
 }
 

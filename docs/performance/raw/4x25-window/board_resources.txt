@@ -1,0 +1,680 @@
+CLK_TCK unavailable
+CPU_COUNT 4
+APP_PID 6014
+SAMPLE 3215.76
+cpu  44772 0 9547 1227967 74 0 2429 0 0 0
+6014 (ai_stream_demo) R 6013 733 733 0 -1 4194304 353 0 0 0 1 0 0 0 20 0 1 0 321574 40927232 1120 18446744073709551615 4194304 4368216 549117221968 0 0 0 0 6 0 0 0 0 17 2 0 0 0 0 0 4434760 4437504 990724096 549117222500 549117222561 549117222561 549117222887 0
+VmHWM:	    5840 kB
+VmRSS:	    5840 kB
+Threads:	1
+TEMP /sys/class/thermal/thermal_zone0/temp 52500
+TEMP /sys/class/thermal/thermal_zone1/temp 49444
+LOAD /sys/kernel/debug/rknpu/load
+NPU load:  0%
+LOAD /sys/kernel/debug/rkrga/load
+num of scheduler = 1
+================= load ==================
+scheduler[0]: rga2
+	 load = 0%
+-----------------------------------
+SAMPLE 3216.81
+cpu  44824 0 9559 1228318 74 0 2431 0 0 0
+6014 (ai_stream_demo) S 6013 733 733 0 -1 1077936128 4445 0 1 0 55 9 0 0 20 0 15 0 321574 593059840 6372 18446744073709551615 4194304 4368216 549117221968 0 0 0 0 4102 0 0 0 0 17 2 0 0 0 0 0 4434760 4437504 990724096 549117222500 549117222561 549117222561 549117222887 0
+VmHWM:	   25488 kB
+VmRSS:	   25488 kB
+Threads:	15
+TEMP /sys/class/thermal/thermal_zone0/temp 53125
+TEMP /sys/class/thermal/thermal_zone1/temp 49444
+LOAD /sys/kernel/debug/rknpu/load
+NPU load:  0%
+LOAD /sys/kernel/debug/rkrga/load
+num of scheduler = 1
+================= load ==================
+scheduler[0]: rga2
+	 load = 0%
+-----------------------------------
+SAMPLE 3217.87
+cpu  44880 0 9564 1228667 74 0 2433 0 0 0
+6014 (ai_stream_demo) S 6013 733 733 0 -1 1077936128 5442 0 1 0 117 10 0 0 20 0 15 0 321574 592605184 6938 18446744073709551615 4194304 4368216 549117221968 0 0 0 0 4102 0 0 0 0 17 2 0 0 0 0 0 4434760 4437504 990724096 549117222500 549117222561 549117222561 549117222887 0
+VmHWM:	   28260 kB
+VmRSS:	   27752 kB
+Threads:	15
+TEMP /sys/class/thermal/thermal_zone0/temp 53125
+TEMP /sys/class/thermal/thermal_zone1/temp 50000
+LOAD /sys/kernel/debug/rknpu/load
+NPU load:  0%
+LOAD /sys/kernel/debug/rkrga/load
+num of scheduler = 1
+================= load ==================
+scheduler[0]: rga2
+	 load = 0%
+-----------------------------------
+SAMPLE 3218.92
+cpu  44899 0 9581 1229046 74 0 2435 0 0 0
+6014 (ai_stream_demo) S 6013 733 733 0 -1 1077936128 10845 0 3 0 136 26 0 0 20 0 23 0 321574 1228124160 12994 18446744073709551615 4194304 4368216 549117221968 0 0 0 0 4102 0 0 0 0 17 2 0 0 0 0 0 4434760 4437504 990724096 549117222500 549117222561 549117222561 549117222887 0
+VmHWM:	   51976 kB
+VmRSS:	   51976 kB
+Threads:	23
+TEMP /sys/class/thermal/thermal_zone0/temp 53125
+TEMP /sys/class/thermal/thermal_zone1/temp 49444
+LOAD /sys/kernel/debug/rknpu/load
+NPU load:  0%
+LOAD /sys/kernel/debug/rkrga/load
+num of scheduler = 1
+================= load ==================
+scheduler[0]: rga2
+	 load = 0%
+-----------------------------------
+SAMPLE 3219.98
+cpu  45063 0 9622 1229254 74 0 2440 0 0 0
+6014 (ai_stream_demo) S 6013 733 733 0 -1 1077936128 19184 0 3 0 300 56 0 0 20 0 23 0 321574 1812848640 17808 18446744073709551615 4194304 4368216 549117221968 0 0 0 0 4102 0 0 0 0 17 2 0 0 0 0 0 4434760 4437504 990724096 549117222500 549117222561 549117222561 549117222887 0
+VmHWM:	   71232 kB
+VmRSS:	   71232 kB
+Threads:	23
+TEMP /sys/class/thermal/thermal_zone0/temp 55000
+TEMP /sys/class/thermal/thermal_zone1/temp 50000
+LOAD /sys/kernel/debug/rknpu/load
+NPU load: 50%
+LOAD /sys/kernel/debug/rkrga/load
+num of scheduler = 1
+================= load ==================
+scheduler[0]: rga2
+	 load = 15%
+-----------------------------------
+	 process 12: pid = 6014, name: ./ai_stream_demo --config /tmp/ai-benchmark.jCgIPR/case.yaml
+SAMPLE 3221.04
+cpu  45242 0 9648 1229464 74 0 2447 0 0 0
+6014 (ai_stream_demo) S 6013 733 733 0 -1 1077936128 19189 0 3 0 487 74 0 0 20 0 23 0 321574 1812848640 17808 18446744073709551615 4194304 4368216 549117221968 0 0 0 0 4102 0 0 0 0 17 2 0 0 0 0 0 4434760 4437504 990724096 549117222500 549117222561 549117222561 549117222887 0
+VmHWM:	   71232 kB
+VmRSS:	   71232 kB
+Threads:	23
+TEMP /sys/class/thermal/thermal_zone0/temp 55555
+TEMP /sys/class/thermal/thermal_zone1/temp 51250
+LOAD /sys/kernel/debug/rknpu/load
+NPU load: 87%
+LOAD /sys/kernel/debug/rkrga/load
+num of scheduler = 1
+================= load ==================
+scheduler[0]: rga2
+	 load = 20%
+-----------------------------------
+	 process 12: pid = 6014, name: ./ai_stream_demo --config /tmp/ai-benchmark.jCgIPR/case.yaml
+SAMPLE 3222.14
+cpu  45443 0 9676 1229660 74 0 2452 0 0 0
+6014 (ai_stream_demo) S 6013 733 733 0 -1 1077936128 19520 0 3 0 689 93 0 0 20 0 23 0 321574 1812848640 18074 18446744073709551615 4194304 4368216 549117221968 0 0 0 0 4102 0 0 0 0 17 2 0 0 0 0 0 4434760 4437504 990724096 549117222500 549117222561 549117222561 549117222887 0
+VmHWM:	   72296 kB
+VmRSS:	   72296 kB
+Threads:	23
+TEMP /sys/class/thermal/thermal_zone0/temp 56111
+TEMP /sys/class/thermal/thermal_zone1/temp 51250
+LOAD /sys/kernel/debug/rknpu/load
+NPU load: 87%
+LOAD /sys/kernel/debug/rkrga/load
+num of scheduler = 1
+================= load ==================
+scheduler[0]: rga2
+	 load = 20%
+-----------------------------------
+	 process 12: pid = 6014, name: ./ai_stream_demo --config /tmp/ai-benchmark.jCgIPR/case.yaml
+SAMPLE 3223.22
+cpu  45625 0 9706 1229869 74 0 2456 0 0 0
+6014 (ai_stream_demo) S 6013 733 733 0 -1 1077936128 19524 0 3 0 873 111 0 0 20 0 23 0 321574 1812848640 18074 18446744073709551615 4194304 4368216 549117221968 0 0 0 0 4102 0 0 0 0 17 2 0 0 0 0 0 4434760 4437504 990724096 549117222500 549117222561 549117222561 549117222887 0
+VmHWM:	   72296 kB
+VmRSS:	   72296 kB
+Threads:	23
+TEMP /sys/class/thermal/thermal_zone0/temp 56111
+TEMP /sys/class/thermal/thermal_zone1/temp 51250
+LOAD /sys/kernel/debug/rknpu/load
+NPU load: 88%
+LOAD /sys/kernel/debug/rkrga/load
+num of scheduler = 1
+================= load ==================
+scheduler[0]: rga2
+	 load = 19%
+-----------------------------------
+	 process 12: pid = 6014, name: ./ai_stream_demo --config /tmp/ai-benchmark.jCgIPR/case.yaml
+SAMPLE 3224.30
+cpu  45819 0 9736 1230072 74 0 2459 0 0 0
+6014 (ai_stream_demo) S 6013 733 733 0 -1 1077936128 19553 0 3 0 1067 132 0 0 20 0 23 0 321574 1812848640 18074 18446744073709551615 4194304 4368216 549117221968 0 0 0 0 4102 0 0 0 0 17 2 0 0 0 0 0 4434760 4437504 990724096 549117222500 549117222561 549117222561 549117222887 0
+VmHWM:	   72296 kB
+VmRSS:	   72296 kB
+Threads:	23
+TEMP /sys/class/thermal/thermal_zone0/temp 56111
+TEMP /sys/class/thermal/thermal_zone1/temp 51250
+LOAD /sys/kernel/debug/rknpu/load
+NPU load: 87%
+LOAD /sys/kernel/debug/rkrga/load
+num of scheduler = 1
+================= load ==================
+scheduler[0]: rga2
+	 load = 20%
+-----------------------------------
+	 process 12: pid = 6014, name: ./ai_stream_demo --config /tmp/ai-benchmark.jCgIPR/case.yaml
+SAMPLE 3225.40
+cpu  46016 0 9761 1230281 74 0 2463 0 0 0
+6014 (ai_stream_demo) S 6013 733 733 0 -1 1077936128 19553 0 3 0 1269 150 0 0 20 0 23 0 321574 1812848640 18074 18446744073709551615 4194304 4368216 549117221968 0 0 0 0 4102 0 0 0 0 17 2 0 0 0 0 0 4434760 4437504 990724096 549117222500 549117222561 549117222561 549117222887 0
+VmHWM:	   72296 kB
+VmRSS:	   72296 kB
+Threads:	23
+TEMP /sys/class/thermal/thermal_zone0/temp 56666
+TEMP /sys/class/thermal/thermal_zone1/temp 52500
+LOAD /sys/kernel/debug/rknpu/load
+NPU load: 89%
+LOAD /sys/kernel/debug/rkrga/load
+num of scheduler = 1
+================= load ==================
+scheduler[0]: rga2
+	 load = 20%
+-----------------------------------
+	 process 12: pid = 6014, name: ./ai_stream_demo --config /tmp/ai-benchmark.jCgIPR/case.yaml
+SAMPLE 3226.48
+cpu  46197 0 9792 1230487 74 0 2467 0 0 0
+6014 (ai_stream_demo) S 6013 733 733 0 -1 1077936128 19591 0 3 0 1450 171 0 0 20 0 23 0 321574 1812848640 18140 18446744073709551615 4194304 4368216 549117221968 0 0 0 0 4102 0 0 0 0 17 2 0 0 0 0 0 4434760 4437504 990724096 549117222500 549117222561 549117222561 549117222887 0
+VmHWM:	   72560 kB
+VmRSS:	   72560 kB
+Threads:	23
+TEMP /sys/class/thermal/thermal_zone0/temp 56111
+TEMP /sys/class/thermal/thermal_zone1/temp 51875
+LOAD /sys/kernel/debug/rknpu/load
+NPU load: 87%
+LOAD /sys/kernel/debug/rkrga/load
+num of scheduler = 1
+================= load ==================
+scheduler[0]: rga2
+	 load = 20%
+-----------------------------------
+	 process 12: pid = 6014, name: ./ai_stream_demo --config /tmp/ai-benchmark.jCgIPR/case.yaml
+SAMPLE 3227.58
+cpu  46398 0 9817 1230690 74 0 2475 0 0 0
+6014 (ai_stream_demo) S 6013 733 733 0 -1 1077936128 19591 0 3 0 1651 187 0 0 20 0 23 0 321574 1812848640 18140 18446744073709551615 4194304 4368216 549117221968 0 0 0 0 4102 0 0 0 0 17 2 0 0 0 0 0 4434760 4437504 990724096 549117222500 549117222561 549117222561 549117222887 0
+VmHWM:	   72560 kB
+VmRSS:	   72560 kB
+Threads:	23
+TEMP /sys/class/thermal/thermal_zone0/temp 56111
+TEMP /sys/class/thermal/thermal_zone1/temp 51875
+LOAD /sys/kernel/debug/rknpu/load
+NPU load: 88%
+LOAD /sys/kernel/debug/rkrga/load
+num of scheduler = 1
+================= load ==================
+scheduler[0]: rga2
+	 load = 20%
+-----------------------------------
+	 process 12: pid = 6014, name: ./ai_stream_demo --config /tmp/ai-benchmark.jCgIPR/case.yaml
+SAMPLE 3228.65
+cpu  46594 0 9849 1230883 74 0 2480 0 0 0
+6014 (ai_stream_demo) S 6013 733 733 0 -1 1077936128 19614 0 3 0 1850 208 0 0 20 0 23 0 321574 1812848640 18140 18446744073709551615 4194304 4368216 549117221968 0 0 0 0 4102 0 0 0 0 17 2 0 0 0 0 0 4434760 4437504 990724096 549117222500 549117222561 549117222561 549117222887 0
+VmHWM:	   72560 kB
+VmRSS:	   72560 kB
+Threads:	23
+TEMP /sys/class/thermal/thermal_zone0/temp 56666
+TEMP /sys/class/thermal/thermal_zone1/temp 51875
+LOAD /sys/kernel/debug/rknpu/load
+NPU load: 88%
+LOAD /sys/kernel/debug/rkrga/load
+num of scheduler = 1
+================= load ==================
+scheduler[0]: rga2
+	 load = 20%
+-----------------------------------
+	 process 12: pid = 6014, name: ./ai_stream_demo --config /tmp/ai-benchmark.jCgIPR/case.yaml
+SAMPLE 3229.71
+cpu  46782 0 9871 1231088 74 0 2485 0 0 0
+6014 (ai_stream_demo) S 6013 733 733 0 -1 1077936128 19645 0 3 0 2040 222 0 0 20 0 23 0 321574 1812848640 18140 18446744073709551615 4194304 4368216 549117221968 0 0 0 0 4102 0 0 0 0 17 2 0 0 0 0 0 4434760 4437504 990724096 549117222500 549117222561 549117222561 549117222887 0
+VmHWM:	   72560 kB
+VmRSS:	   72560 kB
+Threads:	23
+TEMP /sys/class/thermal/thermal_zone0/temp 56666
+TEMP /sys/class/thermal/thermal_zone1/temp 52500
+LOAD /sys/kernel/debug/rknpu/load
+NPU load: 86%
+LOAD /sys/kernel/debug/rkrga/load
+num of scheduler = 1
+================= load ==================
+scheduler[0]: rga2
+	 load = 19%
+-----------------------------------
+	 process 12: pid = 6014, name: ./ai_stream_demo --config /tmp/ai-benchmark.jCgIPR/case.yaml
+SAMPLE 3230.80
+cpu  46979 0 9895 1231302 74 0 2489 0 0 0
+6014 (ai_stream_demo) S 6013 733 733 0 -1 1077936128 19653 0 3 0 2237 237 0 0 20 0 23 0 321574 1812848640 18140 18446744073709551615 4194304 4368216 549117221968 0 0 0 0 4102 0 0 0 0 17 2 0 0 0 0 0 4434760 4437504 990724096 549117222500 549117222561 549117222561 549117222887 0
+VmHWM:	   72560 kB
+VmRSS:	   72560 kB
+Threads:	23
+TEMP /sys/class/thermal/thermal_zone0/temp 57222
+TEMP /sys/class/thermal/thermal_zone1/temp 52500
+LOAD /sys/kernel/debug/rknpu/load
+NPU load: 87%
+LOAD /sys/kernel/debug/rkrga/load
+num of scheduler = 1
+================= load ==================
+scheduler[0]: rga2
+	 load = 20%
+-----------------------------------
+	 process 12: pid = 6014, name: ./ai_stream_demo --config /tmp/ai-benchmark.jCgIPR/case.yaml
+SAMPLE 3231.90
+cpu  47178 0 9927 1231504 74 0 2494 0 0 0
+6014 (ai_stream_demo) S 6013 733 733 0 -1 1077936128 19657 0 3 0 2440 259 0 0 20 0 23 0 321574 1812848640 18140 18446744073709551615 4194304 4368216 549117221968 0 0 0 0 4102 0 0 0 0 17 2 0 0 0 0 0 4434760 4437504 990724096 549117222500 549117222561 549117222561 549117222887 0
+VmHWM:	   72560 kB
+VmRSS:	   72560 kB
+Threads:	23
+TEMP /sys/class/thermal/thermal_zone0/temp 57222
+TEMP /sys/class/thermal/thermal_zone1/temp 52500
+LOAD /sys/kernel/debug/rknpu/load
+NPU load: 86%
+LOAD /sys/kernel/debug/rkrga/load
+num of scheduler = 1
+================= load ==================
+scheduler[0]: rga2
+	 load = 20%
+-----------------------------------
+	 process 12: pid = 6014, name: ./ai_stream_demo --config /tmp/ai-benchmark.jCgIPR/case.yaml
+SAMPLE 3233.01
+cpu  47361 0 9955 1231715 74 0 2496 0 0 0
+6014 (ai_stream_demo) S 6013 733 733 0 -1 1077936128 19657 0 3 0 2626 278 0 0 20 0 23 0 321574 1812848640 18140 18446744073709551615 4194304 4368216 549117221968 0 0 0 0 4102 0 0 0 0 17 2 0 0 0 0 0 4434760 4437504 990724096 549117222500 549117222561 549117222561 549117222887 0
+VmHWM:	   72560 kB
+VmRSS:	   72560 kB
+Threads:	23
+TEMP /sys/class/thermal/thermal_zone0/temp 57222
+TEMP /sys/class/thermal/thermal_zone1/temp 52500
+LOAD /sys/kernel/debug/rknpu/load
+NPU load: 87%
+LOAD /sys/kernel/debug/rkrga/load
+num of scheduler = 1
+================= load ==================
+scheduler[0]: rga2
+	 load = 20%
+-----------------------------------
+	 process 12: pid = 6014, name: ./ai_stream_demo --config /tmp/ai-benchmark.jCgIPR/case.yaml
+SAMPLE 3234.08
+cpu  47550 0 9984 1231916 74 0 2499 0 0 0
+6014 (ai_stream_demo) S 6013 733 733 0 -1 1077936128 19660 0 3 0 2818 299 0 0 20 0 23 0 321574 1812848640 18140 18446744073709551615 4194304 4368216 549117221968 0 0 0 0 4102 0 0 0 0 17 2 0 0 0 0 0 4434760 4437504 990724096 549117222500 549117222561 549117222561 549117222887 0
+VmHWM:	   72560 kB
+VmRSS:	   72560 kB
+Threads:	23
+TEMP /sys/class/thermal/thermal_zone0/temp 56666
+TEMP /sys/class/thermal/thermal_zone1/temp 52500
+LOAD /sys/kernel/debug/rknpu/load
+NPU load: 89%
+LOAD /sys/kernel/debug/rkrga/load
+num of scheduler = 1
+================= load ==================
+scheduler[0]: rga2
+	 load = 20%
+-----------------------------------
+	 process 12: pid = 6014, name: ./ai_stream_demo --config /tmp/ai-benchmark.jCgIPR/case.yaml
+SAMPLE 3235.17
+cpu  47745 0 10013 1232119 74 0 2504 0 0 0
+6014 (ai_stream_demo) S 6013 733 733 0 -1 1077936128 19660 0 3 0 3007 322 0 0 20 0 23 0 321574 1812848640 18140 18446744073709551615 4194304 4368216 549117221968 0 0 0 0 4102 0 0 0 0 17 2 0 0 0 0 0 4434760 4437504 990724096 549117222500 549117222561 549117222561 549117222887 0
+VmHWM:	   72560 kB
+VmRSS:	   72560 kB
+Threads:	23
+TEMP /sys/class/thermal/thermal_zone0/temp 57222
+TEMP /sys/class/thermal/thermal_zone1/temp 52500
+LOAD /sys/kernel/debug/rknpu/load
+NPU load: 85%
+LOAD /sys/kernel/debug/rkrga/load
+num of scheduler = 1
+================= load ==================
+scheduler[0]: rga2
+	 load = 19%
+-----------------------------------
+	 process 12: pid = 6014, name: ./ai_stream_demo --config /tmp/ai-benchmark.jCgIPR/case.yaml
+SAMPLE 3236.25
+cpu  47941 0 10042 1232319 74 0 2507 0 0 0
+6014 (ai_stream_demo) S 6013 733 733 0 -1 1077936128 19660 0 3 0 3207 342 0 0 20 0 23 0 321574 1812848640 18140 18446744073709551615 4194304 4368216 549117221968 0 0 0 0 4102 0 0 0 0 17 2 0 0 0 0 0 4434760 4437504 990724096 549117222500 549117222561 549117222561 549117222887 0
+VmHWM:	   72560 kB
+VmRSS:	   72560 kB
+Threads:	23
+TEMP /sys/class/thermal/thermal_zone0/temp 57222
+TEMP /sys/class/thermal/thermal_zone1/temp 52500
+LOAD /sys/kernel/debug/rknpu/load
+NPU load: 90%
+LOAD /sys/kernel/debug/rkrga/load
+num of scheduler = 1
+================= load ==================
+scheduler[0]: rga2
+	 load = 20%
+-----------------------------------
+	 process 12: pid = 6014, name: ./ai_stream_demo --config /tmp/ai-benchmark.jCgIPR/case.yaml
+SAMPLE 3237.34
+cpu  48138 0 10070 1232525 74 0 2511 0 0 0
+6014 (ai_stream_demo) S 6013 733 733 0 -1 1077936128 19660 0 3 0 3396 361 0 0 20 0 23 0 321574 1812848640 18140 18446744073709551615 4194304 4368216 549117221968 0 0 0 0 4102 0 0 0 0 17 2 0 0 0 0 0 4434760 4437504 990724096 549117222500 549117222561 549117222561 549117222887 0
+VmHWM:	   72560 kB
+VmRSS:	   72560 kB
+Threads:	23
+TEMP /sys/class/thermal/thermal_zone0/temp 57222
+TEMP /sys/class/thermal/thermal_zone1/temp 52500
+LOAD /sys/kernel/debug/rknpu/load
+NPU load: 88%
+LOAD /sys/kernel/debug/rkrga/load
+num of scheduler = 1
+================= load ==================
+scheduler[0]: rga2
+	 load = 20%
+-----------------------------------
+	 process 12: pid = 6014, name: ./ai_stream_demo --config /tmp/ai-benchmark.jCgIPR/case.yaml
+SAMPLE 3238.43
+cpu  48330 0 10097 1232731 74 0 2518 0 0 0
+6014 (ai_stream_demo) S 6013 733 733 0 -1 1077936128 19660 0 3 0 3601 380 0 0 20 0 23 0 321574 1812848640 18140 18446744073709551615 4194304 4368216 549117221968 0 0 0 0 4102 0 0 0 0 17 2 0 0 0 0 0 4434760 4437504 990724096 549117222500 549117222561 549117222561 549117222887 0
+VmHWM:	   72560 kB
+VmRSS:	   72560 kB
+Threads:	23
+TEMP /sys/class/thermal/thermal_zone0/temp 57222
+TEMP /sys/class/thermal/thermal_zone1/temp 52500
+LOAD /sys/kernel/debug/rknpu/load
+NPU load: 87%
+LOAD /sys/kernel/debug/rkrga/load
+num of scheduler = 1
+================= load ==================
+scheduler[0]: rga2
+	 load = 19%
+-----------------------------------
+	 process 12: pid = 6014, name: ./ai_stream_demo --config /tmp/ai-benchmark.jCgIPR/case.yaml
+SAMPLE 3239.54
+cpu  48531 0 10121 1232938 74 0 2523 0 0 0
+6014 (ai_stream_demo) S 6013 733 733 0 -1 1077936128 19669 0 3 0 3795 395 0 0 20 0 23 0 321574 1812848640 18140 18446744073709551615 4194304 4368216 549117221968 0 0 0 0 4102 0 0 0 0 17 2 0 0 0 0 0 4434760 4437504 990724096 549117222500 549117222561 549117222561 549117222887 0
+VmHWM:	   72560 kB
+VmRSS:	   72560 kB
+Threads:	23
+TEMP /sys/class/thermal/thermal_zone0/temp 57222
+TEMP /sys/class/thermal/thermal_zone1/temp 52500
+LOAD /sys/kernel/debug/rknpu/load
+NPU load: 88%
+LOAD /sys/kernel/debug/rkrga/load
+num of scheduler = 1
+================= load ==================
+scheduler[0]: rga2
+	 load = 20%
+-----------------------------------
+	 process 12: pid = 6014, name: ./ai_stream_demo --config /tmp/ai-benchmark.jCgIPR/case.yaml
+SAMPLE 3240.63
+cpu  48732 0 10151 1233141 74 0 2529 0 0 0
+6014 (ai_stream_demo) S 6013 733 733 0 -1 1077936128 19669 0 3 0 3994 414 0 0 20 0 23 0 321574 1812848640 18140 18446744073709551615 4194304 4368216 549117221968 0 0 0 0 4102 0 0 0 0 17 2 0 0 0 0 0 4434760 4437504 990724096 549117222500 549117222561 549117222561 549117222887 0
+VmHWM:	   72560 kB
+VmRSS:	   72560 kB
+Threads:	23
+TEMP /sys/class/thermal/thermal_zone0/temp 57222
+TEMP /sys/class/thermal/thermal_zone1/temp 52500
+LOAD /sys/kernel/debug/rknpu/load
+NPU load: 87%
+LOAD /sys/kernel/debug/rkrga/load
+num of scheduler = 1
+================= load ==================
+scheduler[0]: rga2
+	 load = 20%
+-----------------------------------
+	 process 12: pid = 6014, name: ./ai_stream_demo --config /tmp/ai-benchmark.jCgIPR/case.yaml
+SAMPLE 3241.70
+cpu  48920 0 10179 1233343 74 0 2534 0 0 0
+6014 (ai_stream_demo) S 6013 733 733 0 -1 1077936128 19669 0 3 0 4187 431 0 0 20 0 23 0 321574 1812848640 18140 18446744073709551615 4194304 4368216 549117221968 0 0 0 0 4102 0 0 0 0 17 2 0 0 0 0 0 4434760 4437504 990724096 549117222500 549117222561 549117222561 549117222887 0
+VmHWM:	   72560 kB
+VmRSS:	   72560 kB
+Threads:	23
+TEMP /sys/class/thermal/thermal_zone0/temp 57777
+TEMP /sys/class/thermal/thermal_zone1/temp 52500
+LOAD /sys/kernel/debug/rknpu/load
+NPU load: 88%
+LOAD /sys/kernel/debug/rkrga/load
+num of scheduler = 1
+================= load ==================
+scheduler[0]: rga2
+	 load = 20%
+-----------------------------------
+	 process 12: pid = 6014, name: ./ai_stream_demo --config /tmp/ai-benchmark.jCgIPR/case.yaml
+SAMPLE 3242.79
+cpu  49110 0 10206 1233551 74 0 2538 0 0 0
+6014 (ai_stream_demo) S 6013 733 733 0 -1 1077936128 19677 0 3 0 4392 447 0 0 20 0 23 0 321574 1812848640 18140 18446744073709551615 4194304 4368216 549117221968 0 0 0 0 4102 0 0 0 0 17 2 0 0 0 0 0 4434760 4437504 990724096 549117222500 549117222561 549117222561 549117222887 0
+VmHWM:	   72560 kB
+VmRSS:	   72560 kB
+Threads:	23
+TEMP /sys/class/thermal/thermal_zone0/temp 57777
+TEMP /sys/class/thermal/thermal_zone1/temp 53125
+LOAD /sys/kernel/debug/rknpu/load
+NPU load: 85%
+LOAD /sys/kernel/debug/rkrga/load
+num of scheduler = 1
+================= load ==================
+scheduler[0]: rga2
+	 load = 20%
+-----------------------------------
+	 process 12: pid = 6014, name: ./ai_stream_demo --config /tmp/ai-benchmark.jCgIPR/case.yaml
+SAMPLE 3243.89
+cpu  49311 0 10234 1233753 74 0 2542 0 0 0
+6014 (ai_stream_demo) S 6013 733 733 0 -1 1077936128 19679 0 3 0 4581 465 0 0 20 0 23 0 321574 1812848640 18140 18446744073709551615 4194304 4368216 549117221968 0 0 0 0 4102 0 0 0 0 17 2 0 0 0 0 0 4434760 4437504 990724096 549117222500 549117222561 549117222561 549117222887 0
+VmHWM:	   72560 kB
+VmRSS:	   72560 kB
+Threads:	23
+TEMP /sys/class/thermal/thermal_zone0/temp 57222
+TEMP /sys/class/thermal/thermal_zone1/temp 52500
+LOAD /sys/kernel/debug/rknpu/load
+NPU load: 87%
+LOAD /sys/kernel/debug/rkrga/load
+num of scheduler = 1
+================= load ==================
+scheduler[0]: rga2
+	 load = 20%
+-----------------------------------
+	 process 12: pid = 6014, name: ./ai_stream_demo --config /tmp/ai-benchmark.jCgIPR/case.yaml
+SAMPLE 3245.00
+cpu  49507 0 10263 1233959 74 0 2545 0 0 0
+6014 (ai_stream_demo) S 6013 733 733 0 -1 1077936128 19679 0 3 0 4784 483 0 0 20 0 23 0 321574 1812848640 18140 18446744073709551615 4194304 4368216 549117221968 0 0 0 0 4102 0 0 0 0 17 2 0 0 0 0 0 4434760 4437504 990724096 549117222500 549117222561 549117222561 549117222887 0
+VmHWM:	   72560 kB
+VmRSS:	   72560 kB
+Threads:	23
+TEMP /sys/class/thermal/thermal_zone0/temp 57222
+TEMP /sys/class/thermal/thermal_zone1/temp 53125
+LOAD /sys/kernel/debug/rknpu/load
+NPU load: 86%
+LOAD /sys/kernel/debug/rkrga/load
+num of scheduler = 1
+================= load ==================
+scheduler[0]: rga2
+	 load = 20%
+-----------------------------------
+	 process 12: pid = 6014, name: ./ai_stream_demo --config /tmp/ai-benchmark.jCgIPR/case.yaml
+SAMPLE 3246.08
+cpu  49703 0 10291 1234155 74 0 2549 0 0 0
+6014 (ai_stream_demo) S 6013 733 733 0 -1 1077936128 19687 0 3 0 4983 500 0 0 20 0 23 0 321574 1812848640 18140 18446744073709551615 4194304 4368216 549117221968 0 0 0 0 4102 0 0 0 0 17 2 0 0 0 0 0 4434760 4437504 990724096 549117222500 549117222561 549117222561 549117222887 0
+VmHWM:	   72560 kB
+VmRSS:	   72560 kB
+Threads:	23
+TEMP /sys/class/thermal/thermal_zone0/temp 57222
+TEMP /sys/class/thermal/thermal_zone1/temp 53125
+LOAD /sys/kernel/debug/rknpu/load
+NPU load: 89%
+LOAD /sys/kernel/debug/rkrga/load
+num of scheduler = 1
+================= load ==================
+scheduler[0]: rga2
+	 load = 20%
+-----------------------------------
+	 process 12: pid = 6014, name: ./ai_stream_demo --config /tmp/ai-benchmark.jCgIPR/case.yaml
+SAMPLE 3247.14
+cpu  49896 0 10318 1234356 74 0 2551 0 0 0
+6014 (ai_stream_demo) S 6013 733 733 0 -1 1077936128 19687 0 3 0 5177 516 0 0 20 0 23 0 321574 1812848640 18140 18446744073709551615 4194304 4368216 549117221968 0 0 0 0 4102 0 0 0 0 17 2 0 0 0 0 0 4434760 4437504 990724096 549117222500 549117222561 549117222561 549117222887 0
+VmHWM:	   72560 kB
+VmRSS:	   72560 kB
+Threads:	23
+TEMP /sys/class/thermal/thermal_zone0/temp 57222
+TEMP /sys/class/thermal/thermal_zone1/temp 53125
+LOAD /sys/kernel/debug/rknpu/load
+NPU load: 85%
+LOAD /sys/kernel/debug/rkrga/load
+num of scheduler = 1
+================= load ==================
+scheduler[0]: rga2
+	 load = 20%
+-----------------------------------
+	 process 12: pid = 6014, name: ./ai_stream_demo --config /tmp/ai-benchmark.jCgIPR/case.yaml
+SAMPLE 3248.21
+cpu  50098 0 10349 1234546 74 0 2555 0 0 0
+6014 (ai_stream_demo) S 6013 733 733 0 -1 1077936128 19727 0 3 0 5376 539 0 0 20 0 23 0 321574 1812848640 18140 18446744073709551615 4194304 4368216 549117221968 0 0 0 0 4102 0 0 0 0 17 2 0 0 0 0 0 4434760 4437504 990724096 549117222500 549117222561 549117222561 549117222887 0
+VmHWM:	   72560 kB
+VmRSS:	   72560 kB
+Threads:	23
+TEMP /sys/class/thermal/thermal_zone0/temp 57222
+TEMP /sys/class/thermal/thermal_zone1/temp 53125
+LOAD /sys/kernel/debug/rknpu/load
+NPU load: 88%
+LOAD /sys/kernel/debug/rkrga/load
+num of scheduler = 1
+================= load ==================
+scheduler[0]: rga2
+	 load = 20%
+-----------------------------------
+	 process 12: pid = 6014, name: ./ai_stream_demo --config /tmp/ai-benchmark.jCgIPR/case.yaml
+SAMPLE 3249.28
+cpu  50294 0 10377 1234744 74 0 2559 0 0 0
+6014 (ai_stream_demo) S 6013 733 733 0 -1 1077936128 19727 0 3 0 5571 560 0 0 20 0 23 0 321574 1812848640 18140 18446744073709551615 4194304 4368216 549117221968 0 0 0 0 4102 0 0 0 0 17 2 0 0 0 0 0 4434760 4437504 990724096 549117222500 549117222561 549117222561 549117222887 0
+VmHWM:	   72560 kB
+VmRSS:	   72560 kB
+Threads:	23
+TEMP /sys/class/thermal/thermal_zone0/temp 57222
+TEMP /sys/class/thermal/thermal_zone1/temp 53125
+LOAD /sys/kernel/debug/rknpu/load
+NPU load: 90%
+LOAD /sys/kernel/debug/rkrga/load
+num of scheduler = 1
+================= load ==================
+scheduler[0]: rga2
+	 load = 20%
+-----------------------------------
+	 process 12: pid = 6014, name: ./ai_stream_demo --config /tmp/ai-benchmark.jCgIPR/case.yaml
+SAMPLE 3250.38
+cpu  50493 0 10411 1234938 74 0 2561 0 0 0
+6014 (ai_stream_demo) S 6013 733 733 0 -1 1077936128 19728 0 3 0 5763 583 0 0 20 0 23 0 321574 1812848640 18140 18446744073709551615 4194304 4368216 549117221968 0 0 0 0 4102 0 0 0 0 17 2 0 0 0 0 0 4434760 4437504 990724096 549117222500 549117222561 549117222561 549117222887 0
+VmHWM:	   72560 kB
+VmRSS:	   72560 kB
+Threads:	23
+TEMP /sys/class/thermal/thermal_zone0/temp 57777
+TEMP /sys/class/thermal/thermal_zone1/temp 53125
+LOAD /sys/kernel/debug/rknpu/load
+NPU load: 90%
+LOAD /sys/kernel/debug/rkrga/load
+num of scheduler = 1
+================= load ==================
+scheduler[0]: rga2
+	 load = 20%
+-----------------------------------
+	 process 12: pid = 6014, name: ./ai_stream_demo --config /tmp/ai-benchmark.jCgIPR/case.yaml
+SAMPLE 3251.45
+cpu  50679 0 10436 1235144 74 0 2565 0 0 0
+6014 (ai_stream_demo) S 6013 733 733 0 -1 1077936128 19728 0 3 0 5951 601 0 0 20 0 23 0 321574 1812848640 18140 18446744073709551615 4194304 4368216 549117221968 0 0 0 0 4102 0 0 0 0 17 2 0 0 0 0 0 4434760 4437504 990724096 549117222500 549117222561 549117222561 549117222887 0
+VmHWM:	   72560 kB
+VmRSS:	   72560 kB
+Threads:	23
+TEMP /sys/class/thermal/thermal_zone0/temp 57222
+TEMP /sys/class/thermal/thermal_zone1/temp 53125
+LOAD /sys/kernel/debug/rknpu/load
+NPU load: 87%
+LOAD /sys/kernel/debug/rkrga/load
+num of scheduler = 1
+================= load ==================
+scheduler[0]: rga2
+	 load = 20%
+-----------------------------------
+	 process 12: pid = 6014, name: ./ai_stream_demo --config /tmp/ai-benchmark.jCgIPR/case.yaml
+SAMPLE 3252.55
+cpu  50875 0 10467 1235352 74 0 2569 0 0 0
+6014 (ai_stream_demo) S 6013 733 733 0 -1 1077936128 19728 0 3 0 6145 624 0 0 20 0 23 0 321574 1812848640 18140 18446744073709551615 4194304 4368216 549117221968 0 0 0 0 4102 0 0 0 0 17 2 0 0 0 0 0 4434760 4437504 990724096 549117222500 549117222561 549117222561 549117222887 0
+VmHWM:	   72560 kB
+VmRSS:	   72560 kB
+Threads:	23
+TEMP /sys/class/thermal/thermal_zone0/temp 57222
+TEMP /sys/class/thermal/thermal_zone1/temp 53125
+LOAD /sys/kernel/debug/rknpu/load
+NPU load: 89%
+LOAD /sys/kernel/debug/rkrga/load
+num of scheduler = 1
+================= load ==================
+scheduler[0]: rga2
+	 load = 20%
+-----------------------------------
+	 process 12: pid = 6014, name: ./ai_stream_demo --config /tmp/ai-benchmark.jCgIPR/case.yaml
+SAMPLE 3253.63
+cpu  51066 0 10488 1235564 74 0 2573 0 0 0
+6014 (ai_stream_demo) S 6013 733 733 0 -1 1077936128 19728 0 3 0 6335 635 0 0 20 0 23 0 321574 1812848640 18140 18446744073709551615 4194304 4368216 549117221968 0 0 0 0 4102 0 0 0 0 17 2 0 0 0 0 0 4434760 4437504 990724096 549117222500 549117222561 549117222561 549117222887 0
+VmHWM:	   72560 kB
+VmRSS:	   72560 kB
+Threads:	23
+TEMP /sys/class/thermal/thermal_zone0/temp 57777
+TEMP /sys/class/thermal/thermal_zone1/temp 53125
+LOAD /sys/kernel/debug/rknpu/load
+NPU load: 87%
+LOAD /sys/kernel/debug/rkrga/load
+num of scheduler = 1
+================= load ==================
+scheduler[0]: rga2
+	 load = 20%
+-----------------------------------
+	 process 12: pid = 6014, name: ./ai_stream_demo --config /tmp/ai-benchmark.jCgIPR/case.yaml
+SAMPLE 3254.75
+cpu  51266 0 10520 1235772 74 0 2577 0 0 0
+6014 (ai_stream_demo) S 6013 733 733 0 -1 1077936128 19765 0 3 0 6539 658 0 0 20 0 23 0 321574 1812848640 18206 18446744073709551615 4194304 4368216 549117221968 0 0 0 0 4102 0 0 0 0 17 2 0 0 0 0 0 4434760 4437504 990724096 549117222500 549117222561 549117222561 549117222887 0
+VmHWM:	   72824 kB
+VmRSS:	   72824 kB
+Threads:	23
+TEMP /sys/class/thermal/thermal_zone0/temp 57777
+TEMP /sys/class/thermal/thermal_zone1/temp 53125
+LOAD /sys/kernel/debug/rknpu/load
+NPU load: 86%
+LOAD /sys/kernel/debug/rkrga/load
+num of scheduler = 1
+================= load ==================
+scheduler[0]: rga2
+	 load = 20%
+-----------------------------------
+	 process 12: pid = 6014, name: ./ai_stream_demo --config /tmp/ai-benchmark.jCgIPR/case.yaml
+SAMPLE 3255.83
+cpu  51449 0 10546 1235984 74 0 2582 0 0 0
+6014 (ai_stream_demo) S 6013 733 733 0 -1 1077936128 19779 0 3 0 6716 678 0 0 20 0 23 0 321574 1812848640 18206 18446744073709551615 4194304 4368216 549117221968 0 0 0 0 4102 0 0 0 0 17 2 0 0 0 0 0 4434760 4437504 990724096 549117222500 549117222561 549117222561 549117222887 0
+VmHWM:	   72824 kB
+VmRSS:	   72824 kB
+Threads:	23
+TEMP /sys/class/thermal/thermal_zone0/temp 57222
+TEMP /sys/class/thermal/thermal_zone1/temp 53125
+LOAD /sys/kernel/debug/rknpu/load
+NPU load: 87%
+LOAD /sys/kernel/debug/rkrga/load
+num of scheduler = 1
+================= load ==================
+scheduler[0]: rga2
+	 load = 19%
+-----------------------------------
+	 process 12: pid = 6014, name: ./ai_stream_demo --config /tmp/ai-benchmark.jCgIPR/case.yaml
+SAMPLE 3256.92
+cpu  51644 0 10575 1236187 74 0 2586 0 0 0
+6014 (ai_stream_demo) S 6013 733 733 0 -1 1077936128 19779 0 3 0 6912 699 0 0 20 0 23 0 321574 1812848640 18206 18446744073709551615 4194304 4368216 549117221968 0 0 0 0 4102 0 0 0 0 17 2 0 0 0 0 0 4434760 4437504 990724096 549117222500 549117222561 549117222561 549117222887 0
+VmHWM:	   72824 kB
+VmRSS:	   72824 kB
+Threads:	23
+TEMP /sys/class/thermal/thermal_zone0/temp 57222
+TEMP /sys/class/thermal/thermal_zone1/temp 53125
+LOAD /sys/kernel/debug/rknpu/load
+NPU load: 88%
+LOAD /sys/kernel/debug/rkrga/load
+num of scheduler = 1
+================= load ==================
+scheduler[0]: rga2
+	 load = 20%
+-----------------------------------
+	 process 12: pid = 6014, name: ./ai_stream_demo --config /tmp/ai-benchmark.jCgIPR/case.yaml
+SAMPLE 3257.99
+cpu  51832 0 10604 1236385 74 0 2591 0 0 0
+6014 (ai_stream_demo) S 6013 733 733 0 -1 1077936128 19791 0 3 0 7108 717 0 0 20 0 23 0 321574 1812848640 18206 18446744073709551615 4194304 4368216 549117221968 0 0 0 0 4102 0 0 0 0 17 2 0 0 0 0 0 4434760 4437504 990724096 549117222500 549117222561 549117222561 549117222887 0
+VmHWM:	   72824 kB
+VmRSS:	   72824 kB
+Threads:	23
+TEMP /sys/class/thermal/thermal_zone0/temp 57777
+TEMP /sys/class/thermal/thermal_zone1/temp 53125
+LOAD /sys/kernel/debug/rknpu/load
+NPU load: 87%
+LOAD /sys/kernel/debug/rkrga/load
+num of scheduler = 1
+================= load ==================
+scheduler[0]: rga2
+	 load = 20%
+-----------------------------------
+	 process 12: pid = 6014, name: ./ai_stream_demo --config /tmp/ai-benchmark.jCgIPR/case.yaml
+APP_EXIT 0

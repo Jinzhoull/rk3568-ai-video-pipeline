@@ -1,0 +1,18 @@
+2026/10/20 17:56:42 INF MediaMTX v1.20.1, linux, amd64
+2026/10/20 17:56:42 INF configuration loaded from /home/jzl/RK3568/workspace/ai_stream_demo/docs/performance/raw/2026-10-20-host-smoke-v2/mediamtx.yml
+2026/10/20 17:56:42 INF [RTSP] started with listeners on :18554 (TCP/RTSP)
+2026/10/20 17:56:43 INF [RTSP] [conn 127.0.0.1:48522] opened
+2026/10/20 17:56:43 INF [RTSP] [session 9bea900f] created by 127.0.0.1:48522
+2026/10/20 17:56:43 INF [path bench/input] stream is available and online, 1 track (H264)
+2026/10/20 17:56:43 INF [RTSP] [session 9bea900f] is publishing to path 'bench/input'
+2026/10/20 17:56:43 INF [path bench/input] RTP packets are too big (1460 > 1440), remuxing them into smaller ones
+2026/10/20 17:56:45 INF [RTSP] [conn 127.0.0.1:42766] opened
+2026/10/20 17:56:45 INF [RTSP] [session 08ae21e7] created by 127.0.0.1:42766
+2026/10/20 17:56:45 INF [RTSP] [session 08ae21e7] is reading from path 'bench/input', with TCP, 1 track (H264)
+2026/10/20 17:56:57 INF [RTSP] [session 08ae21e7] destroyed: torn down by 127.0.0.1:42766
+2026/10/20 17:56:57 INF [RTSP] [conn 127.0.0.1:42766] closed: EOF
+2026/10/20 17:56:57 INF [RTSP] [session 9bea900f] destroyed: torn down by 127.0.0.1:48522
+2026/10/20 17:56:57 INF [RTSP] [conn 127.0.0.1:48522] closed: EOF
+2026/10/20 17:56:57 INF shutting down gracefully
+2026/10/20 17:56:57 INF [RTSP] closing
+2026/10/20 17:56:57 INF waiting for running hooks

@@ -8,6 +8,7 @@
 #include <vector>
 
 #include "common.h"
+#include "benchmark_stats.h"
 #include "rknn_api.h"
 
 /**
@@ -20,6 +21,8 @@
 class RKNNDetector
 {
 public:
+    /** @brief 设置可选基准输出名称，不影响模型和推理参数。 */
+    void setBenchmarkName(const std::string& name) { benchmark_.start(name + ".rknn"); }
     /** @brief 构造空 RKNN context 和空性能统计。 */
     RKNNDetector();
     /** @brief 销毁 RKNN context，释放 Runtime 内部模型和 NPU 资源。 */
@@ -67,6 +70,7 @@ private:
     static float intersectionOverUnion(const Detection& lhs, const Detection& rhs);
 
     rknn_context context_;
+    mutable BenchmarkStats benchmark_;
     rknn_input_output_num io_count_;
     rknn_tensor_attr input_attribute_;
     std::vector<rknn_tensor_attr> output_attributes_;

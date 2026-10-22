@@ -1,0 +1,28 @@
+{
+  "streams": 4,
+  "target_fps": 20,
+  "warmup_seconds": 5,
+  "observation_seconds": 30,
+  "board": "root@192.168.50.20",
+  "source_probe": {
+    "programs": [],
+    "streams": [
+      {
+        "codec_name": "h264",
+        "width": 768,
+        "height": 576,
+        "r_frame_rate": "20/1",
+        "avg_frame_rate": "20/1",
+        "nb_frames": "1590"
+      }
+    ],
+    "format": {
+      "duration": "79.500000"
+    }
+  },
+  "source_sha256": "3e483e9cbb9079801c91d45528c12084df38ec12bd92147f6e3f1b29119763c4",
+  "local_binary_sha256": "dba0428f4d019e767626551736d8f4a7ba5f09c4e8c3f5c0d29278a3c5b705a8",
+  "app_sha256_output": "dba0428f4d019e767626551736d8f4a7ba5f09c4e8c3f5c0d29278a3c5b705a8  ai_stream_demo\ndc9a7ccdb8469e44d5f95b492b8887e9ba6604ca5242687a7e363fbe1534f6bd  model/yolov5n_320_int8.rknn\n",
+  "mode": "mosaic 1024x768; output FPS matches test tier",
+  "result_status": "requires review; lifetime AI summary includes warmup"
+}

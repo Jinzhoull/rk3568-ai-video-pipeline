@@ -246,8 +246,8 @@ int main(int argc, char* argv[])
 
     // FFmpeg 网络全局初始化必须覆盖 RTSP 输入和 RTMP 输出的整个生命周期。
     avformat_network_init();
-    signal(SIGPIPE, SIG_IGN);
-
+    signal(SIGPIPE, SIG_IGN);//当程序发生“管道断裂”（SIGPIPE）时，直接忽略这个信号，不要终止进程。
+    
     bool success = false;
     // 三种模式互斥：--config、以 --stream 开头的多路 CLI、单路位置参数。
     if(strcmp(argv[1], "--config") == 0)

@@ -1,0 +1,611 @@
+CLK_TCK unavailable
+APP_PID 1429
+SAMPLE 2557.64
+cpu  606 0 1209 1019548 61 0 102 0 0 0
+1429 (ai_stream_demo) D 1428 733 733 0 -1 4194304 122 0 17 0 0 0 0 0 20 0 1 0 255763 35520512 423 18446744073709551615 4194304 4344648 549135384336 0 0 0 0 6 0 1 0 0 17 0 0 0 0 0 0 4410184 4412856 466255872 549135388306 549135388367 549135388367 549135388647 0
+VmHWM:	    1924 kB
+VmRSS:	    1924 kB
+Threads:	1
+TEMP /sys/class/thermal/thermal_zone0/temp 45000
+TEMP /sys/class/thermal/thermal_zone1/temp 41875
+LOAD /sys/kernel/debug/rknpu/load
+NPU load:  0%
+LOAD /sys/kernel/debug/rkrga/load
+num of scheduler = 1
+================= load ==================
+scheduler[0]: rga2
+	 load = 0%
+-----------------------------------
+SAMPLE 2558.70
+cpu  642 0 1221 1019903 71 0 104 0 0 0
+1429 (ai_stream_demo) S 1428 733 733 0 -1 1077936128 4385 0 243 0 37 9 0 0 20 0 15 0 255763 593059840 6395 18446744073709551615 4194304 4344648 549135384336 0 0 0 0 4102 0 0 0 0 17 0 0 0 0 0 0 4410184 4412856 466255872 549135388306 549135388367 549135388367 549135388647 0
+VmHWM:	   25580 kB
+VmRSS:	   25580 kB
+Threads:	15
+TEMP /sys/class/thermal/thermal_zone0/temp 45000
+TEMP /sys/class/thermal/thermal_zone1/temp 42500
+LOAD /sys/kernel/debug/rknpu/load
+NPU load:  0%
+LOAD /sys/kernel/debug/rkrga/load
+num of scheduler = 1
+================= load ==================
+scheduler[0]: rga2
+	 load = 0%
+-----------------------------------
+SAMPLE 2559.75
+cpu  683 0 1230 1020268 71 0 105 0 0 0
+1429 (ai_stream_demo) S 1428 733 733 0 -1 1077936128 5424 0 247 0 81 13 0 0 20 0 15 0 255763 592822272 6957 18446744073709551615 4194304 4344648 549135384336 0 0 0 0 4102 0 0 0 0 17 0 0 0 0 0 0 4410184 4412856 466255872 549135388306 549135388367 549135388367 549135388647 0
+VmHWM:	   28128 kB
+VmRSS:	   27828 kB
+Threads:	15
+TEMP /sys/class/thermal/thermal_zone0/temp 45555
+TEMP /sys/class/thermal/thermal_zone1/temp 42500
+LOAD /sys/kernel/debug/rknpu/load
+NPU load:  0%
+LOAD /sys/kernel/debug/rkrga/load
+num of scheduler = 1
+================= load ==================
+scheduler[0]: rga2
+	 load = 0%
+-----------------------------------
+SAMPLE 2560.80
+cpu  693 0 1237 1020669 71 0 107 0 0 0
+1429 (ai_stream_demo) S 1428 733 733 0 -1 1077936128 5503 0 247 0 90 16 0 0 20 0 15 0 255763 592822272 6957 18446744073709551615 4194304 4344648 549135384336 0 0 0 0 4102 0 0 0 0 17 0 0 0 0 0 0 4410184 4412856 466255872 549135388306 549135388367 549135388367 549135388647 0
+VmHWM:	   28128 kB
+VmRSS:	   27828 kB
+Threads:	15
+TEMP /sys/class/thermal/thermal_zone0/temp 44375
+TEMP /sys/class/thermal/thermal_zone1/temp 42500
+LOAD /sys/kernel/debug/rknpu/load
+NPU load:  0%
+LOAD /sys/kernel/debug/rkrga/load
+num of scheduler = 1
+================= load ==================
+scheduler[0]: rga2
+	 load = 0%
+-----------------------------------
+SAMPLE 2561.86
+cpu  740 0 1280 1020994 72 0 112 0 0 0
+1429 (ai_stream_demo) S 1428 733 733 0 -1 1077936128 19300 0 298 0 134 52 0 0 20 0 23 0 255763 1817575424 17866 18446744073709551615 4194304 4344648 549135384336 0 0 0 0 4102 0 0 0 0 17 0 0 0 0 0 0 4410184 4412856 466255872 549135388306 549135388367 549135388367 549135388647 0
+VmHWM:	   71464 kB
+VmRSS:	   71464 kB
+Threads:	23
+TEMP /sys/class/thermal/thermal_zone0/temp 47777
+TEMP /sys/class/thermal/thermal_zone1/temp 43125
+LOAD /sys/kernel/debug/rknpu/load
+NPU load:  2%
+LOAD /sys/kernel/debug/rkrga/load
+num of scheduler = 1
+================= load ==================
+scheduler[0]: rga2
+	 load = 0%
+-----------------------------------
+	 process 1: pid = 1429, name: ./ai_stream_demo --config /tmp/ai-benchmark.fXQ5vy/case.yaml
+SAMPLE 2562.95
+cpu  892 0 1302 1021255 72 0 116 0 0 0
+1429 (ai_stream_demo) S 1428 733 733 0 -1 1077936128 19330 0 298 0 294 62 0 0 20 0 23 0 255763 1817575424 17866 18446744073709551615 4194304 4344648 549135384336 0 0 0 0 4102 0 0 0 0 17 0 0 0 0 0 0 4410184 4412856 466255872 549135388306 549135388367 549135388367 549135388647 0
+VmHWM:	   71464 kB
+VmRSS:	   71464 kB
+Threads:	23
+TEMP /sys/class/thermal/thermal_zone0/temp 48333
+TEMP /sys/class/thermal/thermal_zone1/temp 43750
+LOAD /sys/kernel/debug/rknpu/load
+NPU load: 88%
+LOAD /sys/kernel/debug/rkrga/load
+num of scheduler = 1
+================= load ==================
+scheduler[0]: rga2
+	 load = 18%
+-----------------------------------
+	 process 1: pid = 1429, name: ./ai_stream_demo --config /tmp/ai-benchmark.fXQ5vy/case.yaml
+SAMPLE 2564.05
+cpu  1050 0 1320 1021514 72 0 118 0 0 0
+1429 (ai_stream_demo) S 1428 733 733 0 -1 1077936128 19504 0 298 0 446 68 0 0 20 0 23 0 255763 1817575424 18126 18446744073709551615 4194304 4344648 549135384336 0 0 0 0 4102 0 0 0 0 17 0 0 0 0 0 0 4410184 4412856 466255872 549135388306 549135388367 549135388367 549135388647 0
+VmHWM:	   72504 kB
+VmRSS:	   72504 kB
+Threads:	23
+TEMP /sys/class/thermal/thermal_zone0/temp 47777
+TEMP /sys/class/thermal/thermal_zone1/temp 44375
+LOAD /sys/kernel/debug/rknpu/load
+NPU load: 86%
+LOAD /sys/kernel/debug/rkrga/load
+num of scheduler = 1
+================= load ==================
+scheduler[0]: rga2
+	 load = 13%
+-----------------------------------
+	 process 1: pid = 1429, name: ./ai_stream_demo --config /tmp/ai-benchmark.fXQ5vy/case.yaml
+SAMPLE 2565.12
+cpu  1196 0 1342 1021766 72 0 122 0 0 0
+1429 (ai_stream_demo) S 1428 733 733 0 -1 1077936128 19506 0 298 0 591 84 0 0 20 0 23 0 255763 1817575424 18126 18446744073709551615 4194304 4344648 549135384336 0 0 0 0 4102 0 0 0 0 17 0 0 0 0 0 0 4410184 4412856 466255872 549135388306 549135388367 549135388367 549135388647 0
+VmHWM:	   72504 kB
+VmRSS:	   72504 kB
+Threads:	23
+TEMP /sys/class/thermal/thermal_zone0/temp 47777
+TEMP /sys/class/thermal/thermal_zone1/temp 44375
+LOAD /sys/kernel/debug/rknpu/load
+NPU load: 89%
+LOAD /sys/kernel/debug/rkrga/load
+num of scheduler = 1
+================= load ==================
+scheduler[0]: rga2
+	 load = 13%
+-----------------------------------
+	 process 1: pid = 1429, name: ./ai_stream_demo --config /tmp/ai-benchmark.fXQ5vy/case.yaml
+SAMPLE 2566.19
+cpu  1340 0 1368 1022022 72 0 126 0 0 0
+1429 (ai_stream_demo) S 1428 733 733 0 -1 1077936128 19678 0 298 0 742 103 0 0 20 0 23 0 255763 1817575424 18126 18446744073709551615 4194304 4344648 549135384336 0 0 0 0 4102 0 0 0 0 17 0 0 0 0 0 0 4410184 4412856 466255872 549135388306 549135388367 549135388367 549135388647 0
+VmHWM:	   72504 kB
+VmRSS:	   72504 kB
+Threads:	23
+TEMP /sys/class/thermal/thermal_zone0/temp 48888
+TEMP /sys/class/thermal/thermal_zone1/temp 45000
+LOAD /sys/kernel/debug/rknpu/load
+NPU load: 88%
+LOAD /sys/kernel/debug/rkrga/load
+num of scheduler = 1
+================= load ==================
+scheduler[0]: rga2
+	 load = 13%
+-----------------------------------
+	 process 1: pid = 1429, name: ./ai_stream_demo --config /tmp/ai-benchmark.fXQ5vy/case.yaml
+SAMPLE 2567.28
+cpu  1482 0 1396 1022284 72 0 132 0 0 0
+1429 (ai_stream_demo) S 1428 733 733 0 -1 1077936128 19680 0 298 0 873 122 0 0 20 0 23 0 255763 1817575424 18126 18446744073709551615 4194304 4344648 549135384336 0 0 0 0 4102 0 0 0 0 17 0 0 0 0 0 0 4410184 4412856 466255872 549135388306 549135388367 549135388367 549135388647 0
+VmHWM:	   72504 kB
+VmRSS:	   72504 kB
+Threads:	23
+TEMP /sys/class/thermal/thermal_zone0/temp 49444
+TEMP /sys/class/thermal/thermal_zone1/temp 45000
+LOAD /sys/kernel/debug/rknpu/load
+NPU load: 87%
+LOAD /sys/kernel/debug/rkrga/load
+num of scheduler = 1
+================= load ==================
+scheduler[0]: rga2
+	 load = 13%
+-----------------------------------
+	 process 1: pid = 1429, name: ./ai_stream_demo --config /tmp/ai-benchmark.fXQ5vy/case.yaml
+SAMPLE 2568.37
+cpu  1632 0 1422 1022537 72 0 136 0 0 0
+1429 (ai_stream_demo) S 1428 733 733 0 -1 1077936128 19683 0 298 0 1023 137 0 0 20 0 23 0 255763 1817575424 18126 18446744073709551615 4194304 4344648 549135384336 0 0 0 0 4102 0 0 0 0 17 0 0 0 0 0 0 4410184 4412856 466255872 549135388306 549135388367 549135388367 549135388647 0
+VmHWM:	   72504 kB
+VmRSS:	   72504 kB
+Threads:	23
+TEMP /sys/class/thermal/thermal_zone0/temp 48333
+TEMP /sys/class/thermal/thermal_zone1/temp 45555
+LOAD /sys/kernel/debug/rknpu/load
+NPU load: 89%
+LOAD /sys/kernel/debug/rkrga/load
+num of scheduler = 1
+================= load ==================
+scheduler[0]: rga2
+	 load = 12%
+-----------------------------------
+	 process 1: pid = 1429, name: ./ai_stream_demo --config /tmp/ai-benchmark.fXQ5vy/case.yaml
+SAMPLE 2569.44
+cpu  1785 0 1445 1022791 72 0 139 0 0 0
+1429 (ai_stream_demo) S 1428 733 733 0 -1 1077936128 19685 0 298 0 1172 148 0 0 20 0 23 0 255763 1817575424 18126 18446744073709551615 4194304 4344648 549135384336 0 0 0 0 4102 0 0 0 0 17 0 0 0 0 0 0 4410184 4412856 466255872 549135388306 549135388367 549135388367 549135388647 0
+VmHWM:	   72504 kB
+VmRSS:	   72504 kB
+Threads:	23
+TEMP /sys/class/thermal/thermal_zone0/temp 48888
+TEMP /sys/class/thermal/thermal_zone1/temp 45555
+LOAD /sys/kernel/debug/rknpu/load
+NPU load: 88%
+LOAD /sys/kernel/debug/rkrga/load
+num of scheduler = 1
+================= load ==================
+scheduler[0]: rga2
+	 load = 13%
+-----------------------------------
+	 process 1: pid = 1429, name: ./ai_stream_demo --config /tmp/ai-benchmark.fXQ5vy/case.yaml
+SAMPLE 2570.51
+cpu  1932 0 1475 1023044 72 0 144 0 0 0
+1429 (ai_stream_demo) S 1428 733 733 0 -1 1077936128 19688 0 298 0 1320 165 0 0 20 0 23 0 255763 1817575424 18126 18446744073709551615 4194304 4344648 549135384336 0 0 0 0 4102 0 0 0 0 17 0 0 0 0 0 0 4410184 4412856 466255872 549135388306 549135388367 549135388367 549135388647 0
+VmHWM:	   72504 kB
+VmRSS:	   72504 kB
+Threads:	23
+TEMP /sys/class/thermal/thermal_zone0/temp 49444
+TEMP /sys/class/thermal/thermal_zone1/temp 45555
+LOAD /sys/kernel/debug/rknpu/load
+NPU load: 87%
+LOAD /sys/kernel/debug/rkrga/load
+num of scheduler = 1
+================= load ==================
+scheduler[0]: rga2
+	 load = 13%
+-----------------------------------
+	 process 1: pid = 1429, name: ./ai_stream_demo --config /tmp/ai-benchmark.fXQ5vy/case.yaml
+SAMPLE 2571.60
+cpu  2083 0 1502 1023297 72 0 151 0 0 0
+1429 (ai_stream_demo) S 1428 733 733 0 -1 1077936128 19698 0 298 0 1468 184 0 0 20 0 23 0 255763 1817575424 18126 18446744073709551615 4194304 4344648 549135384336 0 0 0 0 4102 0 0 0 0 17 0 0 0 0 0 0 4410184 4412856 466255872 549135388306 549135388367 549135388367 549135388647 0
+VmHWM:	   72504 kB
+VmRSS:	   72504 kB
+Threads:	23
+TEMP /sys/class/thermal/thermal_zone0/temp 49444
+TEMP /sys/class/thermal/thermal_zone1/temp 46111
+LOAD /sys/kernel/debug/rknpu/load
+NPU load: 89%
+LOAD /sys/kernel/debug/rkrga/load
+num of scheduler = 1
+================= load ==================
+scheduler[0]: rga2
+	 load = 13%
+-----------------------------------
+	 process 1: pid = 1429, name: ./ai_stream_demo --config /tmp/ai-benchmark.fXQ5vy/case.yaml
+SAMPLE 2572.67
+cpu  2234 0 1524 1023550 72 0 157 0 0 0
+1429 (ai_stream_demo) S 1428 733 733 0 -1 1077936128 19700 0 298 0 1615 199 0 0 20 0 23 0 255763 1817575424 18126 18446744073709551615 4194304 4344648 549135384336 0 0 0 0 4102 0 0 0 0 17 0 0 0 0 0 0 4410184 4412856 466255872 549135388306 549135388367 549135388367 549135388647 0
+VmHWM:	   72504 kB
+VmRSS:	   72504 kB
+Threads:	23
+TEMP /sys/class/thermal/thermal_zone0/temp 49444
+TEMP /sys/class/thermal/thermal_zone1/temp 46111
+LOAD /sys/kernel/debug/rknpu/load
+NPU load: 90%
+LOAD /sys/kernel/debug/rkrga/load
+num of scheduler = 1
+================= load ==================
+scheduler[0]: rga2
+	 load = 13%
+-----------------------------------
+	 process 1: pid = 1429, name: ./ai_stream_demo --config /tmp/ai-benchmark.fXQ5vy/case.yaml
+SAMPLE 2573.73
+cpu  2376 0 1550 1023804 72 0 161 0 0 0
+1429 (ai_stream_demo) S 1428 733 733 0 -1 1077936128 19700 0 298 0 1759 217 0 0 20 0 23 0 255763 1817575424 18126 18446744073709551615 4194304 4344648 549135384336 0 0 0 0 4102 0 0 0 0 17 0 0 0 0 0 0 4410184 4412856 466255872 549135388306 549135388367 549135388367 549135388647 0
+VmHWM:	   72504 kB
+VmRSS:	   72504 kB
+Threads:	23
+TEMP /sys/class/thermal/thermal_zone0/temp 50000
+TEMP /sys/class/thermal/thermal_zone1/temp 46111
+LOAD /sys/kernel/debug/rknpu/load
+NPU load: 89%
+LOAD /sys/kernel/debug/rkrga/load
+num of scheduler = 1
+================= load ==================
+scheduler[0]: rga2
+	 load = 13%
+-----------------------------------
+	 process 1: pid = 1429, name: ./ai_stream_demo --config /tmp/ai-benchmark.fXQ5vy/case.yaml
+SAMPLE 2574.81
+cpu  2529 0 1581 1024059 72 0 166 0 0 0
+1429 (ai_stream_demo) S 1428 733 733 0 -1 1077936128 19700 0 298 0 1898 236 0 0 20 0 23 0 255763 1817575424 18126 18446744073709551615 4194304 4344648 549135384336 0 0 0 0 4102 0 0 0 0 17 0 0 0 0 0 0 4410184 4412856 466255872 549135388306 549135388367 549135388367 549135388647 0
+VmHWM:	   72504 kB
+VmRSS:	   72504 kB
+Threads:	23
+TEMP /sys/class/thermal/thermal_zone0/temp 50000
+TEMP /sys/class/thermal/thermal_zone1/temp 46111
+LOAD /sys/kernel/debug/rknpu/load
+NPU load: 88%
+LOAD /sys/kernel/debug/rkrga/load
+num of scheduler = 1
+================= load ==================
+scheduler[0]: rga2
+	 load = 13%
+-----------------------------------
+	 process 1: pid = 1429, name: ./ai_stream_demo --config /tmp/ai-benchmark.fXQ5vy/case.yaml
+SAMPLE 2575.90
+cpu  2676 0 1606 1024314 72 0 170 0 0 0
+1429 (ai_stream_demo) S 1428 733 733 0 -1 1077936128 19705 0 298 0 2044 256 0 0 20 0 23 0 255763 1817575424 18126 18446744073709551615 4194304 4344648 549135384336 0 0 0 0 4102 0 0 0 0 17 0 0 0 0 0 0 4410184 4412856 466255872 549135388306 549135388367 549135388367 549135388647 0
+VmHWM:	   72504 kB
+VmRSS:	   72504 kB
+Threads:	23
+TEMP /sys/class/thermal/thermal_zone0/temp 50000
+TEMP /sys/class/thermal/thermal_zone1/temp 46111
+LOAD /sys/kernel/debug/rknpu/load
+NPU load: 88%
+LOAD /sys/kernel/debug/rkrga/load
+num of scheduler = 1
+================= load ==================
+scheduler[0]: rga2
+	 load = 13%
+-----------------------------------
+	 process 1: pid = 1429, name: ./ai_stream_demo --config /tmp/ai-benchmark.fXQ5vy/case.yaml
+SAMPLE 2576.97
+cpu  2816 0 1632 1024573 72 0 175 0 0 0
+1429 (ai_stream_demo) S 1428 733 733 0 -1 1077936128 19705 0 298 0 2181 272 0 0 20 0 23 0 255763 1817575424 18126 18446744073709551615 4194304 4344648 549135384336 0 0 0 0 4102 0 0 0 0 17 0 0 0 0 0 0 4410184 4412856 466255872 549135388306 549135388367 549135388367 549135388647 0
+VmHWM:	   72504 kB
+VmRSS:	   72504 kB
+Threads:	23
+TEMP /sys/class/thermal/thermal_zone0/temp 50625
+TEMP /sys/class/thermal/thermal_zone1/temp 46666
+LOAD /sys/kernel/debug/rknpu/load
+NPU load: 88%
+LOAD /sys/kernel/debug/rkrga/load
+num of scheduler = 1
+================= load ==================
+scheduler[0]: rga2
+	 load = 13%
+-----------------------------------
+	 process 1: pid = 1429, name: ./ai_stream_demo --config /tmp/ai-benchmark.fXQ5vy/case.yaml
+SAMPLE 2578.05
+cpu  2971 0 1663 1024816 72 0 182 0 0 0
+1429 (ai_stream_demo) S 1428 733 733 0 -1 1077936128 19712 0 298 0 2328 290 0 0 20 0 23 0 255763 1817575424 18126 18446744073709551615 4194304 4344648 549135384336 0 0 0 0 4102 0 0 0 0 17 0 0 0 0 0 0 4410184 4412856 466255872 549135388306 549135388367 549135388367 549135388647 0
+VmHWM:	   72504 kB
+VmRSS:	   72504 kB
+Threads:	23
+TEMP /sys/class/thermal/thermal_zone0/temp 50625
+TEMP /sys/class/thermal/thermal_zone1/temp 46111
+LOAD /sys/kernel/debug/rknpu/load
+NPU load: 89%
+LOAD /sys/kernel/debug/rkrga/load
+num of scheduler = 1
+================= load ==================
+scheduler[0]: rga2
+	 load = 13%
+-----------------------------------
+	 process 1: pid = 1429, name: ./ai_stream_demo --config /tmp/ai-benchmark.fXQ5vy/case.yaml
+SAMPLE 2579.13
+cpu  3120 0 1687 1025070 72 0 186 0 0 0
+1429 (ai_stream_demo) S 1428 733 733 0 -1 1077936128 19712 0 298 0 2483 307 0 0 20 0 23 0 255763 1817575424 18126 18446744073709551615 4194304 4344648 549135384336 0 0 0 0 4102 0 0 0 0 17 0 0 0 0 0 0 4410184 4412856 466255872 549135388306 549135388367 549135388367 549135388647 0
+VmHWM:	   72504 kB
+VmRSS:	   72504 kB
+Threads:	23
+TEMP /sys/class/thermal/thermal_zone0/temp 50625
+TEMP /sys/class/thermal/thermal_zone1/temp 46666
+LOAD /sys/kernel/debug/rknpu/load
+NPU load: 89%
+LOAD /sys/kernel/debug/rkrga/load
+num of scheduler = 1
+================= load ==================
+scheduler[0]: rga2
+	 load = 13%
+-----------------------------------
+	 process 1: pid = 1429, name: ./ai_stream_demo --config /tmp/ai-benchmark.fXQ5vy/case.yaml
+SAMPLE 2580.21
+cpu  3264 0 1716 1025323 72 0 190 0 0 0
+1429 (ai_stream_demo) S 1428 733 733 0 -1 1077936128 19752 0 298 0 2621 326 0 0 20 0 23 0 255763 1817575424 18126 18446744073709551615 4194304 4344648 549135384336 0 0 0 0 4102 0 0 0 0 17 0 0 0 0 0 0 4410184 4412856 466255872 549135388306 549135388367 549135388367 549135388647 0
+VmHWM:	   72504 kB
+VmRSS:	   72504 kB
+Threads:	23
+TEMP /sys/class/thermal/thermal_zone0/temp 50000
+TEMP /sys/class/thermal/thermal_zone1/temp 46666
+LOAD /sys/kernel/debug/rknpu/load
+NPU load: 88%
+LOAD /sys/kernel/debug/rkrga/load
+num of scheduler = 1
+================= load ==================
+scheduler[0]: rga2
+	 load = 13%
+-----------------------------------
+	 process 1: pid = 1429, name: ./ai_stream_demo --config /tmp/ai-benchmark.fXQ5vy/case.yaml
+SAMPLE 2581.30
+cpu  3413 0 1741 1025577 72 0 195 0 0 0
+1429 (ai_stream_demo) S 1428 733 733 0 -1 1077936128 19752 0 298 0 2770 342 0 0 20 0 23 0 255763 1817575424 18126 18446744073709551615 4194304 4344648 549135384336 0 0 0 0 4102 0 0 0 0 17 0 0 0 0 0 0 4410184 4412856 466255872 549135388306 549135388367 549135388367 549135388647 0
+VmHWM:	   72504 kB
+VmRSS:	   72504 kB
+Threads:	23
+TEMP /sys/class/thermal/thermal_zone0/temp 50625
+TEMP /sys/class/thermal/thermal_zone1/temp 46666
+LOAD /sys/kernel/debug/rknpu/load
+NPU load: 88%
+LOAD /sys/kernel/debug/rkrga/load
+num of scheduler = 1
+================= load ==================
+scheduler[0]: rga2
+	 load = 13%
+-----------------------------------
+	 process 1: pid = 1429, name: ./ai_stream_demo --config /tmp/ai-benchmark.fXQ5vy/case.yaml
+SAMPLE 2582.36
+cpu  3552 0 1764 1025834 72 0 203 0 0 0
+1429 (ai_stream_demo) S 1428 733 733 0 -1 1077936128 19752 0 298 0 2918 356 0 0 20 0 23 0 255763 1817575424 18126 18446744073709551615 4194304 4344648 549135384336 0 0 0 0 4102 0 0 0 0 17 0 0 0 0 0 0 4410184 4412856 466255872 549135388306 549135388367 549135388367 549135388647 0
+VmHWM:	   72504 kB
+VmRSS:	   72504 kB
+Threads:	23
+TEMP /sys/class/thermal/thermal_zone0/temp 51250
+TEMP /sys/class/thermal/thermal_zone1/temp 46666
+LOAD /sys/kernel/debug/rknpu/load
+NPU load: 88%
+LOAD /sys/kernel/debug/rkrga/load
+num of scheduler = 1
+================= load ==================
+scheduler[0]: rga2
+	 load = 13%
+-----------------------------------
+	 process 1: pid = 1429, name: ./ai_stream_demo --config /tmp/ai-benchmark.fXQ5vy/case.yaml
+SAMPLE 2583.46
+cpu  3701 0 1789 1026093 72 0 206 0 0 0
+1429 (ai_stream_demo) S 1428 733 733 0 -1 1077936128 19752 0 298 0 3062 373 0 0 20 0 23 0 255763 1817575424 18126 18446744073709551615 4194304 4344648 549135384336 0 0 0 0 4102 0 0 0 0 17 0 0 0 0 0 0 4410184 4412856 466255872 549135388306 549135388367 549135388367 549135388647 0
+VmHWM:	   72504 kB
+VmRSS:	   72504 kB
+Threads:	23
+TEMP /sys/class/thermal/thermal_zone0/temp 51250
+TEMP /sys/class/thermal/thermal_zone1/temp 47222
+LOAD /sys/kernel/debug/rknpu/load
+NPU load: 88%
+LOAD /sys/kernel/debug/rkrga/load
+num of scheduler = 1
+================= load ==================
+scheduler[0]: rga2
+	 load = 13%
+-----------------------------------
+	 process 1: pid = 1429, name: ./ai_stream_demo --config /tmp/ai-benchmark.fXQ5vy/case.yaml
+SAMPLE 2584.57
+cpu  3858 0 1814 1026351 72 0 211 0 0 0
+1429 (ai_stream_demo) S 1428 733 733 0 -1 1077936128 19752 0 298 0 3215 390 0 0 20 0 23 0 255763 1817575424 18126 18446744073709551615 4194304 4344648 549135384336 0 0 0 0 4102 0 0 0 0 17 0 0 0 0 0 0 4410184 4412856 466255872 549135388306 549135388367 549135388367 549135388647 0
+VmHWM:	   72504 kB
+VmRSS:	   72504 kB
+Threads:	23
+TEMP /sys/class/thermal/thermal_zone0/temp 50000
+TEMP /sys/class/thermal/thermal_zone1/temp 46666
+LOAD /sys/kernel/debug/rknpu/load
+NPU load: 90%
+LOAD /sys/kernel/debug/rkrga/load
+num of scheduler = 1
+================= load ==================
+scheduler[0]: rga2
+	 load = 13%
+-----------------------------------
+	 process 1: pid = 1429, name: ./ai_stream_demo --config /tmp/ai-benchmark.fXQ5vy/case.yaml
+SAMPLE 2585.65
+cpu  4008 0 1838 1026601 72 0 216 0 0 0
+1429 (ai_stream_demo) S 1428 733 733 0 -1 1077936128 19760 0 298 0 3366 406 0 0 20 0 23 0 255763 1817575424 18126 18446744073709551615 4194304 4344648 549135384336 0 0 0 0 4102 0 0 0 0 17 0 0 0 0 0 0 4410184 4412856 466255872 549135388306 549135388367 549135388367 549135388647 0
+VmHWM:	   72504 kB
+VmRSS:	   72504 kB
+Threads:	23
+TEMP /sys/class/thermal/thermal_zone0/temp 50625
+TEMP /sys/class/thermal/thermal_zone1/temp 47222
+LOAD /sys/kernel/debug/rknpu/load
+NPU load: 87%
+LOAD /sys/kernel/debug/rkrga/load
+num of scheduler = 1
+================= load ==================
+scheduler[0]: rga2
+	 load = 12%
+-----------------------------------
+	 process 1: pid = 1429, name: ./ai_stream_demo --config /tmp/ai-benchmark.fXQ5vy/case.yaml
+SAMPLE 2586.72
+cpu  4155 0 1862 1026851 72 0 218 0 0 0
+1429 (ai_stream_demo) S 1428 733 733 0 -1 1077936128 19760 0 298 0 3514 422 0 0 20 0 23 0 255763 1817575424 18126 18446744073709551615 4194304 4344648 549135384336 0 0 0 0 4102 0 0 0 0 17 0 0 0 0 0 0 4410184 4412856 466255872 549135388306 549135388367 549135388367 549135388647 0
+VmHWM:	   72504 kB
+VmRSS:	   72504 kB
+Threads:	23
+TEMP /sys/class/thermal/thermal_zone0/temp 51250
+TEMP /sys/class/thermal/thermal_zone1/temp 47222
+LOAD /sys/kernel/debug/rknpu/load
+NPU load: 88%
+LOAD /sys/kernel/debug/rkrga/load
+num of scheduler = 1
+================= load ==================
+scheduler[0]: rga2
+	 load = 13%
+-----------------------------------
+	 process 1: pid = 1429, name: ./ai_stream_demo --config /tmp/ai-benchmark.fXQ5vy/case.yaml
+SAMPLE 2587.78
+cpu  4294 0 1889 1027109 72 0 221 0 0 0
+1429 (ai_stream_demo) S 1428 733 733 0 -1 1077936128 19760 0 298 0 3658 440 0 0 20 0 23 0 255763 1817575424 18126 18446744073709551615 4194304 4344648 549135384336 0 0 0 0 4102 0 0 0 0 17 0 0 0 0 0 0 4410184 4412856 466255872 549135388306 549135388367 549135388367 549135388647 0
+VmHWM:	   72504 kB
+VmRSS:	   72504 kB
+Threads:	23
+TEMP /sys/class/thermal/thermal_zone0/temp 51875
+TEMP /sys/class/thermal/thermal_zone1/temp 47222
+LOAD /sys/kernel/debug/rknpu/load
+NPU load: 89%
+LOAD /sys/kernel/debug/rkrga/load
+num of scheduler = 1
+================= load ==================
+scheduler[0]: rga2
+	 load = 13%
+-----------------------------------
+	 process 1: pid = 1429, name: ./ai_stream_demo --config /tmp/ai-benchmark.fXQ5vy/case.yaml
+SAMPLE 2588.87
+cpu  4447 0 1918 1027362 72 0 226 0 0 0
+1429 (ai_stream_demo) S 1428 733 733 0 -1 1077936128 19760 0 298 0 3798 459 0 0 20 0 23 0 255763 1817575424 18126 18446744073709551615 4194304 4344648 549135384336 0 0 0 0 4102 0 0 0 0 17 0 0 0 0 0 0 4410184 4412856 466255872 549135388306 549135388367 549135388367 549135388647 0
+VmHWM:	   72504 kB
+VmRSS:	   72504 kB
+Threads:	23
+TEMP /sys/class/thermal/thermal_zone0/temp 50625
+TEMP /sys/class/thermal/thermal_zone1/temp 47222
+LOAD /sys/kernel/debug/rknpu/load
+NPU load: 86%
+LOAD /sys/kernel/debug/rkrga/load
+num of scheduler = 1
+================= load ==================
+scheduler[0]: rga2
+	 load = 13%
+-----------------------------------
+	 process 1: pid = 1429, name: ./ai_stream_demo --config /tmp/ai-benchmark.fXQ5vy/case.yaml
+SAMPLE 2589.93
+cpu  4590 0 1944 1027609 72 0 229 0 0 0
+1429 (ai_stream_demo) S 1428 733 733 0 -1 1077936128 19807 0 298 0 3944 476 0 0 20 0 23 0 255763 1817575424 18390 18446744073709551615 4194304 4344648 549135384336 0 0 0 0 4102 0 0 0 0 17 0 0 0 0 0 0 4410184 4412856 466255872 549135388306 549135388367 549135388367 549135388647 0
+VmHWM:	   73560 kB
+VmRSS:	   73560 kB
+Threads:	23
+TEMP /sys/class/thermal/thermal_zone0/temp 51250
+TEMP /sys/class/thermal/thermal_zone1/temp 47777
+LOAD /sys/kernel/debug/rknpu/load
+NPU load: 88%
+LOAD /sys/kernel/debug/rkrga/load
+num of scheduler = 1
+================= load ==================
+scheduler[0]: rga2
+	 load = 13%
+-----------------------------------
+	 process 1: pid = 1429, name: ./ai_stream_demo --config /tmp/ai-benchmark.fXQ5vy/case.yaml
+SAMPLE 2591.00
+cpu  4743 0 1967 1027865 72 0 232 0 0 0
+1429 (ai_stream_demo) S 1428 733 733 0 -1 1077936128 19807 0 298 0 4096 489 0 0 20 0 23 0 255763 1817575424 18390 18446744073709551615 4194304 4344648 549135384336 0 0 0 0 4102 0 0 0 0 17 0 0 0 0 0 0 4410184 4412856 466255872 549135388306 549135388367 549135388367 549135388647 0
+VmHWM:	   73560 kB
+VmRSS:	   73560 kB
+Threads:	23
+TEMP /sys/class/thermal/thermal_zone0/temp 51875
+TEMP /sys/class/thermal/thermal_zone1/temp 47777
+LOAD /sys/kernel/debug/rknpu/load
+NPU load: 89%
+LOAD /sys/kernel/debug/rkrga/load
+num of scheduler = 1
+================= load ==================
+scheduler[0]: rga2
+	 load = 13%
+-----------------------------------
+	 process 1: pid = 1429, name: ./ai_stream_demo --config /tmp/ai-benchmark.fXQ5vy/case.yaml
+SAMPLE 2592.08
+cpu  4885 0 1988 1028122 72 0 236 0 0 0
+1429 (ai_stream_demo) S 1428 733 733 0 -1 1077936128 19807 0 298 0 4238 505 0 0 20 0 23 0 255763 1817575424 18390 18446744073709551615 4194304 4344648 549135384336 0 0 0 0 4102 0 0 0 0 17 0 0 0 0 0 0 4410184 4412856 466255872 549135388306 549135388367 549135388367 549135388647 0
+VmHWM:	   73560 kB
+VmRSS:	   73560 kB
+Threads:	23
+TEMP /sys/class/thermal/thermal_zone0/temp 51875
+TEMP /sys/class/thermal/thermal_zone1/temp 47777
+LOAD /sys/kernel/debug/rknpu/load
+NPU load: 87%
+LOAD /sys/kernel/debug/rkrga/load
+num of scheduler = 1
+================= load ==================
+scheduler[0]: rga2
+	 load = 13%
+-----------------------------------
+	 process 1: pid = 1429, name: ./ai_stream_demo --config /tmp/ai-benchmark.fXQ5vy/case.yaml
+SAMPLE 2593.18
+cpu  5036 0 2012 1028377 72 0 239 0 0 0
+1429 (ai_stream_demo) S 1428 733 733 0 -1 1077936128 19807 0 298 0 4390 520 0 0 20 0 23 0 255763 1817575424 18390 18446744073709551615 4194304 4344648 549135384336 0 0 0 0 4102 0 0 0 0 17 0 0 0 0 0 0 4410184 4412856 466255872 549135388306 549135388367 549135388367 549135388647 0
+VmHWM:	   73560 kB
+VmRSS:	   73560 kB
+Threads:	23
+TEMP /sys/class/thermal/thermal_zone0/temp 51875
+TEMP /sys/class/thermal/thermal_zone1/temp 47777
+LOAD /sys/kernel/debug/rknpu/load
+NPU load: 90%
+LOAD /sys/kernel/debug/rkrga/load
+num of scheduler = 1
+================= load ==================
+scheduler[0]: rga2
+	 load = 13%
+-----------------------------------
+	 process 1: pid = 1429, name: ./ai_stream_demo --config /tmp/ai-benchmark.fXQ5vy/case.yaml
+SAMPLE 2594.24
+cpu  5186 0 2033 1028630 72 0 244 0 0 0
+1429 (ai_stream_demo) S 1428 733 733 0 -1 1077936128 19807 0 298 0 4547 534 0 0 20 0 23 0 255763 1817575424 18390 18446744073709551615 4194304 4344648 549135384336 0 0 0 0 4102 0 0 0 0 17 0 0 0 0 0 0 4410184 4412856 466255872 549135388306 549135388367 549135388367 549135388647 0
+VmHWM:	   73560 kB
+VmRSS:	   73560 kB
+Threads:	23
+TEMP /sys/class/thermal/thermal_zone0/temp 51875
+TEMP /sys/class/thermal/thermal_zone1/temp 47777
+LOAD /sys/kernel/debug/rknpu/load
+NPU load: 88%
+LOAD /sys/kernel/debug/rkrga/load
+num of scheduler = 1
+================= load ==================
+scheduler[0]: rga2
+	 load = 13%
+-----------------------------------
+	 process 1: pid = 1429, name: ./ai_stream_demo --config /tmp/ai-benchmark.fXQ5vy/case.yaml
+SAMPLE 2595.34
+cpu  5337 0 2053 1028888 72 0 248 0 0 0
+1429 (ai_stream_demo) S 1428 733 733 0 -1 1077936128 19809 0 298 0 4690 545 0 0 20 0 18 0 255763 1790144512 16707 18446744073709551615 4194304 4344648 549135384336 0 0 0 0 4102 0 0 0 0 17 0 0 0 0 0 0 4410184 4412856 466255872 549135388306 549135388367 549135388367 549135388647 0
+VmHWM:	   73836 kB
+VmRSS:	   66828 kB
+Threads:	18
+TEMP /sys/class/thermal/thermal_zone0/temp 51875
+TEMP /sys/class/thermal/thermal_zone1/temp 47777
+LOAD /sys/kernel/debug/rknpu/load
+NPU load: 89%
+LOAD /sys/kernel/debug/rkrga/load
+num of scheduler = 1
+================= load ==================
+scheduler[0]: rga2
+	 load = 13%
+-----------------------------------
+	 process 1: pid = 1429, name: ./ai_stream_demo --config /tmp/ai-benchmark.fXQ5vy/case.yaml
+APP_EXIT 0

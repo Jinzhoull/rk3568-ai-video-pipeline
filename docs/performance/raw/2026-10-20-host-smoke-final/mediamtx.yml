@@ -1,0 +1,10 @@
+logLevel: info
+rtspAddress: :18554
+rtspTransports: [tcp]
+rtmp: no
+hls: no
+webrtc: no
+srt: no
+moq: no
+paths:
+  all_others:

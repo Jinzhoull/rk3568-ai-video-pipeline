@@ -1,0 +1,33 @@
+测试日期：2026-10-20；该文件记录宿主网络发现结果，不是板端性能日志。
+
+ip -br addr:
+ens33 UP 192.168.191.134/24
+ens38 UP 192.168.50.10/24
+
+ssh -G rk3568:
+user jzl
+hostname rk3568
+port 22
+
+ssh root@192.168.50.20 (BatchMode/ConnectTimeout):
+ssh: connect to host 192.168.50.20 port 22: No route to host
+
+ping -c 2 -W 1 192.168.50.20:
+2 packets transmitted, 0 received, 100% packet loss
+
+TCP 22 探测方式：每网段1~254，xargs并发48，nc -z -w 1。
+192.168.50.0/24 发现：192.168.50.10:22（宿主）
+192.168.191.0/24 发现：192.168.191.134:22（宿主）
+
+邻居表可达设备仅VMware设备：
+192.168.191.1 00:50:56:c0:00:08
+192.168.191.2 00:50:56:e2:e5:53
+192.168.191.254 00:50:56:fa:65:a4
+192.168.50.20 FAILED
+
+旧SSH配置analog-board/192.168.50.2的ping也无回应。
+IPv6 ff02::1%ens38 multicast ping只收到Ubuntu自身回应。
+avahi-browse -art没有发现开发板服务。
+没有发现/dev/ttyUSB*或/dev/ttyACM*设备。
+ens38 carrier=1，operstate=up。
+tcpdump抓包返回权限不足；sudo -n true需要密码，未变更系统权限。

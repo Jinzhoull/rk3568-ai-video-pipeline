@@ -1,0 +1,10 @@
+{
+  "url": "rtsp://127.0.0.1:18554/bench/input",
+  "decoded_frames": 0,
+  "wall_rate_fps": null,
+  "progress_events": [],
+  "returncode": 1,
+  "errors": "Option rw_timeout not found.\n",
+  "visual_acceptance": "pending",
+  "unique_hashes": 0
+}

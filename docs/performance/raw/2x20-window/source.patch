@@ -1,0 +1,447 @@
+diff --git a/include/mosaic_compositor.h b/include/mosaic_compositor.h
+index df3a38c..42da771 100644
+--- a/include/mosaic_compositor.h
++++ b/include/mosaic_compositor.h
+@@ -10,6 +10,7 @@
+ #include <vector>
+ 
+ #include "common.h"
++#include "benchmark_stats.h"
+ #include "rtmp_sink.h"
+ #include "stream_encoder.h"
+ 
+@@ -102,6 +103,7 @@ private:
+     static int evenFloor(int value);
+ 
+     MosaicConfig config_;
++    BenchmarkStats benchmark_;
+     std::vector<std::string> stream_names_;
+     std::vector<std::unique_ptr<Snapshot>> snapshots_;
+     MosaicLayout layout_;
+diff --git a/include/rga_processor.h b/include/rga_processor.h
+index f55316f..cec2e39 100644
+--- a/include/rga_processor.h
++++ b/include/rga_processor.h
+@@ -6,6 +6,7 @@
+ #include <stdint.h>
+ 
+ #include "common.h"
++#include "benchmark_stats.h"
+ 
+ /**
+  * @brief 使用 Rockchip RGA 完成 RKNN 前处理：NV12 resize 后转 RGB888。
+@@ -17,6 +18,8 @@
+ class RgaProcessor
+ {
+ public:
++    /** @brief 让可选窗口统计按stream具名输出。 */
++    void setBenchmarkName(const std::string& name) { benchmark_.start(name + ".rga"); }
+     /** @brief 构造未分配 DMA buffer 的处理器。 */
+     RgaProcessor();
+     /** @brief 解除 mmap 并关闭本类拥有的 dma-buf fd。 */
+@@ -38,6 +41,7 @@ private:
+     bool allocateBuffers(size_t source_size);
+ 
+     int source_fd_;
++    mutable BenchmarkStats benchmark_;
+     int resized_nv12_fd_;
+     int rgb_fd_;
+     uint8_t* source_data_;
+diff --git a/include/rknn_detector.h b/include/rknn_detector.h
+index 40c6013..18d9d8d 100644
+--- a/include/rknn_detector.h
++++ b/include/rknn_detector.h
+@@ -8,6 +8,7 @@
+ #include <vector>
+ 
+ #include "common.h"
++#include "benchmark_stats.h"
+ #include "rknn_api.h"
+ 
+ /**
+@@ -20,6 +21,8 @@
+ class RKNNDetector
+ {
+ public:
++    /** @brief 设置可选基准输出名称，不影响模型和推理参数。 */
++    void setBenchmarkName(const std::string& name) { benchmark_.start(name + ".rknn"); }
+     /** @brief 构造空 RKNN context 和空性能统计。 */
+     RKNNDetector();
+     /** @brief 销毁 RKNN context，释放 Runtime 内部模型和 NPU 资源。 */
+@@ -67,6 +70,7 @@ private:
+     static float intersectionOverUnion(const Detection& lhs, const Detection& rhs);
+ 
+     rknn_context context_;
++    mutable BenchmarkStats benchmark_;
+     rknn_input_output_num io_count_;
+     rknn_tensor_attr input_attribute_;
+     std::vector<rknn_tensor_attr> output_attributes_;
+diff --git a/include/stream_pipeline.h b/include/stream_pipeline.h
+index 84e368a..22497a6 100644
+--- a/include/stream_pipeline.h
++++ b/include/stream_pipeline.h
+@@ -9,6 +9,7 @@
+ #include <mutex>
+ 
+ #include "bounded_queue.h"
++#include "benchmark_stats.h"
+ #include "common.h"
+ #include "rga_processor.h"
+ #include "rknn_detector.h"
+@@ -126,6 +127,7 @@ private:
+     const char* name() const;
+ 
+     PipelineConfig config_;
++    mutable BenchmarkStats benchmark_;
+     MosaicCompositor* mosaic_compositor_;
+     size_t mosaic_stream_index_;
+     VideoSource source_;
+diff --git a/src/main.cpp b/src/main.cpp
+index 71140c0..068d100 100644
+--- a/src/main.cpp
++++ b/src/main.cpp
+@@ -246,8 +246,8 @@ int main(int argc, char* argv[])
+ 
+     // FFmpeg 网络全局初始化必须覆盖 RTSP 输入和 RTMP 输出的整个生命周期。
+     avformat_network_init();
+-    signal(SIGPIPE, SIG_IGN);
+-
++    signal(SIGPIPE, SIG_IGN);//当程序发生“管道断裂”（SIGPIPE）时，直接忽略这个信号，不要终止进程。
++    
+     bool success = false;
+     // 三种模式互斥：--config、以 --stream 开头的多路 CLI、单路位置参数。
+     if(strcmp(argv[1], "--config") == 0)
+diff --git a/src/mosaic_compositor.cpp b/src/mosaic_compositor.cpp
+index c82a444..01b5e41 100644
+--- a/src/mosaic_compositor.cpp
++++ b/src/mosaic_compositor.cpp
+@@ -55,6 +55,8 @@ struct MosaicCompositor::Snapshot
+     int ver_stride;
+     int front_index;
+     bool valid;
++    uint64_t generation = 0;
++    uint64_t last_composed_generation = 0;
+ };
+ 
+ /**
+@@ -108,6 +110,7 @@ MosaicCompositor::~MosaicCompositor()
+  */
+ bool MosaicCompositor::init()
+ {
++    benchmark_.start("mosaic");
+     if(!config_.enabled || config_.output_url.empty() || config_.width <= 0 ||
+        config_.height <= 0 || config_.fps <= 0 ||
+        (config_.width & 1) || (config_.height & 1) || stream_names_.empty())
+@@ -209,6 +212,7 @@ void MosaicCompositor::run()
+     }
+ 
+     sink_.close();
++    benchmark_.dump();
+     printf(
+         "MosaicCompositor stopped: output_frames=%d output_fps=%.3f\n",
+         frame_count_, outputFps());
+@@ -282,6 +286,7 @@ bool MosaicCompositor::publish(
+ 
+     snapshot.front_index = target_index;
+     snapshot.valid = true;
++    ++snapshot.generation;
+     return true;
+ }
+ 
+@@ -494,6 +499,7 @@ bool MosaicCompositor::allocateSnapshotBuffers(
+  */
+ bool MosaicCompositor::composeAndOutput()
+ {
++    const auto compose_start = BenchmarkStats::Clock::now();
+     const int canvas_index = 1 - active_canvas_index_;
+     VideoFrame canvas = {};
+     canvas.buffer = canvas_buffers_[canvas_index];
+@@ -517,13 +523,19 @@ bool MosaicCompositor::composeAndOutput()
+ 
+         for(const MosaicTileLayout& cell : layout_.tiles)
+         {
+-            const Snapshot& snapshot = *snapshots_[cell.stream_index];
++            Snapshot& snapshot = *snapshots_[cell.stream_index];
+             if(!snapshot.valid)
+                 continue;
+             if(!blitSnapshot(snapshot, cell, canvas))
+                 return false;
++            if(snapshot.generation != snapshot.last_composed_generation)
++            {
++                benchmark_.add(("tile" + std::to_string(cell.stream_index) + "_updates").c_str());
++                snapshot.last_composed_generation = snapshot.generation;
++            }
+         }
+     }
++    benchmark_.latency("compose_ms", compose_start);
+ 
+     if(!ensureSinkConnected())
+     {
+@@ -533,15 +545,22 @@ bool MosaicCompositor::composeAndOutput()
+     }
+ 
+     EncodedPacket packet;
++    const auto encode_start = BenchmarkStats::Clock::now();
+     if(!encoder_.encode(canvas, frame_count_, packet))
+         return false;
++    benchmark_.latency("encode_ms", encode_start);
++    benchmark_.add("encoded");
+ 
+     active_canvas_index_ = canvas_index;
++    const auto write_start = BenchmarkStats::Clock::now();
+     if(!sink_.write(packet))
+     {
++        benchmark_.add("write_error");
+         markSinkDisconnected();
+         return true;
+     }
++    benchmark_.latency("write_ms", write_start);
++    benchmark_.add("written");
+ 
+     ++frame_count_;
+     const std::chrono::steady_clock::time_point now =
+diff --git a/src/rga_processor.cpp b/src/rga_processor.cpp
+index 68a8eaf..efac0f7 100644
+--- a/src/rga_processor.cpp
++++ b/src/rga_processor.cpp
+@@ -239,6 +239,7 @@ bool RgaProcessor::process(
+     }
+ 
+     resize_stats_.add(std::chrono::steady_clock::now() - resize_start);
++    benchmark_.latency("resize_ms", resize_start);
+ 
+     const std::chrono::steady_clock::time_point color_convert_start =
+         std::chrono::steady_clock::now();
+@@ -256,6 +257,7 @@ bool RgaProcessor::process(
+     }
+     color_convert_stats_.add(
+         std::chrono::steady_clock::now() - color_convert_start);
++    benchmark_.latency("color_ms", color_convert_start);
+ 
+     rgb_data = rgb_data_;
+     size = rgb_size_;
+@@ -281,6 +283,7 @@ size_t RgaProcessor::sourceCopyCount() const
+ /** @brief 统一打印 resize、NV12→RGB 和整个前处理阶段的累计延迟。 */
+ void RgaProcessor::printProfilingStats() const
+ {
++    benchmark_.dump();
+     printLatencyStats("RGA resize", resize_stats_);
+     printLatencyStats("RGA NV12->RGB", color_convert_stats_);
+     printLatencyStats("RGA preprocess total", preprocess_stats_);
+diff --git a/src/rknn_detector.cpp b/src/rknn_detector.cpp
+index ed99be2..1002ec9 100644
+--- a/src/rknn_detector.cpp
++++ b/src/rknn_detector.cpp
+@@ -253,6 +253,7 @@ bool RKNNDetector::inference(
+     std::chrono::steady_clock::time_point operation_start = api_start;
+     int ret = rknn_inputs_set(context_, 1, &input);
+     inputs_set_stats_.add(std::chrono::steady_clock::now() - operation_start);
++    benchmark_.latency("inputs_set_ms", operation_start);
+     if(ret < 0)
+     {
+         printf("rknn_inputs_set failed: %d\n", ret);
+@@ -263,6 +264,7 @@ bool RKNNDetector::inference(
+     operation_start = std::chrono::steady_clock::now();
+     ret = rknn_run(context_, nullptr);
+     rknn_run_stats_.add(std::chrono::steady_clock::now() - operation_start);
++    benchmark_.latency("run_ms", operation_start);
+     if(ret < 0)
+     {
+         printf("rknn_run failed: %d\n", ret);
+@@ -285,12 +287,14 @@ bool RKNNDetector::inference(
+         context_, io_count_.n_output, outputs.data(), nullptr);
+     outputs_get_stats_.add(
+         std::chrono::steady_clock::now() - operation_start);
++    benchmark_.latency("outputs_get_ms", operation_start);
+     if(ret < 0)
+     {
+         printf("rknn_outputs_get failed: %d\n", ret);
+         return false;
+     }
+     inference_api_stats_.add(std::chrono::steady_clock::now() - api_start);
++    benchmark_.latency("api_total_ms", api_start);
+ 
+     // 某些 Runtime 支持查询纯 NPU run_duration；该数据与 API 墙钟耗时分开记录，
+     // 若驱动不支持则保持 unavailable，不假设接口一定存在。
+@@ -333,6 +337,7 @@ int RKNNDetector::inputHeight() const
+  */
+ void RKNNDetector::printProfilingStats() const
+ {
++    benchmark_.dump();
+     printLatencyStats("rknn_inputs_set", inputs_set_stats_);
+     printLatencyStats("rknn_run", rknn_run_stats_);
+     printLatencyStats("rknn_outputs_get", outputs_get_stats_);
+@@ -595,6 +600,7 @@ bool RKNNDetector::postprocessRawOutputs(
+ 
+     candidate_generation_stats_.add(
+         std::chrono::steady_clock::now() - candidate_start);
++    benchmark_.latency("candidate_ms", candidate_start);
+ 
+     const std::chrono::steady_clock::time_point nms_start =
+         std::chrono::steady_clock::now();
+@@ -628,8 +634,10 @@ bool RKNNDetector::postprocessRawOutputs(
+     }
+ 
+     sort_nms_stats_.add(std::chrono::steady_clock::now() - nms_start);
++    benchmark_.latency("nms_ms", nms_start);
+     postprocess_stats_.add(
+         std::chrono::steady_clock::now() - postprocess_start);
++    benchmark_.latency("postprocess_ms", postprocess_start);
+ 
+     return true;
+ }
+diff --git a/src/stream_pipeline.cpp b/src/stream_pipeline.cpp
+index 631b883..f10955e 100644
+--- a/src/stream_pipeline.cpp
++++ b/src/stream_pipeline.cpp
+@@ -4,6 +4,7 @@
+ #include <stdio.h>
+ #include <string.h>
+ #include <thread>
++#include <cmath>
+ 
+ #include "mosaic_compositor.h"
+ 
+@@ -98,6 +99,7 @@ bool StreamPipeline::run(
+     size_t mosaic_stream_index)
+ {
+     config_ = config;
++    benchmark_.start(config.name);
+     mosaic_compositor_ = mosaic_compositor;
+     mosaic_stream_index_ = mosaic_stream_index;
+     frame_count_ = 0;
+@@ -180,6 +182,8 @@ bool StreamPipeline::run(
+             return false;
+     }
+ 
++    detector_.setBenchmarkName(config_.name);
++    rga_processor_.setBenchmarkName(config_.name);
+     if(!detector_.loadModel(config_.model_path, config_.labels_path))
+         return false;
+ 
+@@ -249,9 +253,14 @@ bool StreamPipeline::run(
+     if(mosaic_compositor_)
+         mosaic_compositor_->invalidate(mosaic_stream_index_);
+ 
++    benchmark_.dump();
++    flockfile(stdout);
++    printf("[profile-stream:%s] begin\n", name());
+     rga_processor_.printProfilingStats();
+     detector_.printProfilingStats();
+     printLatencyStats("AI Pipeline total", ai_pipeline_stats_);
++    printf("[profile-stream:%s] end\n", name());
++    funlockfile(stdout);
+ 
+     const bool pipeline_failed = failed || decode_failed_ ||
+                                  inference_failed_ || frame_count_ == 0 ||
+@@ -391,6 +400,7 @@ void StreamPipeline::decodeLoop()
+     std::vector<uint8_t> packet_data;
+     int64_t packet_pts = 0;
+     int64_t packet_dts = 0;
++    BenchmarkStats::Clock::time_point last_packet_time = BenchmarkStats::Clock::now();
+ 
+     while(!stop_requested_)
+     {
+@@ -416,6 +426,9 @@ void StreamPipeline::decodeLoop()
+         }
+ 
+         bool packet_accepted = false;
++        benchmark_.add("input_packets");
++        benchmark_.latency("input_interval_ms", last_packet_time);
++        last_packet_time = BenchmarkStats::Clock::now();
+         while(!stop_requested_ && !packet_accepted)
+         {
+             DecoderSendStatus send_status = decoder_.sendPacket(
+@@ -441,6 +454,7 @@ void StreamPipeline::decodeLoop()
+             }
+             else
+             {
++                benchmark_.add("decoder_send_error");
+                 decode_failed_ = true;
+                 break;
+             }
+@@ -664,14 +678,17 @@ void StreamPipeline::inferenceLoop()
+         const uint64_t input_generation = input_generation_.load();
+         const std::chrono::steady_clock::time_point pipeline_start =
+             std::chrono::steady_clock::now();
++        benchmark_.add("ai_pop");
+         uint8_t* rgb_data = nullptr;
+         size_t rgb_size = 0;
+         if(!rga_processor_.process(frame, rgb_data, rgb_size))
+         {
+             frame_failed = true;
+         }
++        benchmark_.latency("preprocess_ms", pipeline_start);
+ 
+         std::vector<Detection> detections;
++        const auto inference_start = BenchmarkStats::Clock::now();
+         if(!frame_failed && !detector_.inference(
+             rgb_data,
+             rgb_size,
+@@ -684,6 +701,19 @@ void StreamPipeline::inferenceLoop()
+ 
+         if(!frame_failed)
+         {
++            benchmark_.latency("inference_postprocess_ms", inference_start);
++            benchmark_.latency("ai_total_ms", pipeline_start);
++            benchmark_.add("ai_completed");
++            for(const Detection& detection : detections)
++            {
++                if(detection.label == "person") benchmark_.add("person");
++                if(detection.label == "car") benchmark_.add("car");
++                if(!std::isfinite(detection.x1) || !std::isfinite(detection.y1) ||
++                   !std::isfinite(detection.x2) || !std::isfinite(detection.y2) ||
++                   detection.x1 < 0 || detection.y1 < 0 ||
++                   detection.x2 >= frame.width || detection.y2 >= frame.height)
++                    benchmark_.add("invalid_detection");
++            }
+             ai_pipeline_stats_.add(
+                 std::chrono::steady_clock::now() - pipeline_start);
+ 
+@@ -769,10 +799,19 @@ bool StreamPipeline::queueDecodedFrames(int timeout_ms)
+             }
+ 
+             ++decoded_frame_count_;
++            benchmark_.add("decoded");
++            const BoundedQueueStats video_before = frame_queue_->stats();
++            const BoundedQueueStats ai_before = inference_queue_->stats();
+             if(!frame_queue_->push(std::move(video_frame)))
+                 return false;
+             if(!inference_queue_->push(std::move(inference_frame)))
+                 return false;
++            const BoundedQueueStats video_after = frame_queue_->stats();
++            const BoundedQueueStats ai_after = inference_queue_->stats();
++            benchmark_.add("video_depth", video_after.current_depth);
++            benchmark_.add("ai_depth", ai_after.current_depth);
++            benchmark_.add("video_drop", video_after.dropped - video_before.dropped);
++            benchmark_.add("ai_drop", ai_after.dropped - ai_before.dropped);
+         }
+         else
+         {
+@@ -804,10 +843,15 @@ bool StreamPipeline::processVideoFrame(const VideoFrame& frame)
+         const std::vector<Detection> detections =
+             latestDetectionsForFrame(frame, detection_pts);
+         VideoFrame overlay_frame = {};
++        const auto overlay_start = BenchmarkStats::Clock::now();
+         if(!overlay_.draw(frame, detections, overlay_frame))
+             return false;
++        benchmark_.latency("overlay_ms", overlay_start);
++        const auto publish_start = BenchmarkStats::Clock::now();
+         if(!mosaic_compositor_->publish(mosaic_stream_index_, overlay_frame))
+             return false;
++        benchmark_.latency("publish_ms", publish_start);
++        benchmark_.add("snapshot");
+ 
+         ++frame_count_;
+         const std::chrono::steady_clock::time_point now =
+@@ -1075,6 +1119,10 @@ std::vector<Detection> StreamPipeline::latestDetectionsForFrame(
+         return std::vector<Detection>();
+     }
+ 
++    const int fps = config_.input_type == "camera" ? 1000 : source_.fps();
++    if(fps > 0)
++        benchmark_.add("detection_age_ms",
++            static_cast<double>(frame.pts - latest_detection_.source_pts) * 1000.0 / fps);
+     return latest_detection_.detections;
+ }
+ 

@@ -1,0 +1,680 @@
+CLK_TCK unavailable
+CPU_COUNT 4
+APP_PID 3923
+SAMPLE 2979.40
+cpu  21208 0 5402 1162098 73 0 1282 0 0 0
+3923 (ai_stream_demo) R 3922 733 733 0 -1 4194304 336 0 0 0 1 0 0 0 20 0 1 0 297939 40927232 1123 18446744073709551615 4194304 4368216 549100379632 0 0 0 0 6 0 0 0 0 17 0 0 0 0 0 0 4434760 4437504 830328832 549100383844 549100383905 549100383905 549100384231 0
+VmHWM:	    5408 kB
+VmRSS:	    5408 kB
+Threads:	1
+TEMP /sys/class/thermal/thermal_zone0/temp 50000
+TEMP /sys/class/thermal/thermal_zone1/temp 46666
+LOAD /sys/kernel/debug/rknpu/load
+NPU load:  0%
+LOAD /sys/kernel/debug/rkrga/load
+num of scheduler = 1
+================= load ==================
+scheduler[0]: rga2
+	 load = 0%
+-----------------------------------
+SAMPLE 2980.46
+cpu  21235 0 5410 1162487 73 0 1284 0 0 0
+3923 (ai_stream_demo) S 3922 733 733 0 -1 1077936128 2949 0 1 0 22 4 0 0 20 0 9 0 297939 394403840 4911 18446744073709551615 4194304 4368216 549100379632 0 0 0 0 4102 0 0 0 0 17 0 0 0 0 0 0 4434760 4437504 830328832 549100383844 549100383905 549100383905 549100384231 0
+VmHWM:	   19644 kB
+VmRSS:	   19644 kB
+Threads:	9
+TEMP /sys/class/thermal/thermal_zone0/temp 48888
+TEMP /sys/class/thermal/thermal_zone1/temp 47222
+LOAD /sys/kernel/debug/rknpu/load
+NPU load:  0%
+LOAD /sys/kernel/debug/rkrga/load
+num of scheduler = 1
+================= load ==================
+scheduler[0]: rga2
+	 load = 0%
+-----------------------------------
+SAMPLE 2981.51
+cpu  21266 0 5416 1162876 73 0 1285 0 0 0
+3923 (ai_stream_demo) S 3922 733 733 0 -1 1077936128 3471 0 1 0 46 6 0 0 20 0 9 0 297939 394289152 5277 18446744073709551615 4194304 4368216 549100379632 0 0 0 0 4102 0 0 0 0 17 0 0 0 0 0 0 4434760 4437504 830328832 549100383844 549100383905 549100383905 549100384231 0
+VmHWM:	   21308 kB
+VmRSS:	   21108 kB
+Threads:	9
+TEMP /sys/class/thermal/thermal_zone0/temp 49444
+TEMP /sys/class/thermal/thermal_zone1/temp 46666
+LOAD /sys/kernel/debug/rknpu/load
+NPU load:  0%
+LOAD /sys/kernel/debug/rkrga/load
+num of scheduler = 1
+================= load ==================
+scheduler[0]: rga2
+	 load = 0%
+-----------------------------------
+SAMPLE 2982.57
+cpu  21279 0 5420 1163283 73 0 1285 0 0 0
+3923 (ai_stream_demo) S 3922 733 733 0 -1 1077936128 3512 0 1 0 53 6 0 0 20 0 9 0 297939 394289152 5277 18446744073709551615 4194304 4368216 549100379632 0 0 0 0 4102 0 0 0 0 17 0 0 0 0 0 0 4434760 4437504 830328832 549100383844 549100383905 549100383905 549100384231 0
+VmHWM:	   21308 kB
+VmRSS:	   21108 kB
+Threads:	9
+TEMP /sys/class/thermal/thermal_zone0/temp 48888
+TEMP /sys/class/thermal/thermal_zone1/temp 46666
+LOAD /sys/kernel/debug/rknpu/load
+NPU load:  0%
+LOAD /sys/kernel/debug/rkrga/load
+num of scheduler = 1
+================= load ==================
+scheduler[0]: rga2
+	 load = 0%
+-----------------------------------
+SAMPLE 2983.62
+cpu  21320 0 5441 1163639 73 0 1288 0 0 0
+3923 (ai_stream_demo) S 3922 733 733 0 -1 1077936128 10394 0 1 0 92 18 0 0 20 0 13 0 297939 999374848 10883 18446744073709551615 4194304 4368216 549100379632 0 0 0 0 4102 0 0 0 0 17 0 0 0 0 0 0 4434760 4437504 830328832 549100383844 549100383905 549100383905 549100384231 0
+VmHWM:	   43532 kB
+VmRSS:	   43532 kB
+Threads:	13
+TEMP /sys/class/thermal/thermal_zone0/temp 50625
+TEMP /sys/class/thermal/thermal_zone1/temp 47222
+LOAD /sys/kernel/debug/rknpu/load
+NPU load: 23%
+LOAD /sys/kernel/debug/rkrga/load
+num of scheduler = 1
+================= load ==================
+scheduler[0]: rga2
+	 load = 6%
+-----------------------------------
+	 process 7: pid = 3923, name: ./ai_stream_demo --config /tmp/ai-benchmark.ut659Q/case.yaml
+SAMPLE 2984.68
+cpu  21417 0 5453 1163948 73 0 1294 0 0 0
+3923 (ai_stream_demo) S 3922 733 733 0 -1 1077936128 10400 0 1 0 188 27 0 0 20 0 13 0 297939 999374848 10883 18446744073709551615 4194304 4368216 549100379632 0 0 0 0 4102 0 0 0 0 17 0 0 0 0 0 0 4434760 4437504 830328832 549100383844 549100383905 549100383905 549100384231 0
+VmHWM:	   43532 kB
+VmRSS:	   43532 kB
+Threads:	13
+TEMP /sys/class/thermal/thermal_zone0/temp 51875
+TEMP /sys/class/thermal/thermal_zone1/temp 47777
+LOAD /sys/kernel/debug/rknpu/load
+NPU load: 74%
+LOAD /sys/kernel/debug/rkrga/load
+num of scheduler = 1
+================= load ==================
+scheduler[0]: rga2
+	 load = 7%
+-----------------------------------
+	 process 7: pid = 3923, name: ./ai_stream_demo --config /tmp/ai-benchmark.ut659Q/case.yaml
+SAMPLE 2985.74
+cpu  21515 0 5468 1164257 73 0 1303 0 0 0
+3923 (ai_stream_demo) S 3922 733 733 0 -1 1077936128 10551 0 1 0 283 35 0 0 20 0 13 0 297939 999374848 11013 18446744073709551615 4194304 4368216 549100379632 0 0 0 0 4102 0 0 0 0 17 0 0 0 0 0 0 4434760 4437504 830328832 549100383844 549100383905 549100383905 549100384231 0
+VmHWM:	   44052 kB
+VmRSS:	   44052 kB
+Threads:	13
+TEMP /sys/class/thermal/thermal_zone0/temp 51250
+TEMP /sys/class/thermal/thermal_zone1/temp 47777
+LOAD /sys/kernel/debug/rknpu/load
+NPU load: 73%
+LOAD /sys/kernel/debug/rkrga/load
+num of scheduler = 1
+================= load ==================
+scheduler[0]: rga2
+	 load = 7%
+-----------------------------------
+	 process 7: pid = 3923, name: ./ai_stream_demo --config /tmp/ai-benchmark.ut659Q/case.yaml
+SAMPLE 2986.81
+cpu  21618 0 5484 1164565 73 0 1310 0 0 0
+3923 (ai_stream_demo) S 3922 733 733 0 -1 1077936128 10553 0 1 0 381 43 0 0 20 0 13 0 297939 999374848 11013 18446744073709551615 4194304 4368216 549100379632 0 0 0 0 4102 0 0 0 0 17 0 0 0 0 0 0 4434760 4437504 830328832 549100383844 549100383905 549100383905 549100384231 0
+VmHWM:	   44052 kB
+VmRSS:	   44052 kB
+Threads:	13
+TEMP /sys/class/thermal/thermal_zone0/temp 51875
+TEMP /sys/class/thermal/thermal_zone1/temp 48333
+LOAD /sys/kernel/debug/rknpu/load
+NPU load: 74%
+LOAD /sys/kernel/debug/rkrga/load
+num of scheduler = 1
+================= load ==================
+scheduler[0]: rga2
+	 load = 7%
+-----------------------------------
+	 process 7: pid = 3923, name: ./ai_stream_demo --config /tmp/ai-benchmark.ut659Q/case.yaml
+SAMPLE 2987.87
+cpu  21719 0 5498 1164873 73 0 1316 0 0 0
+3923 (ai_stream_demo) S 3922 733 733 0 -1 1077936128 10557 0 1 0 481 50 0 0 20 0 13 0 297939 999374848 11013 18446744073709551615 4194304 4368216 549100379632 0 0 0 0 4102 0 0 0 0 17 0 0 0 0 0 0 4434760 4437504 830328832 549100383844 549100383905 549100383905 549100384231 0
+VmHWM:	   44052 kB
+VmRSS:	   44052 kB
+Threads:	13
+TEMP /sys/class/thermal/thermal_zone0/temp 51875
+TEMP /sys/class/thermal/thermal_zone1/temp 48333
+LOAD /sys/kernel/debug/rknpu/load
+NPU load: 74%
+LOAD /sys/kernel/debug/rkrga/load
+num of scheduler = 1
+================= load ==================
+scheduler[0]: rga2
+	 load = 7%
+-----------------------------------
+	 process 7: pid = 3923, name: ./ai_stream_demo --config /tmp/ai-benchmark.ut659Q/case.yaml
+SAMPLE 2988.94
+cpu  21819 0 5509 1165183 73 0 1323 0 0 0
+3923 (ai_stream_demo) S 3922 733 733 0 -1 1077936128 10559 0 1 0 576 56 0 0 20 0 13 0 297939 999374848 11013 18446744073709551615 4194304 4368216 549100379632 0 0 0 0 4102 0 0 0 0 17 0 0 0 0 0 0 4434760 4437504 830328832 549100383844 549100383905 549100383905 549100384231 0
+VmHWM:	   44052 kB
+VmRSS:	   44052 kB
+Threads:	13
+TEMP /sys/class/thermal/thermal_zone0/temp 51250
+TEMP /sys/class/thermal/thermal_zone1/temp 48333
+LOAD /sys/kernel/debug/rknpu/load
+NPU load: 74%
+LOAD /sys/kernel/debug/rkrga/load
+num of scheduler = 1
+================= load ==================
+scheduler[0]: rga2
+	 load = 7%
+-----------------------------------
+	 process 7: pid = 3923, name: ./ai_stream_demo --config /tmp/ai-benchmark.ut659Q/case.yaml
+SAMPLE 2990.01
+cpu  21922 0 5523 1165492 73 0 1328 0 0 0
+3923 (ai_stream_demo) S 3922 733 733 0 -1 1077936128 10562 0 1 0 676 62 0 0 20 0 13 0 297939 999374848 11013 18446744073709551615 4194304 4368216 549100379632 0 0 0 0 4102 0 0 0 0 17 0 0 0 0 0 0 4434760 4437504 830328832 549100383844 549100383905 549100383905 549100384231 0
+VmHWM:	   44052 kB
+VmRSS:	   44052 kB
+Threads:	13
+TEMP /sys/class/thermal/thermal_zone0/temp 51875
+TEMP /sys/class/thermal/thermal_zone1/temp 48333
+LOAD /sys/kernel/debug/rknpu/load
+NPU load: 74%
+LOAD /sys/kernel/debug/rkrga/load
+num of scheduler = 1
+================= load ==================
+scheduler[0]: rga2
+	 load = 7%
+-----------------------------------
+	 process 7: pid = 3923, name: ./ai_stream_demo --config /tmp/ai-benchmark.ut659Q/case.yaml
+SAMPLE 2991.08
+cpu  22027 0 5534 1165800 73 0 1334 0 0 0
+3923 (ai_stream_demo) S 3922 733 733 0 -1 1077936128 10564 0 1 0 777 68 0 0 20 0 13 0 297939 999374848 11013 18446744073709551615 4194304 4368216 549100379632 0 0 0 0 4102 0 0 0 0 17 0 0 0 0 0 0 4434760 4437504 830328832 549100383844 549100383905 549100383905 549100384231 0
+VmHWM:	   44052 kB
+VmRSS:	   44052 kB
+Threads:	13
+TEMP /sys/class/thermal/thermal_zone0/temp 51875
+TEMP /sys/class/thermal/thermal_zone1/temp 48888
+LOAD /sys/kernel/debug/rknpu/load
+NPU load: 74%
+LOAD /sys/kernel/debug/rkrga/load
+num of scheduler = 1
+================= load ==================
+scheduler[0]: rga2
+	 load = 7%
+-----------------------------------
+	 process 7: pid = 3923, name: ./ai_stream_demo --config /tmp/ai-benchmark.ut659Q/case.yaml
+SAMPLE 2992.14
+cpu  22130 0 5546 1166107 73 0 1341 0 0 0
+3923 (ai_stream_demo) S 3922 733 733 0 -1 1077936128 10568 0 1 0 876 75 0 0 20 0 13 0 297939 999374848 11013 18446744073709551615 4194304 4368216 549100379632 0 0 0 0 4102 0 0 0 0 17 0 0 0 0 0 0 4434760 4437504 830328832 549100383844 549100383905 549100383905 549100384231 0
+VmHWM:	   44052 kB
+VmRSS:	   44052 kB
+Threads:	13
+TEMP /sys/class/thermal/thermal_zone0/temp 52500
+TEMP /sys/class/thermal/thermal_zone1/temp 48888
+LOAD /sys/kernel/debug/rknpu/load
+NPU load: 74%
+LOAD /sys/kernel/debug/rkrga/load
+num of scheduler = 1
+================= load ==================
+scheduler[0]: rga2
+	 load = 7%
+-----------------------------------
+	 process 7: pid = 3923, name: ./ai_stream_demo --config /tmp/ai-benchmark.ut659Q/case.yaml
+SAMPLE 2993.20
+cpu  22230 0 5560 1166416 73 0 1346 0 0 0
+3923 (ai_stream_demo) S 3922 733 733 0 -1 1077936128 10568 0 1 0 973 81 0 0 20 0 13 0 297939 999374848 11013 18446744073709551615 4194304 4368216 549100379632 0 0 0 0 4102 0 0 0 0 17 0 0 0 0 0 0 4434760 4437504 830328832 549100383844 549100383905 549100383905 549100384231 0
+VmHWM:	   44052 kB
+VmRSS:	   44052 kB
+Threads:	13
+TEMP /sys/class/thermal/thermal_zone0/temp 51875
+TEMP /sys/class/thermal/thermal_zone1/temp 48333
+LOAD /sys/kernel/debug/rknpu/load
+NPU load: 74%
+LOAD /sys/kernel/debug/rkrga/load
+num of scheduler = 1
+================= load ==================
+scheduler[0]: rga2
+	 load = 7%
+-----------------------------------
+	 process 7: pid = 3923, name: ./ai_stream_demo --config /tmp/ai-benchmark.ut659Q/case.yaml
+SAMPLE 2994.27
+cpu  22332 0 5575 1166724 73 0 1354 0 0 0
+3923 (ai_stream_demo) S 3922 733 733 0 -1 1077936128 10575 0 1 0 1073 89 0 0 20 0 13 0 297939 999374848 11013 18446744073709551615 4194304 4368216 549100379632 0 0 0 0 4102 0 0 0 0 17 0 0 0 0 0 0 4434760 4437504 830328832 549100383844 549100383905 549100383905 549100384231 0
+VmHWM:	   44052 kB
+VmRSS:	   44052 kB
+Threads:	13
+TEMP /sys/class/thermal/thermal_zone0/temp 52500
+TEMP /sys/class/thermal/thermal_zone1/temp 48888
+LOAD /sys/kernel/debug/rknpu/load
+NPU load: 73%
+LOAD /sys/kernel/debug/rkrga/load
+num of scheduler = 1
+================= load ==================
+scheduler[0]: rga2
+	 load = 7%
+-----------------------------------
+	 process 7: pid = 3923, name: ./ai_stream_demo --config /tmp/ai-benchmark.ut659Q/case.yaml
+SAMPLE 2995.33
+cpu  22433 0 5589 1167032 73 0 1361 0 0 0
+3923 (ai_stream_demo) S 3922 733 733 0 -1 1077936128 10605 0 1 0 1169 98 0 0 20 0 13 0 297939 999374848 11013 18446744073709551615 4194304 4368216 549100379632 0 0 0 0 4102 0 0 0 0 17 0 0 0 0 0 0 4434760 4437504 830328832 549100383844 549100383905 549100383905 549100384231 0
+VmHWM:	   44052 kB
+VmRSS:	   44052 kB
+Threads:	13
+TEMP /sys/class/thermal/thermal_zone0/temp 52500
+TEMP /sys/class/thermal/thermal_zone1/temp 48888
+LOAD /sys/kernel/debug/rknpu/load
+NPU load: 74%
+LOAD /sys/kernel/debug/rkrga/load
+num of scheduler = 1
+================= load ==================
+scheduler[0]: rga2
+	 load = 7%
+-----------------------------------
+	 process 7: pid = 3923, name: ./ai_stream_demo --config /tmp/ai-benchmark.ut659Q/case.yaml
+SAMPLE 2996.39
+cpu  22527 0 5605 1167341 73 0 1368 0 0 0
+3923 (ai_stream_demo) S 3922 733 733 0 -1 1077936128 10605 0 1 0 1261 109 0 0 20 0 13 0 297939 999374848 11013 18446744073709551615 4194304 4368216 549100379632 0 0 0 0 4102 0 0 0 0 17 0 0 0 0 0 0 4434760 4437504 830328832 549100383844 549100383905 549100383905 549100384231 0
+VmHWM:	   44052 kB
+VmRSS:	   44052 kB
+Threads:	13
+TEMP /sys/class/thermal/thermal_zone0/temp 51875
+TEMP /sys/class/thermal/thermal_zone1/temp 48888
+LOAD /sys/kernel/debug/rknpu/load
+NPU load: 73%
+LOAD /sys/kernel/debug/rkrga/load
+num of scheduler = 1
+================= load ==================
+scheduler[0]: rga2
+	 load = 7%
+-----------------------------------
+	 process 7: pid = 3923, name: ./ai_stream_demo --config /tmp/ai-benchmark.ut659Q/case.yaml
+SAMPLE 2997.46
+cpu  22631 0 5622 1167645 73 0 1372 0 0 0
+3923 (ai_stream_demo) S 3922 733 733 0 -1 1077936128 10607 0 1 0 1360 119 0 0 20 0 13 0 297939 999374848 11013 18446744073709551615 4194304 4368216 549100379632 0 0 0 0 4102 0 0 0 0 17 0 0 0 0 0 0 4434760 4437504 830328832 549100383844 549100383905 549100383905 549100384231 0
+VmHWM:	   44052 kB
+VmRSS:	   44052 kB
+Threads:	13
+TEMP /sys/class/thermal/thermal_zone0/temp 52500
+TEMP /sys/class/thermal/thermal_zone1/temp 48888
+LOAD /sys/kernel/debug/rknpu/load
+NPU load: 73%
+LOAD /sys/kernel/debug/rkrga/load
+num of scheduler = 1
+================= load ==================
+scheduler[0]: rga2
+	 load = 7%
+-----------------------------------
+	 process 7: pid = 3923, name: ./ai_stream_demo --config /tmp/ai-benchmark.ut659Q/case.yaml
+SAMPLE 2998.52
+cpu  22725 0 5638 1167956 73 0 1378 0 0 0
+3923 (ai_stream_demo) S 3922 733 733 0 -1 1077936128 10607 0 1 0 1454 128 0 0 20 0 13 0 297939 999374848 11013 18446744073709551615 4194304 4368216 549100379632 0 0 0 0 4102 0 0 0 0 17 0 0 0 0 0 0 4434760 4437504 830328832 549100383844 549100383905 549100383905 549100384231 0
+VmHWM:	   44052 kB
+VmRSS:	   44052 kB
+Threads:	13
+TEMP /sys/class/thermal/thermal_zone0/temp 53125
+TEMP /sys/class/thermal/thermal_zone1/temp 48888
+LOAD /sys/kernel/debug/rknpu/load
+NPU load: 75%
+LOAD /sys/kernel/debug/rkrga/load
+num of scheduler = 1
+================= load ==================
+scheduler[0]: rga2
+	 load = 7%
+-----------------------------------
+	 process 7: pid = 3923, name: ./ai_stream_demo --config /tmp/ai-benchmark.ut659Q/case.yaml
+SAMPLE 2999.58
+cpu  22819 0 5656 1168265 73 0 1385 0 0 0
+3923 (ai_stream_demo) S 3922 733 733 0 -1 1077936128 10607 0 1 0 1545 140 0 0 20 0 13 0 297939 999374848 11013 18446744073709551615 4194304 4368216 549100379632 0 0 0 0 4102 0 0 0 0 17 0 0 0 0 0 0 4434760 4437504 830328832 549100383844 549100383905 549100383905 549100384231 0
+VmHWM:	   44052 kB
+VmRSS:	   44052 kB
+Threads:	13
+TEMP /sys/class/thermal/thermal_zone0/temp 52500
+TEMP /sys/class/thermal/thermal_zone1/temp 48888
+LOAD /sys/kernel/debug/rknpu/load
+NPU load: 74%
+LOAD /sys/kernel/debug/rkrga/load
+num of scheduler = 1
+================= load ==================
+scheduler[0]: rga2
+	 load = 7%
+-----------------------------------
+	 process 7: pid = 3923, name: ./ai_stream_demo --config /tmp/ai-benchmark.ut659Q/case.yaml
+SAMPLE 3000.65
+cpu  22918 0 5673 1168572 73 0 1393 0 0 0
+3923 (ai_stream_demo) S 3922 733 733 0 -1 1077936128 10607 0 1 0 1641 150 0 0 20 0 13 0 297939 999374848 11013 18446744073709551615 4194304 4368216 549100379632 0 0 0 0 4102 0 0 0 0 17 0 0 0 0 0 0 4434760 4437504 830328832 549100383844 549100383905 549100383905 549100384231 0
+VmHWM:	   44052 kB
+VmRSS:	   44052 kB
+Threads:	13
+TEMP /sys/class/thermal/thermal_zone0/temp 52500
+TEMP /sys/class/thermal/thermal_zone1/temp 48888
+LOAD /sys/kernel/debug/rknpu/load
+NPU load: 75%
+LOAD /sys/kernel/debug/rkrga/load
+num of scheduler = 1
+================= load ==================
+scheduler[0]: rga2
+	 load = 7%
+-----------------------------------
+	 process 7: pid = 3923, name: ./ai_stream_demo --config /tmp/ai-benchmark.ut659Q/case.yaml
+SAMPLE 3001.70
+cpu  23012 0 5690 1168880 73 0 1399 0 0 0
+3923 (ai_stream_demo) S 3922 733 733 0 -1 1077936128 10608 0 1 0 1734 162 0 0 20 0 13 0 297939 999374848 11013 18446744073709551615 4194304 4368216 549100379632 0 0 0 0 4102 0 0 0 0 17 0 0 0 0 0 0 4434760 4437504 830328832 549100383844 549100383905 549100383905 549100384231 0
+VmHWM:	   44052 kB
+VmRSS:	   44052 kB
+Threads:	13
+TEMP /sys/class/thermal/thermal_zone0/temp 53125
+TEMP /sys/class/thermal/thermal_zone1/temp 48888
+LOAD /sys/kernel/debug/rknpu/load
+NPU load: 74%
+LOAD /sys/kernel/debug/rkrga/load
+num of scheduler = 1
+================= load ==================
+scheduler[0]: rga2
+	 load = 7%
+-----------------------------------
+	 process 7: pid = 3923, name: ./ai_stream_demo --config /tmp/ai-benchmark.ut659Q/case.yaml
+SAMPLE 3002.77
+cpu  23108 0 5709 1169188 73 0 1406 0 0 0
+3923 (ai_stream_demo) S 3922 733 733 0 -1 1077936128 10632 0 1 0 1826 174 0 0 20 0 13 0 297939 999374848 11013 18446744073709551615 4194304 4368216 549100379632 0 0 0 0 4102 0 0 0 0 17 0 0 0 0 0 0 4434760 4437504 830328832 549100383844 549100383905 549100383905 549100384231 0
+VmHWM:	   44052 kB
+VmRSS:	   44052 kB
+Threads:	13
+TEMP /sys/class/thermal/thermal_zone0/temp 52500
+TEMP /sys/class/thermal/thermal_zone1/temp 49444
+LOAD /sys/kernel/debug/rknpu/load
+NPU load: 74%
+LOAD /sys/kernel/debug/rkrga/load
+num of scheduler = 1
+================= load ==================
+scheduler[0]: rga2
+	 load = 7%
+-----------------------------------
+	 process 7: pid = 3923, name: ./ai_stream_demo --config /tmp/ai-benchmark.ut659Q/case.yaml
+SAMPLE 3003.83
+cpu  23207 0 5728 1169493 73 0 1412 0 0 0
+3923 (ai_stream_demo) S 3922 733 733 0 -1 1077936128 10657 0 1 0 1920 187 0 0 20 0 13 0 297939 999374848 11079 18446744073709551615 4194304 4368216 549100379632 0 0 0 0 4102 0 0 0 0 17 0 0 0 0 0 0 4434760 4437504 830328832 549100383844 549100383905 549100383905 549100384231 0
+VmHWM:	   44316 kB
+VmRSS:	   44316 kB
+Threads:	13
+TEMP /sys/class/thermal/thermal_zone0/temp 53125
+TEMP /sys/class/thermal/thermal_zone1/temp 48888
+LOAD /sys/kernel/debug/rknpu/load
+NPU load: 73%
+LOAD /sys/kernel/debug/rkrga/load
+num of scheduler = 1
+================= load ==================
+scheduler[0]: rga2
+	 load = 7%
+-----------------------------------
+	 process 7: pid = 3923, name: ./ai_stream_demo --config /tmp/ai-benchmark.ut659Q/case.yaml
+SAMPLE 3004.89
+cpu  23311 0 5744 1169802 73 0 1417 0 0 0
+3923 (ai_stream_demo) S 3922 733 733 0 -1 1077936128 10657 0 1 0 2017 195 0 0 20 0 13 0 297939 999374848 11079 18446744073709551615 4194304 4368216 549100379632 0 0 0 0 4102 0 0 0 0 17 0 0 0 0 0 0 4434760 4437504 830328832 549100383844 549100383905 549100383905 549100384231 0
+VmHWM:	   44316 kB
+VmRSS:	   44316 kB
+Threads:	13
+TEMP /sys/class/thermal/thermal_zone0/temp 53125
+TEMP /sys/class/thermal/thermal_zone1/temp 48888
+LOAD /sys/kernel/debug/rknpu/load
+NPU load: 74%
+LOAD /sys/kernel/debug/rkrga/load
+num of scheduler = 1
+================= load ==================
+scheduler[0]: rga2
+	 load = 7%
+-----------------------------------
+	 process 7: pid = 3923, name: ./ai_stream_demo --config /tmp/ai-benchmark.ut659Q/case.yaml
+SAMPLE 3005.96
+cpu  23402 0 5764 1170110 73 0 1426 0 0 0
+3923 (ai_stream_demo) S 3922 733 733 0 -1 1077936128 10659 0 1 0 2107 208 0 0 20 0 13 0 297939 999374848 11079 18446744073709551615 4194304 4368216 549100379632 0 0 0 0 4102 0 0 0 0 17 0 0 0 0 0 0 4434760 4437504 830328832 549100383844 549100383905 549100383905 549100384231 0
+VmHWM:	   44316 kB
+VmRSS:	   44316 kB
+Threads:	13
+TEMP /sys/class/thermal/thermal_zone0/temp 52500
+TEMP /sys/class/thermal/thermal_zone1/temp 48888
+LOAD /sys/kernel/debug/rknpu/load
+NPU load: 74%
+LOAD /sys/kernel/debug/rkrga/load
+num of scheduler = 1
+================= load ==================
+scheduler[0]: rga2
+	 load = 7%
+-----------------------------------
+	 process 7: pid = 3923, name: ./ai_stream_demo --config /tmp/ai-benchmark.ut659Q/case.yaml
+SAMPLE 3007.02
+cpu  23502 0 5778 1170416 73 0 1436 0 0 0
+3923 (ai_stream_demo) S 3922 733 733 0 -1 1077936128 10663 0 1 0 2204 218 0 0 20 0 13 0 297939 999374848 11079 18446744073709551615 4194304 4368216 549100379632 0 0 0 0 4102 0 0 0 0 17 0 0 0 0 0 0 4434760 4437504 830328832 549100383844 549100383905 549100383905 549100384231 0
+VmHWM:	   44316 kB
+VmRSS:	   44316 kB
+Threads:	13
+TEMP /sys/class/thermal/thermal_zone0/temp 52500
+TEMP /sys/class/thermal/thermal_zone1/temp 48888
+LOAD /sys/kernel/debug/rknpu/load
+NPU load: 73%
+LOAD /sys/kernel/debug/rkrga/load
+num of scheduler = 1
+================= load ==================
+scheduler[0]: rga2
+	 load = 7%
+-----------------------------------
+	 process 7: pid = 3923, name: ./ai_stream_demo --config /tmp/ai-benchmark.ut659Q/case.yaml
+SAMPLE 3008.08
+cpu  23598 0 5794 1170723 73 0 1441 0 0 0
+3923 (ai_stream_demo) S 3922 733 733 0 -1 1077936128 10672 0 1 0 2298 229 0 0 20 0 13 0 297939 999374848 11079 18446744073709551615 4194304 4368216 549100379632 0 0 0 0 4102 0 0 0 0 17 0 0 0 0 0 0 4434760 4437504 830328832 549100383844 549100383905 549100383905 549100384231 0
+VmHWM:	   44316 kB
+VmRSS:	   44316 kB
+Threads:	13
+TEMP /sys/class/thermal/thermal_zone0/temp 53125
+TEMP /sys/class/thermal/thermal_zone1/temp 49444
+LOAD /sys/kernel/debug/rknpu/load
+NPU load: 74%
+LOAD /sys/kernel/debug/rkrga/load
+num of scheduler = 1
+================= load ==================
+scheduler[0]: rga2
+	 load = 7%
+-----------------------------------
+	 process 7: pid = 3923, name: ./ai_stream_demo --config /tmp/ai-benchmark.ut659Q/case.yaml
+SAMPLE 3009.15
+cpu  23692 0 5811 1171033 73 0 1447 0 0 0
+3923 (ai_stream_demo) S 3922 733 733 0 -1 1077936128 10672 0 1 0 2389 240 0 0 20 0 13 0 297939 999374848 11079 18446744073709551615 4194304 4368216 549100379632 0 0 0 0 4102 0 0 0 0 17 0 0 0 0 0 0 4434760 4437504 830328832 549100383844 549100383905 549100383905 549100384231 0
+VmHWM:	   44316 kB
+VmRSS:	   44316 kB
+Threads:	13
+TEMP /sys/class/thermal/thermal_zone0/temp 52500
+TEMP /sys/class/thermal/thermal_zone1/temp 48888
+LOAD /sys/kernel/debug/rknpu/load
+NPU load: 75%
+LOAD /sys/kernel/debug/rkrga/load
+num of scheduler = 1
+================= load ==================
+scheduler[0]: rga2
+	 load = 7%
+-----------------------------------
+	 process 7: pid = 3923, name: ./ai_stream_demo --config /tmp/ai-benchmark.ut659Q/case.yaml
+SAMPLE 3010.22
+cpu  23793 0 5833 1171329 73 0 1453 0 0 0
+3923 (ai_stream_demo) S 3922 733 733 0 -1 1077936128 10687 0 1 0 2486 252 0 0 20 0 13 0 297939 999374848 11079 18446744073709551615 4194304 4368216 549100379632 0 0 0 0 4102 0 0 0 0 17 0 0 0 0 0 0 4434760 4437504 830328832 549100383844 549100383905 549100383905 549100384231 0
+VmHWM:	   44316 kB
+VmRSS:	   44316 kB
+Threads:	13
+TEMP /sys/class/thermal/thermal_zone0/temp 53125
+TEMP /sys/class/thermal/thermal_zone1/temp 48888
+LOAD /sys/kernel/debug/rknpu/load
+NPU load: 74%
+LOAD /sys/kernel/debug/rkrga/load
+num of scheduler = 1
+================= load ==================
+scheduler[0]: rga2
+	 load = 7%
+-----------------------------------
+	 process 7: pid = 3923, name: ./ai_stream_demo --config /tmp/ai-benchmark.ut659Q/case.yaml
+SAMPLE 3011.27
+cpu  23889 0 5852 1171636 73 0 1460 0 0 0
+3923 (ai_stream_demo) S 3922 733 733 0 -1 1077936128 10687 0 1 0 2579 266 0 0 20 0 13 0 297939 999374848 11079 18446744073709551615 4194304 4368216 549100379632 0 0 0 0 4102 0 0 0 0 17 0 0 0 0 0 0 4434760 4437504 830328832 549100383844 549100383905 549100383905 549100384231 0
+VmHWM:	   44316 kB
+VmRSS:	   44316 kB
+Threads:	13
+TEMP /sys/class/thermal/thermal_zone0/temp 53125
+TEMP /sys/class/thermal/thermal_zone1/temp 49444
+LOAD /sys/kernel/debug/rknpu/load
+NPU load: 74%
+LOAD /sys/kernel/debug/rkrga/load
+num of scheduler = 1
+================= load ==================
+scheduler[0]: rga2
+	 load = 7%
+-----------------------------------
+	 process 7: pid = 3923, name: ./ai_stream_demo --config /tmp/ai-benchmark.ut659Q/case.yaml
+SAMPLE 3012.34
+cpu  23988 0 5866 1171946 73 0 1466 0 0 0
+3923 (ai_stream_demo) S 3922 733 733 0 -1 1077936128 10687 0 1 0 2674 274 0 0 20 0 13 0 297939 999374848 11079 18446744073709551615 4194304 4368216 549100379632 0 0 0 0 4102 0 0 0 0 17 0 0 0 0 0 0 4434760 4437504 830328832 549100383844 549100383905 549100383905 549100384231 0
+VmHWM:	   44316 kB
+VmRSS:	   44316 kB
+Threads:	13
+TEMP /sys/class/thermal/thermal_zone0/temp 53125
+TEMP /sys/class/thermal/thermal_zone1/temp 49444
+LOAD /sys/kernel/debug/rknpu/load
+NPU load: 74%
+LOAD /sys/kernel/debug/rkrga/load
+num of scheduler = 1
+================= load ==================
+scheduler[0]: rga2
+	 load = 7%
+-----------------------------------
+	 process 7: pid = 3923, name: ./ai_stream_demo --config /tmp/ai-benchmark.ut659Q/case.yaml
+SAMPLE 3013.41
+cpu  24082 0 5883 1172255 73 0 1470 0 0 0
+3923 (ai_stream_demo) S 3922 733 733 0 -1 1077936128 10687 0 1 0 2769 283 0 0 20 0 13 0 297939 999374848 11079 18446744073709551615 4194304 4368216 549100379632 0 0 0 0 4102 0 0 0 0 17 0 0 0 0 0 0 4434760 4437504 830328832 549100383844 549100383905 549100383905 549100384231 0
+VmHWM:	   44316 kB
+VmRSS:	   44316 kB
+Threads:	13
+TEMP /sys/class/thermal/thermal_zone0/temp 53125
+TEMP /sys/class/thermal/thermal_zone1/temp 48888
+LOAD /sys/kernel/debug/rknpu/load
+NPU load: 73%
+LOAD /sys/kernel/debug/rkrga/load
+num of scheduler = 1
+================= load ==================
+scheduler[0]: rga2
+	 load = 7%
+-----------------------------------
+	 process 7: pid = 3923, name: ./ai_stream_demo --config /tmp/ai-benchmark.ut659Q/case.yaml
+SAMPLE 3014.48
+cpu  24182 0 5900 1172564 74 0 1479 0 0 0
+3923 (ai_stream_demo) S 3922 733 733 0 -1 1077936128 10687 0 1 0 2865 294 0 0 20 0 13 0 297939 999374848 11079 18446744073709551615 4194304 4368216 549100379632 0 0 0 0 4102 0 0 0 0 17 0 0 0 0 0 0 4434760 4437504 830328832 549100383844 549100383905 549100383905 549100384231 0
+VmHWM:	   44316 kB
+VmRSS:	   44316 kB
+Threads:	13
+TEMP /sys/class/thermal/thermal_zone0/temp 52500
+TEMP /sys/class/thermal/thermal_zone1/temp 49444
+LOAD /sys/kernel/debug/rknpu/load
+NPU load: 74%
+LOAD /sys/kernel/debug/rkrga/load
+num of scheduler = 1
+================= load ==================
+scheduler[0]: rga2
+	 load = 7%
+-----------------------------------
+	 process 7: pid = 3923, name: ./ai_stream_demo --config /tmp/ai-benchmark.ut659Q/case.yaml
+SAMPLE 3015.54
+cpu  24276 0 5915 1172872 74 0 1486 0 0 0
+3923 (ai_stream_demo) S 3922 733 733 0 -1 1077936128 10687 0 1 0 2959 305 0 0 20 0 13 0 297939 999374848 11079 18446744073709551615 4194304 4368216 549100379632 0 0 0 0 4102 0 0 0 0 17 0 0 0 0 0 0 4434760 4437504 830328832 549100383844 549100383905 549100383905 549100384231 0
+VmHWM:	   44316 kB
+VmRSS:	   44316 kB
+Threads:	13
+TEMP /sys/class/thermal/thermal_zone0/temp 53750
+TEMP /sys/class/thermal/thermal_zone1/temp 49444
+LOAD /sys/kernel/debug/rknpu/load
+NPU load: 74%
+LOAD /sys/kernel/debug/rkrga/load
+num of scheduler = 1
+================= load ==================
+scheduler[0]: rga2
+	 load = 7%
+-----------------------------------
+	 process 7: pid = 3923, name: ./ai_stream_demo --config /tmp/ai-benchmark.ut659Q/case.yaml
+SAMPLE 3016.60
+cpu  24369 0 5930 1173184 74 0 1490 0 0 0
+3923 (ai_stream_demo) S 3922 733 733 0 -1 1077936128 10687 0 1 0 3050 314 0 0 20 0 13 0 297939 999374848 11079 18446744073709551615 4194304 4368216 549100379632 0 0 0 0 4102 0 0 0 0 17 0 0 0 0 0 0 4434760 4437504 830328832 549100383844 549100383905 549100383905 549100384231 0
+VmHWM:	   44316 kB
+VmRSS:	   44316 kB
+Threads:	13
+TEMP /sys/class/thermal/thermal_zone0/temp 53125
+TEMP /sys/class/thermal/thermal_zone1/temp 48888
+LOAD /sys/kernel/debug/rknpu/load
+NPU load: 74%
+LOAD /sys/kernel/debug/rkrga/load
+num of scheduler = 1
+================= load ==================
+scheduler[0]: rga2
+	 load = 7%
+-----------------------------------
+	 process 7: pid = 3923, name: ./ai_stream_demo --config /tmp/ai-benchmark.ut659Q/case.yaml
+SAMPLE 3017.67
+cpu  24465 0 5947 1173492 74 0 1499 0 0 0
+3923 (ai_stream_demo) S 3922 733 733 0 -1 1077936128 10687 0 1 0 3146 325 0 0 20 0 13 0 297939 999374848 11079 18446744073709551615 4194304 4368216 549100379632 0 0 0 0 4102 0 0 0 0 17 0 0 0 0 0 0 4434760 4437504 830328832 549100383844 549100383905 549100383905 549100384231 0
+VmHWM:	   44316 kB
+VmRSS:	   44316 kB
+Threads:	13
+TEMP /sys/class/thermal/thermal_zone0/temp 52500
+TEMP /sys/class/thermal/thermal_zone1/temp 49444
+LOAD /sys/kernel/debug/rknpu/load
+NPU load: 74%
+LOAD /sys/kernel/debug/rkrga/load
+num of scheduler = 1
+================= load ==================
+scheduler[0]: rga2
+	 load = 7%
+-----------------------------------
+	 process 7: pid = 3923, name: ./ai_stream_demo --config /tmp/ai-benchmark.ut659Q/case.yaml
+SAMPLE 3018.74
+cpu  24559 0 5961 1173802 74 0 1505 0 0 0
+3923 (ai_stream_demo) S 3922 733 733 0 -1 1077936128 10687 0 1 0 3241 334 0 0 20 0 13 0 297939 999374848 11079 18446744073709551615 4194304 4368216 549100379632 0 0 0 0 4102 0 0 0 0 17 0 0 0 0 0 0 4434760 4437504 830328832 549100383844 549100383905 549100383905 549100384231 0
+VmHWM:	   44316 kB
+VmRSS:	   44316 kB
+Threads:	13
+TEMP /sys/class/thermal/thermal_zone0/temp 53125
+TEMP /sys/class/thermal/thermal_zone1/temp 49444
+LOAD /sys/kernel/debug/rknpu/load
+NPU load: 75%
+LOAD /sys/kernel/debug/rkrga/load
+num of scheduler = 1
+================= load ==================
+scheduler[0]: rga2
+	 load = 7%
+-----------------------------------
+	 process 7: pid = 3923, name: ./ai_stream_demo --config /tmp/ai-benchmark.ut659Q/case.yaml
+SAMPLE 3019.79
+cpu  24652 0 5975 1174110 74 0 1512 0 0 0
+3923 (ai_stream_demo) S 3922 733 733 0 -1 1077936128 10807 0 1 0 3336 342 0 0 20 0 13 0 297939 999374848 11277 18446744073709551615 4194304 4368216 549100379632 0 0 0 0 4102 0 0 0 0 17 0 0 0 0 0 0 4434760 4437504 830328832 549100383844 549100383905 549100383905 549100384231 0
+VmHWM:	   45108 kB
+VmRSS:	   45108 kB
+Threads:	13
+TEMP /sys/class/thermal/thermal_zone0/temp 53750
+TEMP /sys/class/thermal/thermal_zone1/temp 49444
+LOAD /sys/kernel/debug/rknpu/load
+NPU load: 74%
+LOAD /sys/kernel/debug/rkrga/load
+num of scheduler = 1
+================= load ==================
+scheduler[0]: rga2
+	 load = 7%
+-----------------------------------
+	 process 7: pid = 3923, name: ./ai_stream_demo --config /tmp/ai-benchmark.ut659Q/case.yaml
+SAMPLE 3020.86
+cpu  24744 0 5990 1174421 74 0 1516 0 0 0
+3923 (ai_stream_demo) S 3922 733 733 0 -1 1077936128 10807 0 1 0 3428 351 0 0 20 0 13 0 297939 999374848 11277 18446744073709551615 4194304 4368216 549100379632 0 0 0 0 4102 0 0 0 0 17 0 0 0 0 0 0 4434760 4437504 830328832 549100383844 549100383905 549100383905 549100384231 0
+VmHWM:	   45108 kB
+VmRSS:	   45108 kB
+Threads:	13
+TEMP /sys/class/thermal/thermal_zone0/temp 52500
+TEMP /sys/class/thermal/thermal_zone1/temp 49444
+LOAD /sys/kernel/debug/rknpu/load
+NPU load: 73%
+LOAD /sys/kernel/debug/rkrga/load
+num of scheduler = 1
+================= load ==================
+scheduler[0]: rga2
+	 load = 7%
+-----------------------------------
+	 process 7: pid = 3923, name: ./ai_stream_demo --config /tmp/ai-benchmark.ut659Q/case.yaml
+APP_EXIT 0

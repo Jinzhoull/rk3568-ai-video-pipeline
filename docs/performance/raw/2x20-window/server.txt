@@ -1,0 +1,51 @@
+2026/10/20 18:36:38 INF MediaMTX v1.20.1, linux, amd64
+2026/10/20 18:36:38 INF configuration loaded from /home/jzl/RK3568/workspace/ai_stream_demo/docs/performance/raw/2x20-window/mediamtx.yml
+2026/10/20 18:36:38 INF [RTSP] started with listeners on :8554 (TCP/RTSP)
+2026/10/20 18:36:38 INF [RTMP] started with listener on :1935 (TCP/RTMP)
+2026/10/20 18:36:39 INF [RTSP] [conn 127.0.0.1:39442] opened
+2026/10/20 18:36:39 INF [RTSP] [conn 127.0.0.1:39444] opened
+2026/10/20 18:36:39 INF [RTSP] [session a79f2329] created by 127.0.0.1:39444
+2026/10/20 18:36:39 INF [RTSP] [session d9773a30] created by 127.0.0.1:39442
+2026/10/20 18:36:39 INF [path bench/input1] stream is available and online, 1 track (H264)
+2026/10/20 18:36:39 INF [RTSP] [session d9773a30] is publishing to path 'bench/input1'
+2026/10/20 18:36:39 INF [path bench/input0] stream is available and online, 1 track (H264)
+2026/10/20 18:36:39 INF [RTSP] [session a79f2329] is publishing to path 'bench/input0'
+2026/10/20 18:36:39 INF [path bench/input1] RTP packets are too big (1460 > 1440), remuxing them into smaller ones
+2026/10/20 18:36:39 INF [path bench/input0] RTP packets are too big (1460 > 1440), remuxing them into smaller ones
+2026/10/20 18:36:41 INF [RTMP] [conn 192.168.50.20:45082] opened
+2026/10/20 18:36:41 INF [RTSP] [conn 192.168.50.20:48074] opened
+2026/10/20 18:36:41 INF [RTSP] [conn 192.168.50.20:48082] opened
+2026/10/20 18:36:41 INF [RTSP] [session 692f584f] created by 192.168.50.20:48082
+2026/10/20 18:36:41 INF [RTSP] [session b970c989] created by 192.168.50.20:48074
+2026/10/20 18:36:41 INF [RTSP] [session b970c989] is reading from path 'bench/input0', with TCP, 1 track (H264)
+2026/10/20 18:36:41 INF [RTSP] [session 692f584f] is reading from path 'bench/input1', with TCP, 1 track (H264)
+2026/10/20 18:36:43 INF [path bench/mosaic] stream is available and online, 1 track (H264)
+2026/10/20 18:36:43 INF [RTMP] [conn 192.168.50.20:45082] is publishing to path 'bench/mosaic'
+2026/10/20 18:36:46 INF [RTSP] [conn 127.0.0.1:58282] opened
+2026/10/20 18:36:46 INF [RTSP] [conn 127.0.0.1:58284] opened
+2026/10/20 18:36:46 INF [RTSP] [conn 127.0.0.1:58280] opened
+2026/10/20 18:36:46 INF [RTSP] [session 83ab333b] created by 127.0.0.1:58282
+2026/10/20 18:36:46 INF [RTSP] [session 65b0d7a7] created by 127.0.0.1:58284
+2026/10/20 18:36:46 INF [RTSP] [session 83ab333b] is reading from path 'bench/input1', with TCP, 1 track (H264)
+2026/10/20 18:36:46 INF [RTSP] [session cbb61f20] created by 127.0.0.1:58280
+2026/10/20 18:36:46 INF [RTSP] [session 65b0d7a7] is reading from path 'bench/input0', with TCP, 1 track (H264)
+2026/10/20 18:36:46 INF [RTSP] [session cbb61f20] is reading from path 'bench/mosaic', with TCP, 1 track (H264)
+2026/10/20 18:37:17 INF [RTSP] [session 83ab333b] destroyed: torn down by 127.0.0.1:58282
+2026/10/20 18:37:17 INF [RTSP] [conn 127.0.0.1:58282] closed: EOF
+2026/10/20 18:37:17 INF [RTSP] [session 65b0d7a7] destroyed: torn down by 127.0.0.1:58284
+2026/10/20 18:37:17 INF [RTSP] [conn 127.0.0.1:58284] closed: EOF
+2026/10/20 18:37:17 INF [RTSP] [session cbb61f20] destroyed: torn down by 127.0.0.1:58280
+2026/10/20 18:37:17 INF [RTSP] [conn 127.0.0.1:58280] closed: EOF
+2026/10/20 18:37:23 INF [RTSP] [session 692f584f] destroyed: torn down by 192.168.50.20:48082
+2026/10/20 18:37:23 INF [RTSP] [conn 192.168.50.20:48082] closed: EOF
+2026/10/20 18:37:23 INF [RTSP] [session b970c989] destroyed: torn down by 192.168.50.20:48074
+2026/10/20 18:37:23 INF [RTSP] [conn 192.168.50.20:48074] closed: EOF
+2026/10/20 18:37:23 INF [RTMP] [conn 192.168.50.20:45082] closed: EOF
+2026/10/20 18:37:24 INF [RTSP] [session d9773a30] destroyed: torn down by 127.0.0.1:39442
+2026/10/20 18:37:24 INF [RTSP] [conn 127.0.0.1:39442] closed: EOF
+2026/10/20 18:37:24 INF [RTSP] [session a79f2329] destroyed: torn down by 127.0.0.1:39444
+2026/10/20 18:37:24 INF [RTSP] [conn 127.0.0.1:39444] closed: EOF
+2026/10/20 18:37:24 INF shutting down gracefully
+2026/10/20 18:37:24 INF [RTMP] closing
+2026/10/20 18:37:24 INF [RTSP] closing
+2026/10/20 18:37:24 INF waiting for running hooks

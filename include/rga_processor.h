@@ -6,6 +6,7 @@
 #include <stdint.h>
 
 #include "common.h"
+#include "benchmark_stats.h"
 
 /**
  * @brief 使用 Rockchip RGA 完成 RKNN 前处理：NV12 resize 后转 RGB888。
@@ -17,6 +18,8 @@
 class RgaProcessor
 {
 public:
+    /** @brief 让可选窗口统计按stream具名输出。 */
+    void setBenchmarkName(const std::string& name) { benchmark_.start(name + ".rga"); }
     /** @brief 构造未分配 DMA buffer 的处理器。 */
     RgaProcessor();
     /** @brief 解除 mmap 并关闭本类拥有的 dma-buf fd。 */
@@ -38,6 +41,7 @@ private:
     bool allocateBuffers(size_t source_size);
 
     int source_fd_;
+    mutable BenchmarkStats benchmark_;
     int resized_nv12_fd_;
     int rgb_fd_;
     uint8_t* source_data_;

@@ -1,0 +1,15 @@
+{
+  "scope": "Ubuntu offline source verification; NOT RK3568 benchmark",
+  "original": "/home/jzl/RK3568/workspace/mediamtx/test.mp4",
+  "generated_directory": "/home/jzl/RK3568/workspace/mediamtx/benchmark-20261020",
+  "method": "FFmpeg fps filter, libx264 baseline, CRF20, no B frames; ffprobe -count_frames",
+  "resolution": "768x576",
+  "original_fps": 10,
+  "temporal_limitation": "Higher CFR repeats source images; unique decoded hashes do not prove independent motion frames",
+  "sources": [
+    {"fps": 15, "decoded_frame_count": 1193, "duration_seconds": 79.534, "status": "offline decode passed"},
+    {"fps": 20, "decoded_frame_count": 1590, "duration_seconds": 79.500, "status": "offline decode passed"},
+    {"fps": 25, "decoded_frame_count": 1988, "duration_seconds": 79.520, "status": "offline decode passed"},
+    {"fps": 30, "decoded_frame_count": 2385, "duration_seconds": 79.500, "status": "offline decode passed"}
+  ]
+}

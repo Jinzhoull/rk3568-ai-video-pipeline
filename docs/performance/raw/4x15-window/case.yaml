@@ -1,0 +1,19 @@
+model: ./model/yolov5n_320_int8.rknn
+labels: ./labels.txt
+max_frames: 600
+queue_capacity: 3
+mosaic:
+  enabled: true
+  output: rtmp://192.168.50.10:1935/bench/mosaic
+  width: 1024
+  height: 768
+  fps: 15
+streams:
+  - name: stream0
+    input: rtsp://192.168.50.10:8554/bench/input0
+  - name: stream1
+    input: rtsp://192.168.50.10:8554/bench/input1
+  - name: stream2
+    input: rtsp://192.168.50.10:8554/bench/input2
+  - name: stream3
+    input: rtsp://192.168.50.10:8554/bench/input3
