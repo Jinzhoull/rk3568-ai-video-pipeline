@@ -173,12 +173,11 @@ bool VideoSource::open(const std::string& input_url)
             fps_ = guessed_fps;
     }
 
-    // 使用过滤器实际输出时间基解释 packet PTS/DTS，避免容器时间基和码流
-    // 时间基不一致时产生错误节奏。
-    packet_time_base_ = bitstream_filter_->time_base_out.num > 0 &&
-                        bitstream_filter_->time_base_out.den > 0
-        ? bitstream_filter_->time_base_out
-        : stream->time_base;
+    // 优先使用过滤器实际输出的时间基。
+    packet_time_base_ = stream->time_base;
+    const AVRational filter_time_base = bitstream_filter_->time_base_out;
+    if(filter_time_base.num > 0 && filter_time_base.den > 0)
+        packet_time_base_ = filter_time_base;
 
     width_ = parameters->width;
     height_ = parameters->height;
@@ -228,111 +227,107 @@ bool VideoSource::readPacket(
     {
         // 先尝试从过滤器取输出。一个输入 packet 可能产生零个或多个输出，
         // 因此 receive/send 必须按 FFmpeg 的 EAGAIN 协议循环驱动。
-        int ret = av_bsf_receive_packet(bitstream_filter_, filtered_packet);
+        const int ret = av_bsf_receive_packet(bitstream_filter_, filtered_packet);
         if(ret == 0)
         {
             data.assign(
                 filtered_packet->data,
                 filtered_packet->data + filtered_packet->size);
-            AVRational output_time_base = {1, fps_};
-            // 将不同来源的任意 stream time_base 统一到逐帧时间基，便于后续
-            // Pipeline 使用相邻整数表达帧序号和实时输出节奏。
-            if(filtered_packet->pts != AV_NOPTS_VALUE)
-            {
-                if(pts_origin_ == AV_NOPTS_VALUE)
-                    pts_origin_ = filtered_packet->pts;
-
-                pts = av_rescale_q(
-                    filtered_packet->pts - pts_origin_,
-                    packet_time_base_,
-                    output_time_base);
-                if(pts < 0)
-                    pts = 0;
-            }
-            else
-            {
-                pts = next_pts_;
-            }
-
-            if(filtered_packet->dts != AV_NOPTS_VALUE &&
-               pts_origin_ != AV_NOPTS_VALUE)
-            {
-                dts = av_rescale_q(
-                    filtered_packet->dts - pts_origin_,
-                    packet_time_base_,
-                    output_time_base);
-            }
-            else
-            {
-                dts = pts;
-            }
-
-            next_pts_ = std::max(next_pts_, pts + 1);
-            av_packet_free(&filtered_packet);
-            return !data.empty();
+            normalizePacketTimestamps(*filtered_packet, pts, dts);
+            break;
         }
 
         if(ret != AVERROR(EAGAIN) && ret != AVERROR_EOF)
         {
             printAvError("av_bsf_receive_packet", ret);
-            av_packet_free(&filtered_packet);
-            return false;
+            break;
         }
 
         if(input_eof_)
         {
             eof_ = true;
-            av_packet_free(&filtered_packet);
-            return false;
+            break;
         }
 
-        AVPacket* input_packet = av_packet_alloc();
-        if(!input_packet)
-        {
-            av_packet_free(&filtered_packet);
-            return false;
-        }
-
-        while(true)
-        {
-            // demux 容器可能包含音频/字幕；这里只保留目标 H.264 视频流。
-            beginIoTimeout();
-            ret = av_read_frame(format_context_, input_packet);
-            endIoTimeout();
-
-            if(ret < 0 || input_packet->stream_index == video_stream_index_)
-                break;
-
-            av_packet_unref(input_packet);
-        }
-
-        if(ret == AVERROR_EOF)
-        {
-            // 向 bitstream filter 发送 nullptr 表示 flush，让其吐出内部缓存数据。
-            input_eof_ = true;
-            av_bsf_send_packet(bitstream_filter_, nullptr);
-            av_packet_free(&input_packet);
-            continue;
-        }
-
-        if(ret < 0)
-        {
-            printAvError("av_read_frame", ret);
-            av_packet_free(&input_packet);
-            av_packet_free(&filtered_packet);
-            return false;
-        }
-
-        ret = av_bsf_send_packet(bitstream_filter_, input_packet);
-        av_packet_free(&input_packet);
-
-        if(ret < 0)
-        {
-            printAvError("av_bsf_send_packet", ret);
-            av_packet_free(&filtered_packet);
-            return false;
-        }
+        if(!feedBitstreamFilter())
+            break;
     }
+
+    av_packet_free(&filtered_packet);
+    return !data.empty();
+}
+
+// 读取一个视频包并交给过滤器，跳过音频、字幕等其他轨道。
+bool VideoSource::feedBitstreamFilter()
+{
+    AVPacket* packet = av_packet_alloc();
+    if(!packet)
+        return false;
+
+    int read_result;
+    while(true)
+    {
+        beginIoTimeout();
+        read_result = av_read_frame(format_context_, packet);
+        endIoTimeout();
+
+        if(read_result < 0 || packet->stream_index == video_stream_index_)
+            break;
+        av_packet_unref(packet);
+    }
+
+    if(read_result == AVERROR_EOF)
+    {
+        input_eof_ = true;
+        av_bsf_send_packet(bitstream_filter_, nullptr); // 通知过滤器排出缓存。
+        av_packet_free(&packet);
+        return true;
+    }
+
+    if(read_result < 0)
+    {
+        printAvError("av_read_frame", read_result);
+        av_packet_free(&packet);
+        return false;
+    }
+
+    const int send_result = av_bsf_send_packet(bitstream_filter_, packet);
+    av_packet_free(&packet);
+    if(send_result < 0)
+    {
+        printAvError("av_bsf_send_packet", send_result);
+        return false;
+    }
+    return true;
+}
+
+// 首个有效 PTS 作为原点，输出统一采用 1/fps 时间基。
+void VideoSource::normalizePacketTimestamps(
+    const AVPacket& packet,
+    int64_t& pts,
+    int64_t& dts)
+{
+    const AVRational output_time_base = {1, fps_};
+    pts = next_pts_;
+    if(packet.pts != AV_NOPTS_VALUE)
+    {
+        if(pts_origin_ == AV_NOPTS_VALUE)
+            pts_origin_ = packet.pts;
+
+        pts = av_rescale_q(
+            packet.pts - pts_origin_, packet_time_base_, output_time_base);
+        if(pts < 0)
+            pts = 0;
+    }
+
+    dts = pts;
+    if(packet.dts != AV_NOPTS_VALUE && pts_origin_ != AV_NOPTS_VALUE)
+    {
+        dts = av_rescale_q(
+            packet.dts - pts_origin_, packet_time_base_, output_time_base);
+    }
+
+    next_pts_ = std::max(next_pts_, pts + 1);
 }
 
 /** @brief 返回 open() 从 H.264 stream 参数读取的有效宽度。 */

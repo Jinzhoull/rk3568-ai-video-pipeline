@@ -69,9 +69,13 @@ bool RtmpSink::open(
     close();
     encoder_time_base_ = AVRational{1, fps};
     realtime_output_ = output_url.compare(0, 7, "rtmp://") == 0;
-    packet_time_base_ = realtime_output_ ? AVRational{1, 1000}
-                                         : encoder_time_base_;
-    nominal_frame_duration_ms_ = fps > 0 ? (1000 + fps / 2) / fps : 33;
+    packet_time_base_ = encoder_time_base_;
+    if(realtime_output_)
+        packet_time_base_ = AVRational{1, 1000};
+
+    nominal_frame_duration_ms_ = 33;
+    if(fps > 0)
+        nominal_frame_duration_ms_ = (1000 + fps / 2) / fps;
     last_realtime_pts_ = -1;
     realtime_clock_started_ = false;
 
@@ -215,9 +219,10 @@ bool RtmpSink::write(const EncodedPacket& encoded_packet)
 
         packet->pts = realtime_pts;
         packet->dts = realtime_pts;
-        packet->duration = last_realtime_pts_ < 0
-                               ? nominal_frame_duration_ms_
-                               : realtime_pts - last_realtime_pts_;
+        // 第一帧使用名义时长，后续帧使用相邻输出时间之差。
+        packet->duration = nominal_frame_duration_ms_;
+        if(last_realtime_pts_ >= 0)
+            packet->duration = realtime_pts - last_realtime_pts_;
         last_realtime_pts_ = realtime_pts;
         input_time_base = packet_time_base_;
     }

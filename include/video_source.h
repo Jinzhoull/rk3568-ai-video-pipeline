@@ -32,7 +32,7 @@ public:
     /** @brief 打开 MP4/RTSP、选择 H.264 视频流并建立 Annex-B 过滤器。 */
     bool open(const std::string& input_url);
     /**
-     * @brief 读取下一份 H.264 Annex-B 数据及毫秒时间戳。
+     * @brief 读取下一份 H.264 Annex-B 数据及 1/fps 时间基下的时间戳。
      * @return 成功产生数据为 true；EOF、超时或错误为 false，可结合 eof() 判断。
      */
     bool readPacket(std::vector<uint8_t>& data, int64_t& pts, int64_t& dts);
@@ -52,6 +52,9 @@ public:
     bool isRtsp() const;
 
 private:
+    bool feedBitstreamFilter();
+    void normalizePacketTimestamps(const AVPacket& packet, int64_t& pts, int64_t& dts);
+
     /** @brief FFmpeg 阻塞 I/O 回调；到达 deadline 时返回非零中断网络调用。 */
     static int interruptCallback(void* opaque);
     /** @brief 检查当前 I/O 是否超过允许时限。 */

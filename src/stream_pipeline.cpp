@@ -775,16 +775,17 @@ void StreamPipeline::inferenceLoop()
  */
 bool StreamPipeline::queueDecodedFrames(int timeout_ms)
 {
-    bool first_poll = true;
+    int wait_ms = timeout_ms;
 
     while(!stop_requested_)
     {
         VideoFrame frame = {};
-        if(!decoder_.getFrame(frame, first_poll ? timeout_ms : 0))
+        if(!decoder_.getFrame(frame, wait_ms))
             return true;
 
-        first_poll = false;
-        bool eos = frame.eos;
+        // 首次等待之后，只取已经就绪的帧。
+        wait_ms = 0;
+        const bool eos = frame.eos;
 
         if(frame.buffer)
         {

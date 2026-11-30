@@ -477,16 +477,6 @@ bool RKNNDetector::postprocessRawOutputs(
 
         const float* output = static_cast<const float*>(
             outputs[output_index].buf);
-        // 当前 RKNN output 的连续布局为 anchor/grid-y/grid-x/value。集中计算
-        // index 可降低循环主体的地址表达复杂度，并始终受 n_elems 校验保护。
-        const auto valueAt = [&](int anchor, int value, int y, int x)
-        {
-            size_t index =
-                (((static_cast<size_t>(anchor) * grid + y) * grid + x) *
-                 kYoloValuesPerCandidate) + value;
-            return output[index];
-        };
-
         const float x_stride = static_cast<float>(input_width_) / grid;
         const float y_stride = static_cast<float>(input_height_) / grid;
         for(int anchor = 0; anchor < 3; ++anchor)
@@ -495,7 +485,13 @@ bool RKNNDetector::postprocessRawOutputs(
             {
                 for(int x = 0; x < grid; ++x)
                 {
-                    float raw_objectness = valueAt(anchor, 4, y, x);
+                    // 每个 anchor 有 grid 行，每行有 grid 组候选数据。
+                    const size_t row = static_cast<size_t>(anchor) * grid + y;
+                    const size_t candidate_index = row * grid + x;
+                    const float* values = output +
+                        candidate_index * kYoloValuesPerCandidate;
+
+                    float raw_objectness = values[4];
                     if(!std::isfinite(raw_objectness))
                         continue;
 
@@ -504,7 +500,7 @@ bool RKNNDetector::postprocessRawOutputs(
                         continue;
 
                     int best_class = 0;
-                    float first_score = valueAt(anchor, 5, y, x);
+                    float first_score = values[5];
                     if(!std::isfinite(first_score))
                         continue;
                     float best_class_score = sigmoid(first_score);
@@ -513,8 +509,7 @@ bool RKNNDetector::postprocessRawOutputs(
                         class_id < kYoloClassCount;
                         ++class_id)
                     {
-                        float raw_score = valueAt(
-                            anchor, 5 + class_id, y, x);
+                        float raw_score = values[5 + class_id];
                         if(!std::isfinite(raw_score))
                         {
                             valid_scores = false;
@@ -539,10 +534,10 @@ bool RKNNDetector::postprocessRawOutputs(
                         continue;
                     }
 
-                    float raw_x = valueAt(anchor, 0, y, x);
-                    float raw_y = valueAt(anchor, 1, y, x);
-                    float raw_width = valueAt(anchor, 2, y, x);
-                    float raw_height = valueAt(anchor, 3, y, x);
+                    float raw_x = values[0];
+                    float raw_y = values[1];
+                    float raw_width = values[2];
+                    float raw_height = values[3];
                     if(!std::isfinite(raw_x) || !std::isfinite(raw_y) ||
                        !std::isfinite(raw_width) ||
                        !std::isfinite(raw_height))
@@ -587,11 +582,10 @@ bool RKNNDetector::postprocessRawOutputs(
                         continue;
                     }
 
-                    detection.label =
-                        best_class < static_cast<int>(labels_.size())
-                        ? labels_[best_class]
-                        : std::string("class_") +
-                          std::to_string(best_class);
+                    if(best_class < static_cast<int>(labels_.size()))
+                        detection.label = labels_[best_class];
+                    else
+                        detection.label = "class_" + std::to_string(best_class);
                     candidates.push_back(detection);
                 }
             }
