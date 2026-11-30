@@ -1,3 +1,6 @@
+/*
+ * 摄像头接口：管理 V4L2 fd、MMAP 采集槽位与每次返回的 MPP 图像缓冲区。
+ */
 // 核心模块接口：职责、数据边界与资源约束见对应实现文件和 architecture.md。
 #ifndef CAMERA_VIDEO_SOURCE_H
 #define CAMERA_VIDEO_SOURCE_H

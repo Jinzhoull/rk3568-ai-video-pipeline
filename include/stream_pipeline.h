@@ -1,3 +1,6 @@
+/*
+ * 单路控制接口：持有输入、解码、AI、Overlay 和输出模块及两条帧队列。
+ */
 // 核心模块接口：职责、数据边界与资源约束见对应实现文件和 architecture.md。
 #ifndef STREAM_PIPELINE_H
 #define STREAM_PIPELINE_H

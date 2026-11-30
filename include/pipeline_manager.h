@@ -1,3 +1,6 @@
+/*
+ * 多路管理接口：保存各路配置和结束状态，选择独立输出或合成输出。
+ */
 // 核心模块接口：职责、数据边界与资源约束见对应实现文件和 architecture.md。
 #ifndef PIPELINE_MANAGER_H
 #define PIPELINE_MANAGER_H

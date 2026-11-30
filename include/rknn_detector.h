@@ -1,3 +1,6 @@
+/*
+ * 检测接口：持有一个 RKNN context，接收 RGB，输出原图坐标 Detection 列表。
+ */
 // 核心模块接口：职责、数据边界与资源约束见对应实现文件和 architecture.md。
 #ifndef RKNN_DETECTOR_H
 #define RKNN_DETECTOR_H

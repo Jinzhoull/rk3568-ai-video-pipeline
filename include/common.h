@@ -1,3 +1,6 @@
+/*
+ * 公共数据结构：编码包、NV12 帧视图、检测框、Pipeline 配置及帧引用所有者。
+ */
 // 核心模块接口：职责、数据边界与资源约束见对应实现文件和 architecture.md。
 #ifndef COMMON_H
 #define COMMON_H
@@ -44,7 +47,7 @@ struct VideoFrame
     int height;        // 图像有效高度。
     int hor_stride;    // 每行实际占用的像素/字节跨度，通常按硬件要求对齐。
     int ver_stride;    // 缓冲区实际分配的行数，可能大于有效高度。
-    int64_t pts;       // 毫秒时间基下的显示时间戳，用于检测结果与视频帧匹配。
+    int64_t pts;       // MP4/RTSP 使用 1/fps 时间基；Camera 使用毫秒，用于本路检测匹配。
     bool eos;          // 是否为流结束标记。
 };
 

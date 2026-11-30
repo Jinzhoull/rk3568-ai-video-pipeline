@@ -1,3 +1,7 @@
+/*
+ * MPP 解码端：创建 H.264 decoder，送入压缩包，取出 NV12 帧视图。
+ * 当前 MppFrame 由 releaseFrame 清理；跨线程使用的底层 buffer 由 ManagedVideoFrame 持有。
+ */
 // 核心实现模块：保留实时性、帧所有权与硬件资源约束。
 // 教学重点：MPP 将 H.264 packet 变成带 MppBuffer 的 NV12 帧；解码参考帧只读。
 #include "video_decoder.h"

@@ -1,3 +1,7 @@
+/*
+ * MPP 编码端：配置 H.264、码率、帧率和 GOP，把 NV12 frame 编为 Annex-B packet。
+ * 编码包复制到 EncodedPacket 后释放 MPP packet；本类同时提供 SPS/PPS 和请求 IDR 接口。
+ */
 // 核心实现模块：保留实时性、帧所有权与硬件资源约束。
 // 教学重点：MPP Encoder 将 NV12 编为 H.264；IDR 携带 SPS/PPS 便于新播放器恢复。
 #include "stream_encoder.h"

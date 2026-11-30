@@ -1,3 +1,7 @@
+/*
+ * 在 NV12 图像上画检测矩形、标签和置信度，像素地址按 stride 计算。
+ * 无检测时返回原帧视图；有检测时复制到本对象的独立输出 buffer 后绘制。
+ */
 // 核心实现模块：保留实时性、帧所有权与硬件资源约束。
 // 教学重点：Overlay 复制到独立 DMA buffer，不能修改 H.264 decoder reference frame。
 #include "video_overlay.h"
@@ -55,6 +59,7 @@ bool VideoOverlay::draw(
     const std::vector<Detection>& detections,
     VideoFrame& output_frame)
 {
+    // 先返回输入视图作为默认结果；检测列表为空时直接结束，不分配或绘制。
     output_frame = frame;
     if(detections.empty())
         return true;

@@ -1,3 +1,6 @@
+/*
+ * 配置接口：把固定格式文本解析成 PipelineConfig 列表及 MosaicConfig。
+ */
 // 核心模块接口：职责、数据边界与资源约束见对应实现文件和 architecture.md。
 #ifndef CONFIG_LOADER_H
 #define CONFIG_LOADER_H

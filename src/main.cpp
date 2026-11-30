@@ -1,3 +1,7 @@
+/*
+ * 运行入口：解析位置参数、重复 --stream 参数或 --config 配置文件。
+ * 解析后的 PipelineConfig 交给单路 Pipeline 或多路 Manager 执行。
+ */
 // 核心实现模块：保留实时性、帧所有权与硬件资源约束。
 // 教学重点：入口区分旧 CLI 与配置文件模式，并把配置交给 PipelineManager。
 #include <stdio.h>

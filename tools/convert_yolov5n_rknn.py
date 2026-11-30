@@ -1,3 +1,4 @@
+# 配置 RK3568 和输入归一化参数，加载 ONNX，使用校准列表量化并导出 RKNN。
 # RKNN Toolkit2 转换工具：将既有 YOLOv5n 模型转换为项目使用的 RKNN 模型。
 #!/usr/bin/env python3
 """Convert the existing YOLOv5n ONNX export to a quantized RKNN model."""
@@ -32,6 +33,7 @@ def main():
     output_path.parent.mkdir(parents=True, exist_ok=True)
     rknn = RKNN(verbose=True)
     try:
+        # 输入预处理按 (像素-mean)/std 配置；目标平台和量化参数写入转换过程。
         check_return(
             "rknn.config",
             rknn.config(
@@ -42,6 +44,7 @@ def main():
                 quantized_method="channel",
                 target_platform="rk3568"))
         check_return("rknn.load_onnx", rknn.load_onnx(model=str(onnx_path)))
+        # dataset 是校准图片列表，build 完成后导出板端 Runtime 可加载的模型。
         check_return(
             "rknn.build",
             rknn.build(do_quantization=True, dataset=str(dataset_path)))

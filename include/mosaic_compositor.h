@@ -1,3 +1,6 @@
+/*
+ * 合成接口：各路调用 publish/invalidate，合成线程调用 run，管理器调用 stop。
+ */
 // 核心模块接口：职责、数据边界与资源约束见对应实现文件和 architecture.md。
 #ifndef MOSAIC_COMPOSITOR_H
 #define MOSAIC_COMPOSITOR_H

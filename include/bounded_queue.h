@@ -1,3 +1,7 @@
+/*
+ * 固定容量 FIFO：push 满载时先弹出最旧元素，waitPop 阻塞等待新元素。
+ * close 唤醒等待者；clear 释放现有元素但不关闭队列；统计值在锁内读取。
+ */
 // 核心模块接口：职责、数据边界与资源约束见对应实现文件和 architecture.md。
 #ifndef BOUNDED_QUEUE_H
 #define BOUNDED_QUEUE_H

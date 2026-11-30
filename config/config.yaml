@@ -1,6 +1,7 @@
 model: ./model/yolov5n_320_int8.rknn
 labels: ./labels.txt
 max_frames: 0
+# 视频队列最大帧数；AI 队列由代码固定为 1。
 queue_capacity: 3
 
 streams:

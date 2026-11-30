@@ -1,3 +1,4 @@
+# 按视频总帧数均匀选择校准帧，保存 JPG，并写出 RKNN 使用的图片路径列表。
 # 校准集准备工具：从测试素材生成 INT8 量化所需的代表性样本列表。
 #!/usr/bin/env python3
 """Create a temporally distributed RKNN calibration image list from a video."""
@@ -32,6 +33,7 @@ def main():
         raise RuntimeError("video does not report a positive frame count")
 
     selected_count = min(arguments.count, frame_count)
+    # 将索引分布在首帧到末帧之间；只有一个样本时分母按 1 处理。
     indices = [
         round(index * (frame_count - 1) / max(selected_count - 1, 1))
         for index in range(selected_count)
@@ -52,6 +54,7 @@ def main():
 
     capture.release()
     dataset_path = output_dir / "dataset.txt"
+    # RKNN build 接收文本列表：每行一张校准图片的完整路径。
     dataset_path.write_text(
         "\n".join(str(path) for path in paths) + "\n",
         encoding="utf-8")

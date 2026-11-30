@@ -1,3 +1,7 @@
+/*
+ * RKNN 推理端：加载模型与标签，提交 UINT8 NHWC 输入，取得浮点检测头。
+ * 后处理解析三个原始头，筛选置信度，映射原图坐标并执行同类 NMS。
+ */
 // 核心实现模块：保留实时性、帧所有权与硬件资源约束。
 // 教学重点：RKNN 输入 RGB tensor，输出 YOLO head；后处理负责解码、NMS 和坐标映射。
 #include "rknn_detector.h"
@@ -308,6 +312,7 @@ bool RKNNDetector::inference(
             perf_run.run_duration));
     }
 
+    // 后处理复制需要保留的检测数值，随后归还本次 Runtime 输出缓冲区。
     bool success = postprocessRawOutputs(
         outputs,
         source_width,
@@ -420,9 +425,9 @@ bool RKNNDetector::postprocessRawOutputs(
     }
 
     static const float anchors[3][3][2] = {
-        {{10.0f, 13.0f}, {16.0f, 30.0f}, {33.0f, 23.0f}},
-        {{30.0f, 61.0f}, {62.0f, 45.0f}, {59.0f, 119.0f}},
-        {{116.0f, 90.0f}, {156.0f, 198.0f}, {373.0f, 326.0f}}
+        {{10.0f, 13.0f}, {16.0f, 30.0f}, {33.0f, 23.0f}}, // 小目标（P3/8）
+        {{30.0f, 61.0f}, {62.0f, 45.0f}, {59.0f, 119.0f}}, // 中目标（P4/16）
+        {{116.0f, 90.0f}, {156.0f, 198.0f}, {373.0f, 326.0f}}  // 大目标（P5/32）
     };
 
     std::vector<Detection> candidates;

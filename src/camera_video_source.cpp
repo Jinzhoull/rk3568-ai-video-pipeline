@@ -1,3 +1,7 @@
+/*
+ * V4L2 输入端：使用多平面 capture API 配置 NV12，申请并 mmap 驱动采集缓冲区。
+ * 取帧时复制到独立 MPP buffer，再 QBUF 归还驱动，向上层返回 VideoFrame。
+ */
 // 核心实现模块：保留实时性、帧所有权与硬件资源约束。
 #include "camera_video_source.h"
 #include <fcntl.h>

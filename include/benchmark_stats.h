@@ -1,3 +1,7 @@
+/*
+ * 可选性能采样：预热之后只记录指定秒数窗口内的事件、数值和每秒桶。
+ * 每个阶段使用同一进程时间原点；结束时 dump 输出可供脚本提取的统计行。
+ */
 #ifndef BENCHMARK_STATS_H
 #define BENCHMARK_STATS_H
 
@@ -47,6 +51,7 @@ public:
         ++metric.buckets[static_cast<size_t>(elapsed)];
         metric.sum += value;
         metric.maximum = std::max(metric.maximum, value);
+        // 仅检测来源年龄保存全部样本供分位数计算，其他指标保存累计值和秒桶。
         if(std::string(key) == "detection_age_ms")
             metric.values.push_back(value);
     }

@@ -1,3 +1,6 @@
+/*
+ * 解码接口：sendPacket 返回接受/重试/失败，getFrame 返回当前 NV12 帧视图。
+ */
 // 核心模块接口：职责、数据边界与资源约束见对应实现文件和 architecture.md。
 #ifndef VIDEO_DECODER_H
 #define VIDEO_DECODER_H

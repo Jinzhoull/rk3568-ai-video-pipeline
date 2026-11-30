@@ -1,3 +1,7 @@
+/*
+ * 一路视频的运行流程：生产帧，分别放入视频队列与 AI 队列。
+ * AI 线程更新检测快照；run 所在线程消费视频，完成 Overlay、编码或 Mosaic 发布。
+ */
 // 核心实现模块：保留实时性、帧所有权与硬件资源约束。
 #include "stream_pipeline.h"
 
@@ -221,6 +225,7 @@ bool StreamPipeline::run(
 
         const bool reached_max_frames = config_.max_frames > 0 &&
             frame_count_ >= config_.max_frames;
+        // 先释放消费者持有的 buffer 引用，再减少正在消费的线程计数。
         managed_frame = ManagedVideoFrame();
         endFrameConsumer();
 
@@ -599,6 +604,7 @@ bool StreamPipeline::reconnectRtspInput()
 void StreamPipeline::beginInputReconnect()
 {
     std::unique_lock<std::mutex> reconnect_lock(reconnect_mutex_);
+    // 进入输入重连阶段，更新代次，并清空两个队列中尚未消费的帧。
     input_reconnecting_ = true;
     ++input_generation_;
     frame_queue_->clear();
@@ -745,6 +751,7 @@ void StreamPipeline::inferenceLoop()
             }
         }
 
+        // 先释放消费者持有的 buffer 引用，再减少正在消费的线程计数。
         managed_frame = ManagedVideoFrame();
         endFrameConsumer();
 
@@ -789,6 +796,7 @@ bool StreamPipeline::queueDecodedFrames(int timeout_ms)
 
         if(frame.buffer)
         {
+            // 为同一底层 buffer 建立两份独立引用，分别交给视频和 AI 消费者。
             ManagedVideoFrame video_frame(frame);
             ManagedVideoFrame inference_frame(frame);
             decoder_.releaseFrame();
@@ -1060,7 +1068,7 @@ void StreamPipeline::markSinkDisconnected()
 }
 
 /**
- * @brief 按输入名义 FPS 对实时 URL 输出做墙钟节拍限制。
+ * @brief 按输入名义 FPS 对实时 URL 输出做单调时钟节拍限制。
  *
  * 本地 MP4 demux 可远快于实时，如果不 pacing 会瞬间推完整段视频。sleep_until
  * 只在处理快于帧周期时等待；若处理已经落后则不额外睡眠，也不补发历史帧。

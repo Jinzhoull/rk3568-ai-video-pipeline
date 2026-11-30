@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# 读取性能测试输出，整理各场景 FPS、阶段耗时和资源指标。
 """从实际板端结果生成表格/CSV；未完成档位保持缺失，不插值。"""
 import csv
 import json

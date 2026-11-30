@@ -1,3 +1,7 @@
+/*
+ * FFmpeg 输入端：打开 H.264 文件或 RTSP，过滤其他流，转为 Annex-B 数据包。
+ * readPacket 输出压缩数据和按 1/fps 换算的时间戳，像素由后面的 MPP 解码产生。
+ */
 // 核心实现模块：保留实时性、帧所有权与硬件资源约束。
 // 教学重点：FFmpeg 负责 demux/超时控制，压缩 H.264 包随后交给 MPP 解码。
 #include "video_source.h"
@@ -116,7 +120,7 @@ bool VideoSource::open(const std::string& input_url)
         close();
         return false;
     }
-
+    // MP4 可能同时含有视频、音频和字幕。这里选出交给 MPP 的视频轨道。
     video_stream_index_ = av_find_best_stream(
         format_context_, AVMEDIA_TYPE_VIDEO, -1, -1, nullptr, 0);
 

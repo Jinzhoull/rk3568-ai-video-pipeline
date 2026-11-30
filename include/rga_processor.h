@@ -1,3 +1,6 @@
+/*
+ * 前处理接口：接收 VideoFrame，返回模型尺寸 RGB 指针和字节数。
+ */
 // 核心模块接口：职责、数据边界与资源约束见对应实现文件和 architecture.md。
 #ifndef RGA_PROCESSOR_H
 #define RGA_PROCESSOR_H

@@ -1,3 +1,6 @@
+/*
+ * 绘制接口：接收原帧和检测列表，返回原图或独立绘制缓冲区的视图。
+ */
 // 核心模块接口：职责、数据边界与资源约束见对应实现文件和 architecture.md。
 #ifndef VIDEO_OVERLAY_H
 #define VIDEO_OVERLAY_H

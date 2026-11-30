@@ -1,3 +1,7 @@
+/*
+ * 多路画面合成：每路维护两块快照 buffer，publish 写后槽并切换前槽。
+ * 合成线程按固定节拍读取前槽、缩放到画布，再完成一次编码和推流。
+ */
 // 核心实现模块：保留实时性、帧所有权与硬件资源约束。
 // 教学重点：每路只保留最新快照，动态布局由 RGA 合成到单 Encoder 输出。
 #include "mosaic_compositor.h"
@@ -255,6 +259,7 @@ bool MosaicCompositor::publish(
         return false;
 
     const int source_fd = mpp_buffer_get_fd(overlay_frame.buffer);
+    // 当前前槽供合成读取，这次把输入图像复制到另一个槽。
     const int target_index = 1 - snapshot.front_index;
     const int target_fd = mpp_buffer_get_fd(snapshot.buffers[target_index]);
     if(source_fd < 0 || target_fd < 0)
@@ -284,6 +289,7 @@ bool MosaicCompositor::publish(
         return false;
     }
 
+    // RGA 拷贝完成后，将新槽标为前槽，并增加这一路的画面代次。
     snapshot.front_index = target_index;
     snapshot.valid = true;
     ++snapshot.generation;
@@ -528,6 +534,7 @@ bool MosaicCompositor::composeAndOutput()
                 continue;
             if(!blitSnapshot(snapshot, cell, canvas))
                 return false;
+            // 仅当前槽代次发生变化时累计一次 tile 更新；重复采样同一画面不累计。
             if(snapshot.generation != snapshot.last_composed_generation)
             {
                 benchmark_.add(("tile" + std::to_string(cell.stream_index) + "_updates").c_str());

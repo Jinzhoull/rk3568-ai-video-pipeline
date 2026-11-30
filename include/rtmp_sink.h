@@ -1,3 +1,6 @@
+/*
+ * 输出接口：持有 FFmpeg 封装上下文和 AVIO，管理写包及网络 I/O 超时。
+ */
 // 核心模块接口：职责、数据边界与资源约束见对应实现文件和 architecture.md。
 #ifndef RTMP_SINK_H
 #define RTMP_SINK_H
