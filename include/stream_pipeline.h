@@ -168,8 +168,8 @@ private:
     std::condition_variable reconnect_condition_;
     bool input_reconnecting_;
     size_t active_frame_consumers_;
-    std::unique_ptr<BoundedQueue<ManagedVideoFrame>> frame_queue_;
-    std::unique_ptr<BoundedQueue<ManagedVideoFrame>> inference_queue_;
+    std::unique_ptr<BoundedQueue<ManagedVideoFrame>> frame_queue_;//视频队列
+    std::unique_ptr<BoundedQueue<ManagedVideoFrame>> inference_queue_;//AI队列
     BoundedQueueStats queue_stats_;
     BoundedQueueStats inference_queue_stats_;
     mutable std::mutex detection_mutex_;

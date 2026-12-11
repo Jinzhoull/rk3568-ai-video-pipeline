@@ -87,11 +87,6 @@ StreamPipeline::StreamPipeline()
  * 按模型 tensor 配置 RGA → 启动 decode producer 与 AI consumer → 当前线程作为
  * Video consumer 完成 Overlay/Encode/RTMP 或发布 Mosaic snapshot。
  *
- * 同一 NV12 buffer 通过两个 ManagedVideoFrame 引用进入两条队列。Video Queue
- * 容量可配置，用于吸收短暂抖动；AI Queue 固定容量 1 且 drop-oldest，因为推理
- * 落后时应处理最新画面，不允许历史 AI 帧累积延迟。Detection 也只保留 latest
- * snapshot，视频输出无需等待当前帧完成 AI。
- *
  * @param config 本路输入、输出、模型和队列配置。
  * @param mosaic_compositor 非空时不独立编码，而把 Overlay 帧发布给 Mosaic。
  * @param mosaic_stream_index 本路在 Mosaic snapshot 数组中的固定位置。
@@ -102,6 +97,7 @@ bool StreamPipeline::run(
     MosaicCompositor* mosaic_compositor,
     size_t mosaic_stream_index)
 {
+    // 重置状态和队列，避免上次运行残留影响本次。
     config_ = config;
     benchmark_.start(config.name);
     mosaic_compositor_ = mosaic_compositor;
@@ -138,8 +134,7 @@ bool StreamPipeline::run(
     memset(&inference_queue_stats_, 0, sizeof(inference_queue_stats_));
 
     {
-        // Detection vector 与 valid/PTS/尺寸必须在同一锁区整体复位，防止 AI/Video
-        // 线程看到“新元数据+旧 vector”或相反的中间状态。
+        // 清空最新检测结果，避免 Mosaic 或 Overlay 误用旧帧的检测结果。
         std::lock_guard<std::mutex> lock(detection_mutex_);
         latest_detection_.detections.clear();
         latest_detection_.source_pts = -1;
@@ -151,8 +146,7 @@ bool StreamPipeline::run(
     if(config_.queue_capacity <= 0)
         config_.queue_capacity = 3;
 
-    // BoundedQueue 是 producer/consumer 间的 ownership 边界。push 移入引用，
-    // waitPop 再把引用移给消费线程；clear/drop 时对象析构自动 mpp_buffer_put。
+    //重置视频队列和 AI 队列
     frame_queue_.reset(
         new BoundedQueue<ManagedVideoFrame>(config_.queue_capacity));
     inference_queue_.reset(
@@ -165,7 +159,8 @@ bool StreamPipeline::run(
         config_.queue_capacity,
         kInferenceQueueCapacity);
 
-    // Camera 已提供原始 NV12，无需 FFmpeg demux/MPP decode；两种来源随后都在
+    // 打开输入：Camera 或 RTSP
+    // Camera 直接提供 NV12，无需 FFmpeg解封装、MPP解码；两种来源随后都在
     // decodeLoop 中生成相同的 ManagedVideoFrame 并汇合到双队列。
     const bool camera_input = config_.input_type == "camera";
     if(camera_input)
@@ -182,32 +177,33 @@ bool StreamPipeline::run(
             return false;
 
         printf("[%s] RTSP disconnected at startup\n", name());
-        if(!reconnectRtspInput())
+        if(!reconnectRtspInput())//尝试重连RTSP
             return false;
     }
-
+    //加载RKNN模型和标签
     detector_.setBenchmarkName(config_.name);
     rga_processor_.setBenchmarkName(config_.name);
     if(!detector_.loadModel(config_.model_path, config_.labels_path))
         return false;
-
+    //按模型输入尺寸配置 RGA
     if(!rga_processor_.init(
         detector_.inputWidth(), detector_.inputHeight()))
     {
         return false;
     }
 
-    // decode_thread 是双队列生产者，inference_thread 是 AI 消费者，当前 run
-    // 线程是 Video 消费者。三个执行流通过有界队列和检测快照解耦。
+    // 启动两个线程
+    // decodeLoop 生产 NV12 帧，分别放入视频队列和 AI 队列。
+    // inferenceLoop 消费 AI 队列，RGA 预处理、RKNN 推理并更新最新检测结果。
     bool failed = false;
     std::thread decode_thread(&StreamPipeline::decodeLoop, this);
     std::thread inference_thread(&StreamPipeline::inferenceLoop, this);
 
+    //主循环：当前线程作为 Video 消费者，完成 Overlay、编码或 Mosaic 发布。
     ManagedVideoFrame managed_frame;
     while(frame_queue_->waitPop(managed_frame))
     {
-        // reconnect 屏障确保 decoder reset 前没有线程仍在读取上一 input generation。
-        if(!beginFrameConsumer())
+        if(!beginFrameConsumer())//正在重连：这帧来自旧输入，不能读丢弃
         {
             managed_frame = ManagedVideoFrame();
             continue;
@@ -218,7 +214,7 @@ bool StreamPipeline::run(
         {
             frame_failed = true;
         }
-        else if(!processVideoFrame(managed_frame.frame()))
+        else if(!processVideoFrame(managed_frame.frame()))//处理视频帧
         {
             frame_failed = true;
         }
@@ -245,7 +241,7 @@ bool StreamPipeline::run(
     if(failed)
         stop_requested_ = true;
 
-    // close 会唤醒阻塞的 waitPop；随后 join 保证所有成员统计/资源在汇总前稳定。
+    // 关队列、join 线程
     frame_queue_->close();
     inference_queue_->close();
     decode_thread.join();
@@ -253,11 +249,13 @@ bool StreamPipeline::run(
     queue_stats_ = frame_queue_->stats();
     inference_queue_stats_ = inference_queue_->stats();
 
+    //关闭推流
     sink_.close();
 
     if(mosaic_compositor_)
         mosaic_compositor_->invalidate(mosaic_stream_index_);
 
+    //打印统计
     benchmark_.dump();
     flockfile(stdout);
     printf("[profile-stream:%s] begin\n", name());
@@ -378,7 +376,7 @@ double StreamPipeline::inferenceFps() const
 }
 
 /**
- * @brief 输入生产线程：持续取得 NV12 帧并送入 Video/AI 两条队列。
+ * @brief 解码生产线程：持续取得 NV12 帧并送入 Video/AI 两条队列。
  *
  * Camera 路径调用 V4L2 readFrame；MP4/RTSP 路径执行 FFmpeg readPacket → MPP
  * sendPacket/getFrame。MPP 返回 BUFFER_FULL 时先排出已解码帧再重试原 packet，
@@ -387,11 +385,12 @@ double StreamPipeline::inferenceFps() const
  */
 void StreamPipeline::decodeLoop()
 {
+    //camera路径
     if(config_.input_type == "camera")
     {
         while(!stop_requested_)
         {
-            if(!queueCameraFrame(500))
+            if(!queueCameraFrame(500))//从摄像头读取一帧，并为 Video/AI 队列各创建一个引用
             {
                 if(!stop_requested_)
                     decode_failed_ = true;
@@ -402,6 +401,7 @@ void StreamPipeline::decodeLoop()
         inference_queue_->close();
         return;
     }
+    //RTSP路径
     std::vector<uint8_t> packet_data;
     int64_t packet_pts = 0;
     int64_t packet_dts = 0;
@@ -409,7 +409,7 @@ void StreamPipeline::decodeLoop()
 
     while(!stop_requested_)
     {
-        if(!source_.readPacket(packet_data, packet_pts, packet_dts))
+        if(!source_.readPacket(packet_data, packet_pts, packet_dts))//读取解封装后的 H.264 Annex-B 数据及时间戳
         {
             if(stop_requested_)
                 break;
@@ -430,10 +430,12 @@ void StreamPipeline::decodeLoop()
             break;
         }
 
+        //统计 解封装 packet 间隔
         bool packet_accepted = false;
         benchmark_.add("input_packets");
         benchmark_.latency("input_interval_ms", last_packet_time);
         last_packet_time = BenchmarkStats::Clock::now();
+        //送 MPP 解码
         while(!stop_requested_ && !packet_accepted)
         {
             DecoderSendStatus send_status = decoder_.sendPacket(
@@ -448,8 +450,7 @@ void StreamPipeline::decodeLoop()
             }
             else if(send_status == DecoderSendStatus::Retry)
             {
-                // Decoder 输入满是正常背压：先取走输出 frame 释放内部槽位，再把
-                // 同一 packet 重新送入，不能直接丢失压缩参考数据。
+                // MPP 内部输入队列满 先取走输出帧再重试
                 if(!queueDecodedFrames(10))
                 {
                     if(!stop_requested_)
@@ -468,7 +469,7 @@ void StreamPipeline::decodeLoop()
         if(stop_requested_ || decode_failed_ || !packet_accepted)
             break;
 
-        if(!queueDecodedFrames(2))
+        if(!queueDecodedFrames(2))//取出解码后的帧并放入 Video/AI 队列
         {
             if(!stop_requested_)
                 decode_failed_ = true;
@@ -487,10 +488,10 @@ void StreamPipeline::decodeLoop()
         else
         {
             int empty_poll_count = 0;
-            while(!stop_requested_ && empty_poll_count < 100)
+            while(!stop_requested_ && empty_poll_count < 100) //连续 100 次没有新解码帧 
             {
                 int decoded_before = decoded_frame_count_;
-                if(!queueDecodedFrames(10))
+                if(!queueDecodedFrames(10))//不断取帧，直到连续 100 次没有新解码帧
                     break;
 
                 if(decoded_frame_count_ == decoded_before)
@@ -516,11 +517,11 @@ void StreamPipeline::decodeLoop()
 bool StreamPipeline::queueCameraFrame(int timeout_ms)
 {
     VideoFrame frame = {};
-    if(!camera_source_.readFrame(frame, timeout_ms))
+    if(!camera_source_.readFrame(frame, timeout_ms))//从摄像头读取一帧
         return !stop_requested_;
     ManagedVideoFrame video_frame(frame);
     ManagedVideoFrame inference_frame(frame);
-    mpp_buffer_put(frame.buffer);
+    mpp_buffer_put(frame.buffer);//还掉初始引用
     if(!video_frame.valid() || !inference_frame.valid())
         return false;
     ++decoded_frame_count_;
@@ -636,12 +637,12 @@ void StreamPipeline::endInputReconnect()
 
 /**
  * @brief 在消费一个 frame 前登记活动读者。
- * @return 当前不在 reconnect 临界区时为 true；否则丢弃该旧帧。
+ * @return 正在重连返回false，否则返回true。
  */
 bool StreamPipeline::beginFrameConsumer()
 {
     std::lock_guard<std::mutex> lock(reconnect_mutex_);
-    if(input_reconnecting_)
+    if(input_reconnecting_)// // 正在重连：这帧来自旧输入，别读了，丢弃
         return false;
 
     ++active_frame_consumers_;
@@ -668,7 +669,7 @@ void StreamPipeline::endFrameConsumer()
 void StreamPipeline::inferenceLoop()
 {
     ManagedVideoFrame managed_frame;
-    while(inference_queue_->waitPop(managed_frame))
+    while(inference_queue_->waitPop(managed_frame))//从 AI 队列取出最新帧
     {
         if(stop_requested_ || !beginFrameConsumer())
         {
@@ -687,12 +688,14 @@ void StreamPipeline::inferenceLoop()
         benchmark_.add("ai_pop");
         uint8_t* rgb_data = nullptr;
         size_t rgb_size = 0;
+        // RGA 硬件把 NV12 原图做缩放/裁剪/格式转换，输出给 RKNN 推理。
         if(!rga_processor_.process(frame, rgb_data, rgb_size))
         {
             frame_failed = true;
         }
         benchmark_.latency("preprocess_ms", pipeline_start);
 
+        //RKNN 推理
         std::vector<Detection> detections;
         const auto inference_start = BenchmarkStats::Clock::now();
         if(!frame_failed && !detector_.inference(
@@ -705,11 +708,12 @@ void StreamPipeline::inferenceLoop()
             frame_failed = true;
         }
 
-        if(!frame_failed)
+        if(!frame_failed)//成功
         {
             benchmark_.latency("inference_postprocess_ms", inference_start);
             benchmark_.latency("ai_total_ms", pipeline_start);
             benchmark_.add("ai_completed");
+            //检测结果统计与合法性检查
             for(const Detection& detection : detections)
             {
                 if(detection.label == "person") benchmark_.add("person");
@@ -737,8 +741,7 @@ void StreamPipeline::inferenceLoop()
             printDetections(detections, frame.pts, inference_frame_count_);
 
             {
-                // snapshot 同时保存检测列表、原 PTS 和原尺寸。视频线程不会等待
-                // 当前帧推理，而是取得最近一次完整发布的结果。
+                // 发布最新检测结果，使用互斥锁，因为Video 线程会并发读 latest_detection_
                 std::lock_guard<std::mutex> lock(detection_mutex_);
                 if(input_generation == input_generation_.load())
                 {
@@ -811,6 +814,7 @@ bool StreamPipeline::queueDecodedFrames(int timeout_ms)
             benchmark_.add("decoded");
             const BoundedQueueStats video_before = frame_queue_->stats();
             const BoundedQueueStats ai_before = inference_queue_->stats();
+            //push 到双队列
             if(!frame_queue_->push(std::move(video_frame)))
                 return false;
             if(!inference_queue_->push(std::move(inference_frame)))

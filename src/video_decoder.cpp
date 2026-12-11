@@ -89,7 +89,8 @@ bool VideoDecoder::init()
         return false;
     }
 
-    // DMA32 限制物理地址范围，兼容 RK3568 上 RGA 对输入 dma-buf 的访问能力。
+    // 创建一个 MPP 内部的内存组，并指定该组使用 DMA-Heap 作为分配器
+    //且分配的内存必须位于 32 位 DMA 可寻址范围内。
     MppBufferType dma32_type = static_cast<MppBufferType>(
         MPP_BUFFER_TYPE_DMA_HEAP | MPP_BUFFER_FLAGS_DMA32);
     ret = mpp_buffer_group_get_internal(&group_, dma32_type);
@@ -145,14 +146,14 @@ DecoderSendStatus VideoDecoder::sendPacket(
     if(mpp_packet_init(&packet, const_cast<uint8_t*>(data), size) != MPP_OK)
         return DecoderSendStatus::Failed;
 
-    mpp_packet_set_pts(packet, pts);
+    mpp_packet_set_pts(packet, pts);//设置时间戳
     mpp_packet_set_dts(packet, dts);
 
-    MPP_RET ret = mpi_->decode_put_packet(ctx_, packet);
+    MPP_RET ret = mpi_->decode_put_packet(ctx_, packet);//送进 MPP 输入队列
 
     mpp_packet_deinit(&packet);
 
-    // BUFFER_FULL 是生产速度暂时快于解码/取帧速度形成的背压，不应重建 decoder。
+    // 输入队列满，返回重试
     if(ret == MPP_ERR_BUFFER_FULL)
         return DecoderSendStatus::Retry;
 

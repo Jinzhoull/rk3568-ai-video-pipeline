@@ -104,7 +104,7 @@ ManagedVideoFrame::ManagedVideoFrame()
 ManagedVideoFrame::ManagedVideoFrame(const VideoFrame& frame)
     : frame_(frame)
 {
-    if(frame_.buffer && mpp_buffer_inc_ref(frame_.buffer) != MPP_OK)
+    if(frame_.buffer && mpp_buffer_inc_ref(frame_.buffer) != MPP_OK) //增加引用
     {
         memset(&frame_, 0, sizeof(frame_));
     }
@@ -164,7 +164,7 @@ bool ManagedVideoFrame::valid() const
 void ManagedVideoFrame::release()
 {
     if(frame_.buffer)
-        mpp_buffer_put(frame_.buffer);
+        mpp_buffer_put(frame_.buffer);//释放mpp buffer 引用
 
     memset(&frame_, 0, sizeof(frame_));
 }

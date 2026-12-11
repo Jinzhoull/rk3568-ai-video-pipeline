@@ -133,7 +133,7 @@ bool CameraVideoSource::open(
     // 后续复制、RGA 和 MPP 都必须沿用驱动返回的真实内存布局。
     width_ = fmt.fmt.pix_mp.width;
     height_ = fmt.fmt.pix_mp.height;
-    bytes_per_line_ = fmt.fmt.pix_mp.plane_fmt[0].bytesperline;
+    bytes_per_line_ = fmt.fmt.pix_mp.plane_fmt[0].bytesperline;//stride,一行占的的实际字节，有效width+填充
     size_image_ = fmt.fmt.pix_mp.plane_fmt[0].sizeimage;
     fps_ = fps;
 
@@ -166,7 +166,7 @@ bool CameraVideoSource::open(
             close();
             return false;
         }
-
+        //把驱动内存映射到用户空间：
         Buffer out = {
             mmap(nullptr, p.length, PROT_READ | PROT_WRITE,
                  MAP_SHARED, fd_, p.m.mem_offset),
@@ -224,9 +224,9 @@ bool CameraVideoSource::open(
  */
 bool CameraVideoSource::readFrame(VideoFrame& frame, int timeout_ms)
 {
-    // 第 1 步：使用 poll 而非永久阻塞 ioctl，以便上层定期检查 stop_requested_。
+    // 第 1 步：使用 poll 等待驱动的已完成队列可读。poll 允许设置超时
     pollfd p = {fd_, POLLIN, 0};
-    if(poll(&p, 1, timeout_ms) <= 0)
+    if(poll(&p, 1, timeout_ms) <= 0)//超时或错误
         return false;
 
     // 第 2 步：DQBUF 从驱动的“已完成队列”取出一块 buffer。直到重新 QBUF 前，
@@ -240,20 +240,19 @@ bool CameraVideoSource::readFrame(VideoFrame& frame, int timeout_ms)
     if(!xioctl(fd_, VIDIOC_DQBUF, &b))
         return false;
 
-    // 第 3 步：为本帧申请独立 MPP buffer。这个引用随后由 StreamPipeline
-    // 包装成 ManagedVideoFrame，并为 Video/AI 两个消费者分别增加引用。
+    // 第 3 步：申请 MPP buffer，将摄像头采集buffer复制到mpp buffer中
     MppBuffer buffer = nullptr;
     const size_t dst_size = static_cast<size_t>(bytes_per_line_) * height_ * 3 / 2;
-    bool ok = mpp_buffer_get(group_, &buffer, dst_size) == MPP_OK;
+    bool ok = mpp_buffer_get(group_, &buffer, dst_size) == MPP_OK; //申请一块 MPP DMA buffer
     if(ok)
     {
-        uint8_t* dst = static_cast<uint8_t*>(mpp_buffer_get_ptr(buffer));
+        uint8_t* dst = static_cast<uint8_t*>(mpp_buffer_get_ptr(buffer));//拿到mpp buffer的CPU虚拟地址
         const uint8_t* src = static_cast<const uint8_t*>(buffers_[b.index].data);
-        // 按 bytes_per_line_ 保留硬件 stride，只复制每行 width_ 个有效像素。
-        // UV 平面从 stride*height 开始，不能按 width*height 猜测偏移。
+        //复制Y平面 逐行复制，每行只复制 width_ 个有效像素
         for(int y = 0; y < height_; ++y)
             memcpy(dst + y * bytes_per_line_, src + y * bytes_per_line_, width_);
-        const size_t uv_src = static_cast<size_t>(bytes_per_line_) * height_;
+        //复制 UV 平面,UV 平面紧跟在 Y 平面之后,高度是 height_ / 2
+            const size_t uv_src = static_cast<size_t>(bytes_per_line_) * height_;
         for(int y = 0; y < height_ / 2; ++y)
             memcpy(dst + uv_src + y * bytes_per_line_,
                    src + uv_src + y * bytes_per_line_, width_);
@@ -266,7 +265,7 @@ bool CameraVideoSource::readFrame(VideoFrame& frame, int timeout_ms)
     // 若 QBUF 失败则本次读取也视为失败，因为驱动队列已经不再可靠。
     if(!xioctl(fd_, VIDIOC_QBUF, &b))
         ok = false;
-    if(!ok && buffer)
+    if(!ok && buffer)//失败时释放 MPP buffer
         mpp_buffer_put(buffer);
     return ok;
 }
@@ -294,7 +293,7 @@ void CameraVideoSource::close()
     }
     buffers_.clear();
 
-    // 第 3 步：group 只管理应用副本，不管理上面的 V4L2 MMAP 内存。
+    // 第 3 步：释放 MPP buffer group。
     if(group_)
         mpp_buffer_group_put(group_);
     group_ = nullptr;

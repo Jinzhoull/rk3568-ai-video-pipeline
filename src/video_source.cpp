@@ -74,14 +74,13 @@ bool VideoSource::open(const std::string& input_url)
     close();
 
     input_url_ = input_url;
-    rtsp_input_ = input_url.compare(0, 7, "rtsp://") == 0;
+    rtsp_input_ = input_url.compare(0, 7, "rtsp://") == 0;//判断是不是 RTSP 输入
 
     AVDictionary* options = nullptr;
 
     if(rtsp_input_)
     {
-        // TCP 避免 UDP 丢包直接破坏 H.264 NALU；stimeout/rw_timeout 与自定义
-        // interrupt callback 共同防止网络 API 在设备掉线后无限阻塞。
+        //设置ffmpeg的rtsp传输方式为tcp，设置超时时间为10秒
         av_dict_set(&options, "rtsp_transport", "tcp", 0);
         av_dict_set(&options, "stimeout", "10000000", 0);
         av_dict_set(&options, "rw_timeout", "10000000", 0);
@@ -96,8 +95,7 @@ bool VideoSource::open(const std::string& input_url)
     format_context_->interrupt_callback.callback = &VideoSource::interruptCallback;
     format_context_->interrupt_callback.opaque = this;
 
-    // avformat_open_input 建立文件/RTSP 会话；网络模式下 deadline 只包围可能
-    // 阻塞的 FFmpeg 调用，结束后立即关闭超时开关。
+    //打开输入，建立文件/RTSP 会话
     beginIoTimeout();
     int ret = avformat_open_input(
         &format_context_, input_url.c_str(), nullptr, &options);
@@ -110,7 +108,7 @@ bool VideoSource::open(const std::string& input_url)
         return false;
     }
 
-    // stream info 阶段读取必要包来识别编码参数、尺寸、时间基与帧率。
+    // 探测输入流的编码参数、尺寸、时间基与帧率。
     beginIoTimeout();
     ret = avformat_find_stream_info(format_context_, nullptr);
     endIoTimeout();
@@ -120,7 +118,7 @@ bool VideoSource::open(const std::string& input_url)
         close();
         return false;
     }
-    // MP4 可能同时含有视频、音频和字幕。这里选出交给 MPP 的视频轨道。
+    // MP4 可能同时含有视频、音频和字幕。这里找到视频流索引。
     video_stream_index_ = av_find_best_stream(
         format_context_, AVMEDIA_TYPE_VIDEO, -1, -1, nullptr, 0);
 
@@ -132,9 +130,9 @@ bool VideoSource::open(const std::string& input_url)
     }
 
     AVStream* stream = format_context_->streams[video_stream_index_];
-    AVCodecParameters* parameters = stream->codecpar;
+    AVCodecParameters* parameters = stream->codecpar;//获取视频流的编码参数
 
-    // 本工程只把压缩包交给 MPP H.264 decoder，其他编码格式不能在此链路解码。
+    // 判断是否为 H.264 编码，其他编码格式不能在此链路解码。
     if(parameters->codec_id != AV_CODEC_ID_H264)
     {
         printf("VideoSource requires H.264 for the MPP decoder\n");
@@ -142,7 +140,8 @@ bool VideoSource::open(const std::string& input_url)
         return false;
     }
 
-    // 过滤器输出仍是压缩 H.264，不发生像素级复制/解码。
+    // 创建码流过滤器，把 AVCC 格式的 H.264 包转成 Annex-B 格式
+    // MPP 硬解通常要求 Annex-B 格式
     const AVBitStreamFilter* filter =
         av_bsf_get_by_name("h264_mp4toannexb");
     if(!filter || av_bsf_alloc(filter, &bitstream_filter_) < 0)
@@ -151,7 +150,7 @@ bool VideoSource::open(const std::string& input_url)
         close();
         return false;
     }
-
+    //把流的编码参数复制给 bsf 的输入
     ret = avcodec_parameters_copy(bitstream_filter_->par_in, parameters);
     if(ret < 0)
     {
@@ -168,7 +167,7 @@ bool VideoSource::open(const std::string& input_url)
         close();
         return false;
     }
-
+    //猜帧率
     AVRational frame_rate = av_guess_frame_rate(format_context_, stream, nullptr);
     if(frame_rate.num > 0 && frame_rate.den > 0)
     {
@@ -234,6 +233,7 @@ bool VideoSource::readPacket(
         const int ret = av_bsf_receive_packet(bitstream_filter_, filtered_packet);
         if(ret == 0)
         {
+            // 成功得到一个过滤后的 H.264 Annex-B packet
             data.assign(
                 filtered_packet->data,
                 filtered_packet->data + filtered_packet->size);
@@ -272,18 +272,18 @@ bool VideoSource::feedBitstreamFilter()
     while(true)
     {
         beginIoTimeout();
-        read_result = av_read_frame(format_context_, packet);
+        read_result = av_read_frame(format_context_, packet);//解封装
         endIoTimeout();
 
         if(read_result < 0 || packet->stream_index == video_stream_index_)
             break;
-        av_packet_unref(packet);
+        av_packet_unref(packet);//不是视频流 丢弃
     }
 
     if(read_result == AVERROR_EOF)
     {
         input_eof_ = true;
-        av_bsf_send_packet(bitstream_filter_, nullptr); // 通知过滤器排出缓存。
+        av_bsf_send_packet(bitstream_filter_, nullptr); // 通知过滤器排出缓存。发送空包表示“输入结束
         av_packet_free(&packet);
         return true;
     }
@@ -295,7 +295,7 @@ bool VideoSource::feedBitstreamFilter()
         return false;
     }
 
-    const int send_result = av_bsf_send_packet(bitstream_filter_, packet);
+    const int send_result = av_bsf_send_packet(bitstream_filter_, packet);//h264_mp4toannexb
     av_packet_free(&packet);
     if(send_result < 0)
     {
@@ -305,7 +305,7 @@ bool VideoSource::feedBitstreamFilter()
     return true;
 }
 
-// 首个有效 PTS 作为原点，输出统一采用 1/fps 时间基。
+// PTS/DTS 归一化
 void VideoSource::normalizePacketTimestamps(
     const AVPacket& packet,
     int64_t& pts,
