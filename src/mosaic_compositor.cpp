@@ -2,7 +2,6 @@
  * 多路画面合成：每路维护两块快照 buffer，publish 写后槽并切换前槽。
  * 合成线程按固定节拍读取前槽、缩放到画布，再完成一次编码和推流。
  */
-// 核心实现模块：保留实时性、帧所有权与硬件资源约束。
 // 教学重点：每路只保留最新快照，动态布局由 RGA 合成到单 Encoder 输出。
 #include "mosaic_compositor.h"
 
@@ -64,15 +63,15 @@ struct MosaicCompositor::Snapshot
 };
 
 /**
- * @brief 保存 Mosaic 配置和流名称，建立可安全析构的空资源状态。
+ * @brief 保存 Mosaic 配置和输入路数，建立可安全析构的空资源状态。
  * @param config 共享输出、画布尺寸和 FPS。
- * @param stream_names 每个 snapshot/index 对应的流名称。
+ * @param stream_count 每路按配置顺序对应一个 snapshot。
  */
 MosaicCompositor::MosaicCompositor(
     const MosaicConfig& config,
-    const std::vector<std::string>& stream_names)
+    size_t stream_count)
     : config_(config),
-      stream_names_(stream_names),
+      stream_count_(stream_count),
       canvas_group_(nullptr),
       canvas_buffer_size_(0),
       active_canvas_index_(0),
@@ -81,7 +80,6 @@ MosaicCompositor::MosaicCompositor(
       stop_requested_(false),
       failed_(false),
       frame_count_(0),
-      output_timing_started_(false),
       sync_warning_printed_(false)
 {
     canvas_buffers_[0] = nullptr;
@@ -117,25 +115,18 @@ bool MosaicCompositor::init()
     benchmark_.start("mosaic");
     if(!config_.enabled || config_.output_url.empty() || config_.width <= 0 ||
        config_.height <= 0 || config_.fps <= 0 ||
-       (config_.width & 1) || (config_.height & 1) || stream_names_.empty())
+       (config_.width & 1) || (config_.height & 1) || stream_count_ == 0)
     {
         printf("MosaicCompositor received an invalid mosaic configuration\n");
         return false;
     }
 
     snapshots_.clear();
-    snapshots_.reserve(stream_names_.size());
-    for(size_t index = 0; index < stream_names_.size(); ++index)
+    snapshots_.reserve(stream_count_);
+    for(size_t index = 0; index < stream_count_; ++index)
         snapshots_.emplace_back(new Snapshot());
 
-    layout_ = calculateLayout(
-        stream_names_.size(), config_.width, config_.height);
-    if(layout_.tiles.size() != stream_names_.size() || layout_.rows == 0 ||
-       layout_.cols == 0)
-    {
-        printf("MosaicCompositor failed to calculate a layout\n");
-        return false;
-    }
+    layout_ = calculateLayout(stream_count_, config_.width, config_.height);
 
     if(!allocateCanvasBuffers())
         return false;
@@ -156,7 +147,6 @@ bool MosaicCompositor::init()
     stop_requested_ = false;
     failed_ = false;
     frame_count_ = 0;
-    output_timing_started_ = false;
     sink_ever_connected_ = false;
     next_sink_retry_time_ = std::chrono::steady_clock::now();
     initialized_ = true;
@@ -164,7 +154,7 @@ bool MosaicCompositor::init()
     printf(
         "MosaicCompositor initialized: streams=%zu layout=%zux%zu "
         "canvas=%dx%d@%d output=%s\n",
-        stream_names_.size(),
+        stream_count_,
         layout_.cols,
         layout_.rows,
         config_.width,
@@ -320,7 +310,7 @@ int MosaicCompositor::frameCount() const
 /** @brief 根据首末成功输出的 steady_clock 时刻计算真实 Mosaic FPS。 */
 double MosaicCompositor::outputFps() const
 {
-    if(!output_timing_started_ || frame_count_ < 2)
+    if(frame_count_ < 2)
         return 0.0;
 
     const double seconds = std::chrono::duration_cast<std::chrono::microseconds>(
@@ -524,8 +514,7 @@ bool MosaicCompositor::composeAndOutput()
     {
         // 每一帧先恢复黑色背景；无效 stream 或保持宽高比后的空余区域自然为黑边。
         std::lock_guard<std::mutex> lock(snapshot_mutex_);
-        if(!clearCanvas(canvas))
-            return false;
+        clearCanvas(canvas);
 
         for(const MosaicTileLayout& cell : layout_.tiles)
         {
@@ -545,11 +534,7 @@ bool MosaicCompositor::composeAndOutput()
     benchmark_.latency("compose_ms", compose_start);
 
     if(!ensureSinkConnected())
-    {
-        if(!isRetryableRtmpOutput(config_.output_url))
-            return false;
-        return true;
-    }
+        return isRetryableRtmpOutput(config_.output_url);
 
     EncodedPacket packet;
     const auto encode_start = BenchmarkStats::Clock::now();
@@ -572,18 +557,15 @@ bool MosaicCompositor::composeAndOutput()
     ++frame_count_;
     const std::chrono::steady_clock::time_point now =
         std::chrono::steady_clock::now();
-    if(!output_timing_started_)
-    {
+    if(frame_count_ == 1)
         first_output_time_ = now;
-        output_timing_started_ = true;
-    }
     last_output_time_ = now;
 
     if(frame_count_ % 30 == 0)
     {
         printf(
             "Mosaic output=%d output_fps=%.3f active_streams=%zu\n",
-            frame_count_, outputFps(), stream_names_.size());
+            frame_count_, outputFps(), stream_count_);
     }
     return true;
 }
@@ -655,7 +637,7 @@ void MosaicCompositor::markSinkDisconnected()
  * Y=16 表示黑色亮度，UV=128 表示无色度。同步 cache 后 CPU memset，结束同步
  * 使后续 RGA/MPP 看到最新背景。padding 也一起初始化，避免硬件读取脏数据。
  */
-bool MosaicCompositor::clearCanvas(VideoFrame& canvas)
+void MosaicCompositor::clearCanvas(VideoFrame& canvas)
 {
     syncBuffer(canvas.buffer, DMA_BUF_SYNC_START | DMA_BUF_SYNC_WRITE);
 
@@ -665,7 +647,6 @@ bool MosaicCompositor::clearCanvas(VideoFrame& canvas)
     memset(canvas.data + y_size, 128, canvas_buffer_size_ - y_size);
 
     syncBuffer(canvas.buffer, DMA_BUF_SYNC_END | DMA_BUF_SYNC_WRITE);
-    return true;
 }
 
 /**
@@ -697,13 +678,10 @@ bool MosaicCompositor::blitSnapshot(
     const int target_height = evenFloor(std::min(
         cell.height,
         std::max(2, static_cast<int>(std::floor(snapshot.height * scale)))));
-    if(target_width < 2 || target_height < 2)
-        return true;
 
-    const int target_x = evenFloor(
-        cell.x + std::max(0, (cell.width - target_width) / 2));
-    const int target_y = evenFloor(
-        cell.y + std::max(0, (cell.height - target_height) / 2));
+    // 缩放后的尺寸已限制在 tile 内，居中后再对齐到 NV12 偶数坐标。
+    const int target_x = evenFloor(cell.x + (cell.width - target_width) / 2);
+    const int target_y = evenFloor(cell.y + (cell.height - target_height) / 2);
     const int source_fd = mpp_buffer_get_fd(snapshot.buffers[snapshot.front_index]);
     const int canvas_fd = mpp_buffer_get_fd(canvas.buffer);
     if(source_fd < 0 || canvas_fd < 0)
@@ -752,23 +730,22 @@ bool MosaicCompositor::blitSnapshot(
 }
 
 /** @brief 对 Mosaic CPU 写入使用的 dma-buf 执行 cache 同步，并只报告一次错误。 */
-bool MosaicCompositor::syncBuffer(MppBuffer buffer, uint64_t flags) const
+void MosaicCompositor::syncBuffer(MppBuffer buffer, uint64_t flags) const
 {
     const int fd = buffer ? mpp_buffer_get_fd(buffer) : -1;
     if(fd < 0)
-        return false;
+        return;
 
     struct dma_buf_sync sync = {};
     sync.flags = flags;
     if(ioctl(fd, DMA_BUF_IOCTL_SYNC, &sync) == 0)
-        return true;
+        return;
 
     if(!sync_warning_printed_)
     {
         sync_warning_printed_ = true;
         perror("Mosaic DMA buffer sync failed");
     }
-    return false;
 }
 
 /** @brief 释放两张画布 buffer，随后释放其 group；允许重复调用。 */

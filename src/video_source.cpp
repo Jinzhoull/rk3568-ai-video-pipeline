@@ -2,13 +2,11 @@
  * FFmpeg 输入端：打开 H.264 文件或 RTSP，过滤其他流，转为 Annex-B 数据包。
  * readPacket 输出压缩数据和按 1/fps 换算的时间戳，像素由后面的 MPP 解码产生。
  */
-// 核心实现模块：保留实时性、帧所有权与硬件资源约束。
 // 教学重点：FFmpeg 负责 demux/超时控制，压缩 H.264 包随后交给 MPP 解码。
 #include "video_source.h"
 
 #include <algorithm>
 #include <stdio.h>
-#include <string.h>
 
 extern "C"
 {
@@ -73,7 +71,6 @@ bool VideoSource::open(const std::string& input_url)
 {
     close();
 
-    input_url_ = input_url;
     rtsp_input_ = input_url.compare(0, 7, "rtsp://") == 0;//判断是不是 RTSP 输入
 
     AVDictionary* options = nullptr;
@@ -387,7 +384,6 @@ void VideoSource::close()
     next_pts_ = 0;
     input_eof_ = false;
     eof_ = false;
-    input_url_.clear();
     rtsp_input_ = false;
     io_timeout_active_ = false;
 }

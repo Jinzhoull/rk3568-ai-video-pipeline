@@ -2,7 +2,6 @@
  * 在 NV12 图像上画检测矩形、标签和置信度，像素地址按 stride 计算。
  * 无检测时返回原帧视图；有检测时复制到本对象的独立输出 buffer 后绘制。
  */
-// 核心实现模块：保留实时性、帧所有权与硬件资源约束。
 // 教学重点：Overlay 复制到独立 DMA buffer，不能修改 H.264 decoder reference frame。
 #include "video_overlay.h"
 
@@ -30,8 +29,7 @@ VideoOverlay::VideoOverlay()
       output_buffer_size_(0),
       rendered_frame_count_(0),
       rendered_detection_count_(0),
-      sync_warning_printed_(false),
-      first_overlay_printed_(false)
+      sync_warning_printed_(false)
 {
 }
 
@@ -175,9 +173,8 @@ bool VideoOverlay::draw(
     {
         ++rendered_frame_count_;
         rendered_detection_count_ += rendered;
-        if(!first_overlay_printed_)
+        if(rendered_frame_count_ == 1)
         {
-            first_overlay_printed_ = true;
             printf(
                 "Detection overlay active: stride-aware NV12, "
                 "labels and confidence enabled\n");
@@ -420,25 +417,24 @@ void VideoOverlay::drawText(
  * @brief 对 dma-buf 执行 CPU 访问开始/结束 cache 同步。
  * @param frame 其 MppBuffer 提供 dma-buf fd。
  * @param flags DMA_BUF_SYNC_START/END 与 READ/WRITE 组合。
- * @return ioctl 成功时为 true；失败只打印一次警告，调用者保留现有兼容行为。
+ * 同步失败时仅打印一次警告，保持原有的兼容处理。
  */
-bool VideoOverlay::syncBuffer(const VideoFrame& frame, uint64_t flags) const
+void VideoOverlay::syncBuffer(const VideoFrame& frame, uint64_t flags) const
 {
     int fd = mpp_buffer_get_fd(frame.buffer);
     if(fd < 0)
-        return false;
+        return;
 
     struct dma_buf_sync sync = {};
     sync.flags = flags;
     if(ioctl(fd, DMA_BUF_IOCTL_SYNC, &sync) == 0)
-        return true;
+        return;
 
     if(!sync_warning_printed_)
     {
         sync_warning_printed_ = true;
         perror("Detection overlay DMA buffer sync failed");
     }
-    return false;
 }
 
 /**

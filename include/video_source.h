@@ -1,7 +1,6 @@
 /*
  * 输入接口：打开来源、读取 Annex-B 压缩包、查询尺寸/帧率和关闭来源。
  */
-// 核心模块接口：职责、数据边界与资源约束见对应实现文件和 architecture.md。
 #ifndef VIDEO_SOURCE_H
 #define VIDEO_SOURCE_H
 
@@ -78,7 +77,6 @@ private:
     int64_t next_pts_;
     bool input_eof_;
     bool eof_;
-    std::string input_url_;
     bool rtsp_input_;
     bool io_timeout_active_;
     std::chrono::steady_clock::time_point io_deadline_;

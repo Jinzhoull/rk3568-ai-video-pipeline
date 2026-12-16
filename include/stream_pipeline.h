@@ -1,7 +1,6 @@
 /*
  * 单路控制接口：持有输入、解码、AI、Overlay 和输出模块及两条帧队列。
  */
-// 核心模块接口：职责、数据边界与资源约束见对应实现文件和 architecture.md。
 #ifndef STREAM_PIPELINE_H
 #define STREAM_PIPELINE_H
 
@@ -36,10 +35,7 @@ class MosaicCompositor;
 class StreamPipeline
 {
 public:
-    /** @brief 构造尚未配置、未启动线程的单路 Pipeline。 */
-    StreamPipeline();
-
-    /** @brief 初始化模块，启动生产/消费线程并等待本路结束。 */
+    /** @brief 每个 worker 创建一个独立实例，运行一次并等待本路结束。 */
     bool run(
         const PipelineConfig& config,
         MosaicCompositor* mosaic_compositor = nullptr,
@@ -77,10 +73,10 @@ private:
     struct DetectionSnapshot
     {
         std::vector<Detection> detections;
-        int64_t source_pts;
-        int frame_width;
-        int frame_height;
-        bool valid;
+        int64_t source_pts = -1;
+        int frame_width = 0;
+        int frame_height = 0;
+        bool valid = false;
     };
 
     /** @brief 生产线程：从 Camera 或 FFmpeg+MPP 连续取得 NV12 帧并送入双队列。 */
@@ -95,7 +91,7 @@ private:
     bool reconnectRtspInput();
     /** @brief 进入重连屏障，等待当前帧消费者退出并清理旧代数据。 */
     void beginInputReconnect();
-    /** @brief 退出重连屏障并唤醒等待新输入代的消费者。 */
+    /** @brief 退出重连屏障，允许消费者处理新帧。 */
     void endInputReconnect();
     /** @brief 消费帧前进入 generation 屏障，避免 decoder reset 与读取并发。 */
     bool beginFrameConsumer();
@@ -103,7 +99,11 @@ private:
     void endFrameConsumer();
     /** @brief 获取当前 Detection snapshot、Overlay，然后编码或发布给 Mosaic。 */
     bool processVideoFrame(const VideoFrame& frame);
-    /** @brief 根据首个实际帧尺寸/FPS 初始化 encoder、header 和 sink。 */
+    /** @brief 独立输出路径：重连、编码并写入 sink，成功写入后才计帧。 */
+    bool encodeAndWrite(const VideoFrame& frame, int64_t detection_pts);
+    /** @brief 统计成功发布的快照或成功写出的编码帧。 */
+    void recordVideoOutput(int64_t detection_pts);
+    /** @brief 根据首个实际帧尺寸/FPS 初始化 encoder 和 header。 */
     bool initializeOutput(const VideoFrame& frame);
     /** @brief 确保独立 RTMP sink 可写；失败时按时间退避重连。 */
     bool ensureSinkConnected();
@@ -118,7 +118,6 @@ private:
     /** @brief 用首末事件时间计算完成速率；少于两帧时返回 0。 */
     static double calculateFps(
         int frame_count,
-        bool timing_started,
         const std::chrono::steady_clock::time_point& first_time,
         const std::chrono::steady_clock::time_point& last_time);
     /** @brief 以受控频率打印检测结果，供板端功能确认。 */
@@ -141,41 +140,41 @@ private:
     VideoOverlay overlay_;
     StreamEncoder encoder_;
     RtmpSink sink_;
-    int frame_count_;
-    int decoded_frame_count_;
-    int inference_frame_count_;
-    size_t inference_detection_count_;
-    int64_t last_output_pts_;
-    bool output_initialized_;
-    bool output_pacing_started_;
-    int output_width_;
-    int output_height_;
-    int output_hor_stride_;
-    int output_ver_stride_;
-    int output_fps_;
+    int frame_count_ = 0;
+    int decoded_frame_count_ = 0;
+    int inference_frame_count_ = 0;
+    size_t inference_detection_count_ = 0;
+
+    int64_t last_output_pts_ = -1;
+    bool output_initialized_ = false;
+    bool output_pacing_started_ = false;
+    int output_width_ = 0;
+    int output_height_ = 0;
+    int output_fps_ = 0;
     std::vector<uint8_t> codec_header_;
-    bool sink_ever_connected_;
+    bool sink_ever_connected_ = false;
     std::chrono::steady_clock::time_point next_sink_retry_time_;
-    size_t rtsp_reconnect_attempt_count_;
-    size_t rtsp_reconnect_success_count_;
-    size_t rtmp_reconnect_attempt_count_;
-    size_t rtmp_reconnect_success_count_;
-    std::atomic<bool> stop_requested_;
-    std::atomic<bool> decode_failed_;
-    std::atomic<bool> inference_failed_;
-    std::atomic<uint64_t> input_generation_;
+    size_t rtsp_reconnect_attempt_count_ = 0;
+    size_t rtsp_reconnect_success_count_ = 0;
+    size_t rtmp_reconnect_attempt_count_ = 0;
+    size_t rtmp_reconnect_success_count_ = 0;
+
+    std::atomic<bool> stop_requested_{false};
+    std::atomic<bool> decode_failed_{false};
+    std::atomic<bool> inference_failed_{false};
+    std::atomic<uint64_t> input_generation_{0};
     std::mutex reconnect_mutex_;
     std::condition_variable reconnect_condition_;
-    bool input_reconnecting_;
-    size_t active_frame_consumers_;
-    std::unique_ptr<BoundedQueue<ManagedVideoFrame>> frame_queue_;//视频队列
-    std::unique_ptr<BoundedQueue<ManagedVideoFrame>> inference_queue_;//AI队列
-    BoundedQueueStats queue_stats_;
-    BoundedQueueStats inference_queue_stats_;
+    bool input_reconnecting_ = false;
+    size_t active_frame_consumers_ = 0;
+
+    std::unique_ptr<BoundedQueue<ManagedVideoFrame>> frame_queue_;
+    std::unique_ptr<BoundedQueue<ManagedVideoFrame>> inference_queue_;
+    BoundedQueueStats queue_stats_{};
+    BoundedQueueStats inference_queue_stats_{};
     mutable std::mutex detection_mutex_;
     DetectionSnapshot latest_detection_;
-    bool video_timing_started_;
-    bool inference_timing_started_;
+
     std::chrono::steady_clock::time_point first_video_output_time_;
     std::chrono::steady_clock::time_point last_video_output_time_;
     std::chrono::steady_clock::time_point last_paced_output_time_;

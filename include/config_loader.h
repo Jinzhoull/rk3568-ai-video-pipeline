@@ -1,7 +1,6 @@
 /*
  * 配置接口：把固定格式文本解析成 PipelineConfig 列表及 MosaicConfig。
  */
-// 核心模块接口：职责、数据边界与资源约束见对应实现文件和 architecture.md。
 #ifndef CONFIG_LOADER_H
 #define CONFIG_LOADER_H
 
@@ -9,6 +8,9 @@
 #include <vector>
 
 #include "common.h"
+
+/** @brief CLI 和配置文件共用的非负十进制整数解析，拒绝溢出和尾随字符。 */
+bool parseNonNegativeInteger(const std::string& text, int& value);
 
 /**
  * @brief 把项目固定 YAML 子集加载成现有 PipelineConfig/MosaicConfig。

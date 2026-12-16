@@ -1,7 +1,6 @@
 /*
  * 合成接口：各路调用 publish/invalidate，合成线程调用 run，管理器调用 stop。
  */
-// 核心模块接口：职责、数据边界与资源约束见对应实现文件和 architecture.md。
 #ifndef MOSAIC_COMPOSITOR_H
 #define MOSAIC_COMPOSITOR_H
 
@@ -45,10 +44,8 @@ struct MosaicLayout
 class MosaicCompositor
 {
 public:
-    /** @brief 保存画布配置和 stream 名称，创建对应数量的空 snapshot。 */
-    MosaicCompositor(
-        const MosaicConfig& config,
-        const std::vector<std::string>& stream_names);
+    /** @brief 保存画布配置和输入路数，按固定下标分配快照。 */
+    MosaicCompositor(const MosaicConfig& config, size_t stream_count);
     /** @brief 停止线程并释放 snapshot、画布、编码器和输出资源。 */
     ~MosaicCompositor();
 
@@ -90,14 +87,14 @@ private:
     /** @brief 关闭失败 sink 并安排下一次重试。 */
     void markSinkDisconnected();
     /** @brief 把包含 stride/padding 的整张 NV12 画布清为黑色。 */
-    bool clearCanvas(VideoFrame& canvas);
+    void clearCanvas(VideoFrame& canvas);
     /** @brief 保持宽高比地将 snapshot 缩放到 tile 中央。 */
     bool blitSnapshot(
         const Snapshot& snapshot,
         const MosaicTileLayout& cell,
         VideoFrame& canvas);
     /** @brief 在 CPU 与硬件交替访问 MppBuffer 时同步 cache。 */
-    bool syncBuffer(MppBuffer buffer, uint64_t flags) const;
+    void syncBuffer(MppBuffer buffer, uint64_t flags) const;
     /** @brief 释放双画布及其 group。 */
     void releaseCanvasBuffers();
     /** @brief 释放一路 latest snapshot 的独立 buffer。 */
@@ -107,7 +104,7 @@ private:
 
     MosaicConfig config_;
     BenchmarkStats benchmark_;
-    std::vector<std::string> stream_names_;
+    const size_t stream_count_;
     std::vector<std::unique_ptr<Snapshot>> snapshots_;
     MosaicLayout layout_;
     mutable std::mutex snapshot_mutex_;
@@ -124,7 +121,6 @@ private:
     std::atomic<bool> stop_requested_;
     std::atomic<bool> failed_;
     int frame_count_;
-    bool output_timing_started_;
     std::chrono::steady_clock::time_point first_output_time_;
     std::chrono::steady_clock::time_point last_output_time_;
     mutable bool sync_warning_printed_;

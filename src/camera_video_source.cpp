@@ -2,8 +2,8 @@
  * V4L2 输入端：使用多平面 capture API 配置 NV12，申请并 mmap 驱动采集缓冲区。
  * 取帧时复制到独立 MPP buffer，再 QBUF 归还驱动，向上层返回 VideoFrame。
  */
-// 核心实现模块：保留实时性、帧所有权与硬件资源约束。
 #include "camera_video_source.h"
+#include <errno.h>
 #include <fcntl.h>
 #include <linux/videodev2.h>
 #include <poll.h>
@@ -45,8 +45,7 @@ bool xioctl(int fd, unsigned long request, void* arg)
  * group 都由 open() 创建，失败时也能统一交给 close() 逆序清理。
  */
 CameraVideoSource::CameraVideoSource()
-    : fd_(-1), width_(0), height_(0), fps_(0), bytes_per_line_(0),
-      size_image_(0), group_(nullptr)
+    : fd_(-1), width_(0), height_(0), fps_(0), bytes_per_line_(0), group_(nullptr)
 {
 }
 
@@ -65,7 +64,7 @@ CameraVideoSource::~CameraVideoSource()
  *
  * 工作流程：
  * 1. 打开设备并通过 QUERYCAP 确认支持多平面采集和流式 I/O；
- * 2. 用 S_FMT 请求 NV12、宽高，并读取驱动最终接受的 stride/sizeimage；
+ * 2. 用 S_FMT 请求 NV12、宽高，并读取驱动返回的实际尺寸和行跨度；
  * 3. REQBUFS 申请驱动采集队列，逐个 QUERYBUF、mmap、QBUF；
  * 4. 创建供异步 Pipeline 使用的 MPP DMA buffer group；
  * 5. STREAMON 后由驱动开始填充已经入队的 buffer。
@@ -133,8 +132,7 @@ bool CameraVideoSource::open(
     // 后续复制、RGA 和 MPP 都必须沿用驱动返回的真实内存布局。
     width_ = fmt.fmt.pix_mp.width;
     height_ = fmt.fmt.pix_mp.height;
-    bytes_per_line_ = fmt.fmt.pix_mp.plane_fmt[0].bytesperline;//stride,一行占的的实际字节，有效width+填充
-    size_image_ = fmt.fmt.pix_mp.plane_fmt[0].sizeimage;
+    bytes_per_line_ = fmt.fmt.pix_mp.plane_fmt[0].bytesperline;
     fps_ = fps;
 
     // 第 4 步：向驱动申请循环采集 buffer。MMAP 只建立用户空间映射，实际内存
@@ -240,25 +238,24 @@ bool CameraVideoSource::readFrame(VideoFrame& frame, int timeout_ms)
     if(!xioctl(fd_, VIDIOC_DQBUF, &b))
         return false;
 
-    // 第 3 步：申请 MPP buffer，将摄像头采集buffer复制到mpp buffer中
+    // 第 3 步：NV12 的 Y 和 UV 连续存放，行跨度相同。只复制有效像素，跳过行尾填充。
     MppBuffer buffer = nullptr;
     const size_t dst_size = static_cast<size_t>(bytes_per_line_) * height_ * 3 / 2;
-    bool ok = mpp_buffer_get(group_, &buffer, dst_size) == MPP_OK; //申请一块 MPP DMA buffer
+    bool ok = mpp_buffer_get(group_, &buffer, dst_size) == MPP_OK;
     if(ok)
     {
-        uint8_t* dst = static_cast<uint8_t*>(mpp_buffer_get_ptr(buffer));//拿到mpp buffer的CPU虚拟地址
+        uint8_t* dst = static_cast<uint8_t*>(mpp_buffer_get_ptr(buffer));
         const uint8_t* src = static_cast<const uint8_t*>(buffers_[b.index].data);
-        //复制Y平面 逐行复制，每行只复制 width_ 个有效像素
-        for(int y = 0; y < height_; ++y)
-            memcpy(dst + y * bytes_per_line_, src + y * bytes_per_line_, width_);
-        //复制 UV 平面,UV 平面紧跟在 Y 平面之后,高度是 height_ / 2
-            const size_t uv_src = static_cast<size_t>(bytes_per_line_) * height_;
-        for(int y = 0; y < height_ / 2; ++y)
-            memcpy(dst + uv_src + y * bytes_per_line_,
-                   src + uv_src + y * bytes_per_line_, width_);
-        frame = {buffer, static_cast<uint8_t*>(mpp_buffer_get_ptr(buffer)), width_, height_,
-                 bytes_per_line_, height_, static_cast<int64_t>(b.timestamp.tv_sec) * 1000 +
-                 b.timestamp.tv_usec / 1000, false};
+        const int rows = height_ + height_ / 2;
+        for(int y = 0; y < rows; ++y)
+        {
+            const size_t offset = static_cast<size_t>(y) * bytes_per_line_;
+            memcpy(dst + offset, src + offset, width_);
+        }
+
+        const int64_t pts_ms = static_cast<int64_t>(b.timestamp.tv_sec) * 1000 +
+                               b.timestamp.tv_usec / 1000;
+        frame = {buffer, dst, width_, height_, bytes_per_line_, height_, pts_ms, false};
     }
 
     // 第 4 步：无论后续复制是否成功，都应尽快 QBUF，把采集槽位归还给驱动。
@@ -286,11 +283,9 @@ void CameraVideoSource::close()
     }
 
     // 第 2 步：解除所有由 QUERYBUF 得到的用户空间映射。
-    for(size_t i = 0; i < buffers_.size(); ++i)
-    {
-        if(buffers_[i].data && buffers_[i].data != MAP_FAILED)
-            munmap(buffers_[i].data, buffers_[i].length);
-    }
+    // 只有 mmap 成功的缓冲区才会加入 buffers_。
+    for(const Buffer& buffer : buffers_)
+        munmap(buffer.data, buffer.length);
     buffers_.clear();
 
     // 第 3 步：释放 MPP buffer group。

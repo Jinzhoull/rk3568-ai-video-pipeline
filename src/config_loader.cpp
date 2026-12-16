@@ -1,17 +1,26 @@
 /*
  * 逐行读取固定 schema 的 YAML 子集，保存模型、队列、多路输入和 Mosaic 参数。
- * 每行按缩进和当前区块解析，最后统一检查必填字段、重复名称和数值范围。
+ * 每行按缩进和当前区块解析，检查必填字段和数值范围，重复名称由 PipelineManager 检查。
  */
-// 核心实现模块：保留实时性、帧所有权与硬件资源约束。
 // 教学重点：仅解析项目需要的 YAML 子集，避免板端增加 yaml-cpp 依赖。
 #include "config_loader.h"
 
 #include <ctype.h>
 #include <limits.h>
-#include <stdio.h>
 #include <stdlib.h>
 
 #include <fstream>
+
+bool parseNonNegativeInteger(const std::string& text, int& value)
+{
+    char* end = nullptr;
+    const long parsed = strtol(text.c_str(), &end, 10);
+    if(end == text.c_str() || *end != '\0' || parsed < 0 || parsed > INT_MAX)
+        return false;
+
+    value = static_cast<int>(parsed);
+    return true;
+}
 
 namespace
 {
@@ -52,7 +61,6 @@ std::string trim(const std::string& text)
  */
 std::string stripComment(const std::string& text)
 {
-    bool quoted = false;
     char quote = '\0';
     for(size_t index = 0; index < text.size(); ++index)
     {
@@ -60,17 +68,12 @@ std::string stripComment(const std::string& text)
         if((current == '\'' || current == '"') &&
            (index == 0 || text[index - 1] != '\\'))
         {
-            if(!quoted)
-            {
-                quoted = true;
+            if(!quote)
                 quote = current;
-            }
             else if(current == quote)
-            {
-                quoted = false;
-            }
+                quote = '\0';
         }
-        else if(current == '#' && !quoted)
+        else if(current == '#' && !quote)
         {
             return text.substr(0, index);
         }
@@ -106,37 +109,34 @@ bool parseKeyValue(
     return !key.empty();
 }
 
-/**
- * @brief 严格解析 0~INT_MAX 的十进制整数。
- * @param text 字段文本。
- * @param value 成功时写入结果。
- * @return 不含尾随字符、未溢出且非负时为 true。
- */
-bool parseNonNegativeInteger(const std::string& text, int& value)
-{
-    char* end = nullptr;
-    const long parsed = strtol(text.c_str(), &end, 10);
-    if(text.empty() || !end || *end != '\0' || parsed < 0 || parsed > INT_MAX)
-        return false;
-
-    value = static_cast<int>(parsed);
-    return true;
-}
-
 /** @brief 只接受小写 true/false，避免宽松转换掩盖配置拼写错误。 */
 bool parseBoolean(const std::string& text, bool& value)
 {
-    if(text == "true")
-    {
-        value = true;
-        return true;
-    }
-    if(text == "false")
-    {
-        value = false;
-        return true;
-    }
-    return false;
+    if(text != "true" && text != "false")
+        return false;
+    value = text == "true";
+    return true;
+}
+
+// 字符串字段不允许空值；相机参数沿用 0 表示未设置的约定。
+bool parseStreamField(PipelineConfig& stream, const std::string& key, const std::string& value)
+{
+    if(key == "width")
+        return stream.camera_width == 0 && parseNonNegativeInteger(value, stream.camera_width);
+    if(key == "height")
+        return stream.camera_height == 0 && parseNonNegativeInteger(value, stream.camera_height);
+    if(key == "fps")
+        return stream.camera_fps == 0 && parseNonNegativeInteger(value, stream.camera_fps);
+
+    if(key == "input" && stream.input_url.empty())
+        stream.input_url = value;
+    else if(key == "input_type" && stream.input_type.empty())
+        stream.input_type = value;
+    else if(key == "output" && stream.output_url.empty())
+        stream.output_url = value;
+    else
+        return false;
+    return true;
 }
 
 /**
@@ -156,15 +156,10 @@ bool validateStream(
     bool mosaic_enabled,
     std::string& error_message)
 {
-    if(config.name.empty() || config.input_url.empty())
+    if(config.input_url.empty())
     {
-        char buffer[128] = {0};
-        snprintf(
-            buffer,
-            sizeof(buffer),
-            "stream %zu must contain non-empty name and input",
-            stream_index);
-        error_message = buffer;
+        error_message = "stream " + std::to_string(stream_index) +
+            " must contain non-empty name and input";
         return false;
     }
 
@@ -228,20 +223,26 @@ bool ConfigLoader::load(
     std::string labels_path;
     int max_frames = 0;
     int queue_capacity = 0;
-    bool has_model = false;
-    bool has_labels = false;
     bool has_max_frames = false;
-    bool has_queue_capacity = false;
     bool has_mosaic = false;
     bool has_mosaic_enabled = false;
-    bool has_mosaic_output = false;
     bool has_mosaic_width = false;
     bool has_mosaic_height = false;
     bool has_mosaic_fps = false;
-    bool has_streams = false;
-    bool has_current_stream = false;
     ConfigSection section = ConfigSection::TopLevel;
     PipelineConfig current_stream = {};
+
+    // 遇到下一路或文件末尾时，按同样的规则验证并保存上一条配置。
+    const auto finishStream = [&]()
+    {
+        if(current_stream.name.empty())
+            return true;
+        if(!validateStream(current_stream, configs.size(), mosaic_config.enabled, error_message))
+            return false;
+        configs.push_back(current_stream);
+        return true;
+    };
+
     std::string line;
     size_t line_number = 0;
 
@@ -255,8 +256,7 @@ bool ConfigLoader::load(
         if(content.empty())
             continue;
 
-        const bool indented = !without_comment.empty() &&
-            isspace(static_cast<unsigned char>(without_comment[0]));
+        const bool indented = isspace(static_cast<unsigned char>(without_comment[0]));
         std::string key;
         std::string value;
 
@@ -280,25 +280,23 @@ bool ConfigLoader::load(
 
             if(key == "model")
             {
-                if(has_model || value.empty())
+                if(!model_path.empty() || value.empty())
                 {
                     error_message = lineError(
                         line_number, "model must be specified once and be non-empty");
                     return false;
                 }
                 model_path = value;
-                has_model = true;
             }
             else if(key == "labels")
             {
-                if(has_labels || value.empty())
+                if(!labels_path.empty() || value.empty())
                 {
                     error_message = lineError(
                         line_number, "labels must be specified once and be non-empty");
                     return false;
                 }
                 labels_path = value;
-                has_labels = true;
             }
             else if(key == "max_frames")
             {
@@ -312,14 +310,13 @@ bool ConfigLoader::load(
             }
             else if(key == "queue_capacity")
             {
-                if(has_queue_capacity || !parseNonNegativeInteger(value, queue_capacity) ||
+                if(queue_capacity > 0 || !parseNonNegativeInteger(value, queue_capacity) ||
                    queue_capacity <= 0)
                 {
                     error_message = lineError(
                         line_number, "queue_capacity must be a positive integer");
                     return false;
                 }
-                has_queue_capacity = true;
             }
             else if(key == "mosaic")
             {
@@ -334,13 +331,12 @@ bool ConfigLoader::load(
             }
             else if(key == "streams")
             {
-                if(has_streams || !value.empty())
+                if(!value.empty())
                 {
                     error_message = lineError(
                         line_number, "streams must appear once as an empty mapping key");
                     return false;
                 }
-                has_streams = true;
                 section = ConfigSection::Streams;
             }
             else
@@ -375,13 +371,12 @@ bool ConfigLoader::load(
             }
             else if(key == "output")
             {
-                if(has_mosaic_output)
+                if(!mosaic_config.output_url.empty())
                 {
                     error_message = lineError(line_number, "duplicate mosaic.output");
                     return false;
                 }
                 mosaic_config.output_url = value;
-                has_mosaic_output = true;
             }
             else if(key == "width")
             {
@@ -429,24 +424,11 @@ bool ConfigLoader::load(
             return false;
         }
 
-        if(content.compare(0, 1, "-") == 0)
+        if(content.front() == '-')
         {
-            // “- name:” 开始新 stream；先验证并保存上一条，避免半成品进入列表。
-            if(has_current_stream)
-            {
-                if(!validateStream(
-                    current_stream,
-                    configs.size(),
-                    mosaic_config.enabled,
-                    error_message))
-                {
-                    return false;
-                }
-                configs.push_back(current_stream);
-            }
-
+            if(!finishStream())
+                return false;
             current_stream = {};
-            has_current_stream = true;
             const std::string first_field = trim(content.substr(1));
             if(!parseKeyValue(first_field, key, value) || key != "name" ||
                value.empty())
@@ -459,7 +441,7 @@ bool ConfigLoader::load(
             continue;
         }
 
-        if(!has_current_stream || !parseKeyValue(content, key, value) ||
+        if(current_stream.name.empty() || !parseKeyValue(content, key, value) ||
            value.empty())
         {
             error_message = lineError(
@@ -467,21 +449,7 @@ bool ConfigLoader::load(
             return false;
         }
 
-        // camera 专属 width/height/fps 与通用字段共处一条 PipelineConfig；非 camera
-        // 来源保持 0，由 StreamPipeline 按 FFmpeg 探测值运行。
-        if(key == "input" && current_stream.input_url.empty())
-            current_stream.input_url = value;
-        else if(key == "input_type" && current_stream.input_type.empty())
-            current_stream.input_type = value;
-        else if(key == "width" && current_stream.camera_width == 0 && parseNonNegativeInteger(value, current_stream.camera_width))
-            ;
-        else if(key == "height" && current_stream.camera_height == 0 && parseNonNegativeInteger(value, current_stream.camera_height))
-            ;
-        else if(key == "fps" && current_stream.camera_fps == 0 && parseNonNegativeInteger(value, current_stream.camera_fps))
-            ;
-        else if(key == "output" && current_stream.output_url.empty())
-            current_stream.output_url = value;
-        else
+        if(!parseStreamField(current_stream, key, value))
         {
             error_message = lineError(
                 line_number, "unsupported or duplicate stream key: " + key);
@@ -489,21 +457,11 @@ bool ConfigLoader::load(
         }
     }
 
-    if(has_current_stream)
-    {
-        if(!validateStream(
-            current_stream,
-            configs.size(),
-            mosaic_config.enabled,
-            error_message))
-        {
-            return false;
-        }
-        configs.push_back(current_stream);
-    }
+    if(!finishStream())
+        return false;
 
-    if(!has_model || !has_labels || !has_max_frames || !has_queue_capacity ||
-       !has_streams || configs.empty())
+    if(model_path.empty() || labels_path.empty() || !has_max_frames ||
+       queue_capacity == 0 || configs.empty())
     {
         error_message = "config must contain model, labels, max_frames, "
             "queue_capacity and at least one stream";
@@ -517,8 +475,7 @@ bool ConfigLoader::load(
     }
 
     if(mosaic_config.enabled &&
-       (!has_mosaic_output || !has_mosaic_width || !has_mosaic_height ||
-        !has_mosaic_fps || mosaic_config.output_url.empty() ||
+       (mosaic_config.output_url.empty() ||
         mosaic_config.width <= 0 || mosaic_config.height <= 0 ||
         mosaic_config.fps <= 0 || (mosaic_config.width & 1) ||
         (mosaic_config.height & 1)))

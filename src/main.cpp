@@ -2,10 +2,8 @@
  * 运行入口：解析位置参数、重复 --stream 参数或 --config 配置文件。
  * 解析后的 PipelineConfig 交给单路 Pipeline 或多路 Manager 执行。
  */
-// 核心实现模块：保留实时性、帧所有权与硬件资源约束。
 // 教学重点：入口区分旧 CLI 与配置文件模式，并把配置交给 PipelineManager。
 #include <stdio.h>
-#include <stdlib.h>
 #include <string.h>
 #include <signal.h>
 
@@ -42,22 +40,9 @@ void printUsage(const char* executable)
         executable);
 }
 
-/**
- * @brief 严格解析一个非负 int 参数。
- * @param text CLI 原始字符串。
- * @param value 成功时写入结果。
- * @return 完整字符串均为合法十进制且未溢出时为 true。
- */
-bool parseInteger(const char* text, int& value)
-{
-    char* end = nullptr;
-    long parsed = strtol(text, &end, 10);
-    if(!text[0] || !end || *end != '\0' || parsed < 0 || parsed > 2147483647L)
-        return false;
-
-    value = static_cast<int>(parsed);
-    return true;
-}
+const char kDefaultModel[] = "model/yolov5n_320_int8.rknn";
+const char kDefaultLabels[] = "labels.txt";
+const int kDefaultQueueCapacity = 3;
 
 /**
  * @brief 解析并运行向后兼容的单路位置参数模式。
@@ -76,19 +61,18 @@ bool runSingleStream(int argc, char* argv[])
     config.name = "stream-0";
     config.input_url = argv[1];
     config.output_url = argv[2];
-    config.model_path = argc > 3 ? argv[3] : "model/yolov5n_320_int8.rknn";
-    config.labels_path = argc > 4 ? argv[4] : "labels.txt";
-    config.max_frames = 0;
-    config.queue_capacity = 3;
+    config.model_path = argc > 3 ? argv[3] : kDefaultModel;
+    config.labels_path = argc > 4 ? argv[4] : kDefaultLabels;
+    config.queue_capacity = kDefaultQueueCapacity;
 
-    if(argc > 5 && !parseInteger(argv[5], config.max_frames))
+    if(argc > 5 && !parseNonNegativeInteger(argv[5], config.max_frames))
     {
         printf("invalid max-frames: %s\n", argv[5]);
         return false;
     }
 
     if(argc > 6 &&
-       (!parseInteger(argv[6], config.queue_capacity) ||
+       (!parseNonNegativeInteger(argv[6], config.queue_capacity) ||
         config.queue_capacity <= 0))
     {
         printf("invalid queue-capacity: %s\n", argv[6]);
@@ -113,71 +97,53 @@ bool runSingleStream(int argc, char* argv[])
 bool runMultipleStreams(int argc, char* argv[])
 {
     std::vector<PipelineConfig> configs;
-    std::string model_path = "model/yolov5n_320_int8.rknn";
-    std::string labels_path = "labels.txt";
+    std::string model_path = kDefaultModel;
+    std::string labels_path = kDefaultLabels;
     int max_frames = 0;
-    int queue_capacity = 3;
+    int queue_capacity = kDefaultQueueCapacity;
 
-    // 每个分支明确推进 index，未知参数立即失败；不支持与 --config 混合覆盖，
-    // 避免同一字段出现两套优先级规则。
+    // --stream 后有三个值，其余选项各有一个值。公共参数最后统一应用。
     for(int index = 1; index < argc;)
     {
-        if(strcmp(argv[index], "--stream") == 0)
+        const std::string option = argv[index++];
+        if(option == "--stream")
         {
-            if(index + 3 >= argc)
+            if(argc - index < 3)
                 return false;
-
             PipelineConfig config = {};
-            config.name = argv[index + 1];
-            config.input_url = argv[index + 2];
-            config.output_url = argv[index + 3];
-            config.max_frames = 0;
-            config.queue_capacity = 3;
+            config.name = argv[index++];
+            config.input_url = argv[index++];
+            config.output_url = argv[index++];
             configs.push_back(config);
-            index += 4;
+            continue;
         }
-        else if(strcmp(argv[index], "--model") == 0)
+
+        if(index == argc)
         {
-            if(index + 1 >= argc)
-                return false;
-            model_path = argv[index + 1];
-            index += 2;
+            printf("missing value or unknown option: %s\n", option.c_str());
+            return false;
         }
-        else if(strcmp(argv[index], "--labels") == 0)
+        const char* value = argv[index++];
+        if(option == "--model")
+            model_path = value;
+        else if(option == "--labels")
+            labels_path = value;
+        else if(option == "--max-frames")
         {
-            if(index + 1 >= argc)
+            if(!parseNonNegativeInteger(value, max_frames))
                 return false;
-            labels_path = argv[index + 1];
-            index += 2;
         }
-        else if(strcmp(argv[index], "--max-frames") == 0)
+        else if(option == "--queue-capacity")
         {
-            if(index + 1 >= argc ||
-               !parseInteger(argv[index + 1], max_frames))
-            {
+            if(!parseNonNegativeInteger(value, queue_capacity) || queue_capacity == 0)
                 return false;
-            }
-            index += 2;
-        }
-        else if(strcmp(argv[index], "--queue-capacity") == 0)
-        {
-            if(index + 1 >= argc ||
-               !parseInteger(argv[index + 1], queue_capacity) ||
-               queue_capacity <= 0)
-            {
-                return false;
-            }
-            index += 2;
         }
         else
         {
-            printf("unknown option: %s\n", argv[index]);
+            printf("unknown option: %s\n", option.c_str());
             return false;
         }
     }
-
-    if(configs.empty())
-        return false;
 
     PipelineManager manager;
     for(PipelineConfig& config : configs)
@@ -250,8 +216,8 @@ int main(int argc, char* argv[])
 
     // FFmpeg 网络全局初始化必须覆盖 RTSP 输入和 RTMP 输出的整个生命周期。
     avformat_network_init();
-    signal(SIGPIPE, SIG_IGN);// 忽略 SIGPIPE，避免 RTMP 对端断开时杀死进程。
-    
+    signal(SIGPIPE, SIG_IGN);
+
     bool success = false;
     // 三种模式互斥：--config、以 --stream 开头的多路 CLI、单路位置参数。
     if(strcmp(argv[1], "--config") == 0)

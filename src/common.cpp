@@ -2,31 +2,18 @@
  * 实现通用耗时累计，以及 ManagedVideoFrame 的引用增加、移动和释放。
  * 帧对象移动只转移句柄和元数据，构造引用时不复制图像像素。
  */
-// 核心实现模块：保留实时性、帧所有权与硬件资源约束。
 #include "common.h"
 
 #include <limits>
 #include <stdio.h>
-#include <string.h>
 
 /** @brief 构造一个没有样本的延迟统计器。 */
 LatencyStats::LatencyStats()
+    : count(0),
+      total_nanoseconds(0),
+      minimum_nanoseconds(std::numeric_limits<uint64_t>::max()),
+      maximum_nanoseconds(0)
 {
-    reset();
-}
-
-/**
- * @brief 清空所有累计值。
- *
- * minimum 使用 uint64 最大值作为首个样本到来前的哨兵，避免每次 add 再单独
- * 判断“是否为第一项”；对外 getter 会在 count 为 0 时返回 0。
- */
-void LatencyStats::reset()
-{
-    count = 0;
-    total_nanoseconds = 0;
-    minimum_nanoseconds = std::numeric_limits<uint64_t>::max();
-    maximum_nanoseconds = 0;
 }
 
 /**
@@ -89,9 +76,8 @@ void printLatencyStats(const char* label, const LatencyStats& stats)
 }
 
 /** @brief 构造不持有任何 MppBuffer 的空帧所有者。 */
-ManagedVideoFrame::ManagedVideoFrame()
+ManagedVideoFrame::ManagedVideoFrame() : frame_{}
 {
-    memset(&frame_, 0, sizeof(frame_));
 }
 
 /**
@@ -106,7 +92,7 @@ ManagedVideoFrame::ManagedVideoFrame(const VideoFrame& frame)
 {
     if(frame_.buffer && mpp_buffer_inc_ref(frame_.buffer) != MPP_OK) //增加引用
     {
-        memset(&frame_, 0, sizeof(frame_));
+        frame_ = {};
     }
 }
 
@@ -123,7 +109,7 @@ ManagedVideoFrame::~ManagedVideoFrame()
 ManagedVideoFrame::ManagedVideoFrame(ManagedVideoFrame&& other) noexcept
     : frame_(other.frame_)
 {
-    memset(&other.frame_, 0, sizeof(other.frame_));
+    other.frame_ = {};
 }
 
 /**
@@ -137,7 +123,7 @@ ManagedVideoFrame& ManagedVideoFrame::operator=(
     {
         release();
         frame_ = other.frame_;
-        memset(&other.frame_, 0, sizeof(other.frame_));
+        other.frame_ = {};
     }
 
     return *this;
@@ -166,5 +152,5 @@ void ManagedVideoFrame::release()
     if(frame_.buffer)
         mpp_buffer_put(frame_.buffer);//释放mpp buffer 引用
 
-    memset(&frame_, 0, sizeof(frame_));
+    frame_ = {};
 }

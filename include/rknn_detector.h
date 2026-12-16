@@ -1,7 +1,6 @@
 /*
  * 检测接口：持有一个 RKNN context，接收 RGB，输出原图坐标 Detection 列表。
  */
-// 核心模块接口：职责、数据边界与资源约束见对应实现文件和 architecture.md。
 #ifndef RKNN_DETECTOR_H
 #define RKNN_DETECTOR_H
 
@@ -56,7 +55,7 @@ public:
 
 private:
     /** @brief 逐行读取 COCO 类别名称，索引与模型 class_id 对齐。 */
-    bool loadLabels(const std::string& labels_path);
+    void loadLabels(const std::string& labels_path);
     /**
      * @brief 解码三个 YOLO 原始输出 head，筛选候选框并执行 NMS。
      *
@@ -74,15 +73,12 @@ private:
 
     rknn_context context_;
     mutable BenchmarkStats benchmark_;
-    rknn_input_output_num io_count_;
-    rknn_tensor_attr input_attribute_;
     std::vector<rknn_tensor_attr> output_attributes_;
     std::vector<std::string> labels_;
     int input_width_;
     int input_height_;
     int input_channels_;
     bool initialized_;
-    bool runtime_perf_run_available_;
     LatencyStats inputs_set_stats_;
     LatencyStats rknn_run_stats_;
     LatencyStats outputs_get_stats_;

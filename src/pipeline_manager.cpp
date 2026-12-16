@@ -2,7 +2,6 @@
  * 多路入口：检查配置，启动各路工作线程，join 后汇总各路完成状态。
  * Mosaic 模式还启动合成线程，各路发布画面快照，由合成线程统一编码输出。
  */
-// 核心实现模块：保留实时性、帧所有权与硬件资源约束。
 // 教学重点：Manager 负责多路生命周期；独立输出与 Mosaic 输出在此分流。
 #include "pipeline_manager.h"
 
@@ -16,35 +15,11 @@
 namespace
 {
 /**
- * @brief 为一条配置创建字段齐全的初始失败状态。
- * @param config 对应 Pipeline 配置。
- * @return 所有计数为 0、success=false 的状态对象。
- */
-PipelineStatus makeInitialStatus(const PipelineConfig& config)
-{
-    PipelineStatus status;
-    status.name = config.name;
-    status.success = false;
-    status.decoded_frames = 0;
-    status.processed_frames = 0;
-    status.inference_frames = 0;
-    status.dropped_frames = 0;
-    status.maximum_queue_depth = 0;
-    status.inference_dropped_frames = 0;
-    status.inference_maximum_queue_depth = 0;
-    status.direct_rga_frames = 0;
-    status.copied_rga_frames = 0;
-    status.video_output_fps = 0.0;
-    status.inference_fps = 0.0;
-    return status;
-}
-
-/**
  * @brief 在 Pipeline 停止后复制其帧率、队列和 RGA 统计。
  * @param pipeline 已结束或不再变化的 Pipeline。
  * @param status 要更新的 Manager 状态槽。
  */
-void populateStatus(StreamPipeline& pipeline, PipelineStatus& status)
+void populateStatus(const StreamPipeline& pipeline, PipelineStatus& status)
 {
     status.decoded_frames = pipeline.decodedFrameCount();
     status.processed_frames = pipeline.frameCount();
@@ -76,12 +51,6 @@ void printWorkerStatus(const PipelineStatus& status)
         status.dropped_frames,
         status.inference_dropped_frames);
 }
-}
-
-/** @brief 构造空 Manager；花括号初始化使 Mosaic 默认保持禁用/零值。 */
-PipelineManager::PipelineManager()
-    : mosaic_config_{}
-{
 }
 
 /**
@@ -131,83 +100,13 @@ bool PipelineManager::runAll()
         return false;
     }
 
-    return mosaic_config_.enabled ? runMosaic() : runIndependent();
-}
-
-/**
- * @brief 为每条配置启动一个拥有独立输出的 StreamPipeline worker。
- *
- * 每个 lambda 内部构造自己的 Pipeline，因此 Decoder/RGA/RKNN/Encoder/Sink 资源
- * 完全隔离。statuses_ 预先 resize 后，每个线程只写自身 index，主线程 join
- * 所有 worker 后再读取汇总，避免 vector 扩容和同槽并发写。
- *
- * @return 全部 worker 成功时为 true。
- */
-bool PipelineManager::runIndependent()
-{
-    statuses_.clear();
-    statuses_.resize(configs_.size());
-    std::vector<std::thread> workers;
-    workers.reserve(configs_.size());
-
-    printf("PipelineManager starting %zu independent streams\n", configs_.size());
-    for(size_t index = 0; index < configs_.size(); ++index)
+    statuses_.assign(configs_.size(), PipelineStatus{});
+    if(!mosaic_config_.enabled)
     {
-        const PipelineConfig config = configs_[index];
-        // config 按值捕获，避免循环变量和 configs_ 后续变化影响线程。
-        workers.emplace_back([this, config, index]()
-        {
-            PipelineStatus status = makeInitialStatus(config);
-            try
-            {
-                printf("[%s] worker started\n", config.name.c_str());
-                StreamPipeline pipeline;
-                status.success = pipeline.run(config);
-                populateStatus(pipeline, status);
-                status.message = status.success
-                    ? "completed"
-                    : "pipeline returned failure";
-            }
-            catch(const std::exception& exception)
-            {
-                status.message = exception.what();
-            }
-            catch(...)
-            {
-                status.message = "unknown exception";
-            }
-
-            statuses_[index] = status;
-            printWorkerStatus(status);
-        });
+        runWorkers(nullptr);
+        return printSummary();
     }
 
-    for(std::thread& worker : workers)
-        worker.join();
-
-    printSummary();
-    for(const PipelineStatus& status : statuses_)
-    {
-        if(!status.success)
-            return false;
-    }
-    return true;
-}
-
-/**
- * @brief 运行多路输入 + 单 MosaicCompositor 输出模式。
- *
- * compositor 先 init 并启动固定节拍合成线程，各 StreamPipeline 随后把 Overlay
- * latest snapshot 发布到自己的 index。输入 worker 全部 join 后通知 compositor
- * 停止并 join，确保其引用的对象和 snapshot 不会提前析构。
- *
- * @return 所有输入和合成输出均无失败时为 true。
- */
-bool PipelineManager::runMosaic()
-{
-    std::vector<std::string> stream_names;
-    stream_names.reserve(configs_.size());
-    //校验配置
     for(const PipelineConfig& config : configs_)
     {
         if(!config.output_url.empty())
@@ -215,40 +114,55 @@ bool PipelineManager::runMosaic()
             printf("Mosaic mode requires streams without independent outputs\n");
             return false;
         }
-        stream_names.push_back(config.name);
     }
-    //创建并初始化 compositor
-    MosaicCompositor compositor(mosaic_config_, stream_names);
+
+    // 合成器必须覆盖全部输入线程的生命周期，最后一个发布者退出后才能停止。
+    MosaicCompositor compositor(mosaic_config_, configs_.size());
     if(!compositor.init())
         return false;
 
-    //启动合成线程
-    statuses_.clear();
-    statuses_.resize(configs_.size());
-    // compositor 是栈对象，但其生命周期覆盖 mosaic_worker 和所有 input worker。
     std::thread mosaic_worker(&MosaicCompositor::run, &compositor);
+    runWorkers(&compositor);
+    compositor.stop();
+    mosaic_worker.join();
+
+    const bool inputs_ok = printSummary();
+    printf(
+        "Mosaic summary: output_frames=%d output_fps=%.3f failed=%s\n",
+        compositor.frameCount(),
+        compositor.outputFps(),
+        compositor.failed() ? "true" : "false");
+    return inputs_ok && !compositor.failed();
+}
+
+/**
+ * @brief 每路独立运行，异常只记入该路的状态。
+ *
+ * 启动前已经分配好所有状态槽。线程只写自己的下标，主线程在 join 后汇总。
+ * 独立输出与 Mosaic 使用同一套启动流程，区别在于帧的输出目标。
+ */
+void PipelineManager::runWorkers(MosaicCompositor* compositor)
+{
     std::vector<std::thread> workers;
     workers.reserve(configs_.size());
+    printf("PipelineManager starting %zu %s streams\n", configs_.size(),
+           compositor ? "mosaic input" : "independent");
 
-    printf(
-        "PipelineManager starting %zu mosaic input streams\n",
-        configs_.size());
-    //启动 N 个输入 worker
     for(size_t index = 0; index < configs_.size(); ++index)
     {
-        const PipelineConfig config = configs_[index];
-        workers.emplace_back([this, config, index, &compositor]()
+        workers.emplace_back([this, index, compositor]()
         {
-            PipelineStatus status = makeInitialStatus(config);
+            const PipelineConfig& config = configs_[index];
+            PipelineStatus& status = statuses_[index];
+            status.name = config.name;
             try
             {
-                printf("[%s] mosaic worker started\n", config.name.c_str());
+                printf("[%s] %sworker started\n", config.name.c_str(),
+                       compositor ? "mosaic " : "");
                 StreamPipeline pipeline;
-                status.success = pipeline.run(config, &compositor, index);
+                status.success = pipeline.run(config, compositor, index);
                 populateStatus(pipeline, status);
-                status.message = status.success
-                    ? "completed"
-                    : "pipeline returned failure";
+                status.message = status.success ? "completed" : "pipeline returned failure";
             }
             catch(const std::exception& exception)
             {
@@ -258,38 +172,12 @@ bool PipelineManager::runMosaic()
             {
                 status.message = "unknown exception";
             }
-
-            statuses_[index] = status;
             printWorkerStatus(status);
         });
     }
 
     for(std::thread& worker : workers)
         worker.join();
-
-    compositor.stop();
-    mosaic_worker.join();
-    printSummary();
-    printf(
-        "Mosaic summary: output_frames=%d output_fps=%.3f failed=%s\n",
-        compositor.frameCount(),
-        compositor.outputFps(),
-        compositor.failed() ? "true" : "false");
-
-    if(compositor.failed())
-        return false;
-    for(const PipelineStatus& status : statuses_)
-    {
-        if(!status.success)
-            return false;
-    }
-    return true;
-}
-
-/** @brief 返回 runAll 结束后稳定的状态数组引用。 */
-const std::vector<PipelineStatus>& PipelineManager::statuses() const
-{
-    return statuses_;
 }
 
 /**
@@ -316,9 +204,9 @@ bool PipelineManager::hasDuplicate(const PipelineConfig& config) const
  *
  * 汇总发生在 join 之后，读取状态无需额外锁，也不会干扰实时处理线程。
  */
-void PipelineManager::printSummary() const
+bool PipelineManager::printSummary() const
 {
-    int successful_streams = 0;
+    size_t successful_streams = 0;
 
     printf("PipelineManager summary:\n");
     for(const PipelineStatus& status : statuses_)
@@ -349,7 +237,8 @@ void PipelineManager::printSummary() const
     }
 
     printf(
-        "PipelineManager completed: %d/%zu streams succeeded\n",
+        "PipelineManager completed: %zu/%zu streams succeeded\n",
         successful_streams,
         statuses_.size());
+    return successful_streams == statuses_.size();
 }

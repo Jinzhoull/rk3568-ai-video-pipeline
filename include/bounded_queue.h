@@ -2,7 +2,6 @@
  * 固定容量 FIFO：push 满载时先弹出最旧元素，waitPop 阻塞等待新元素。
  * close 唤醒等待者；clear 释放现有元素但不关闭队列；统计值在锁内读取。
  */
-// 核心模块接口：职责、数据边界与资源约束见对应实现文件和 architecture.md。
 #ifndef BOUNDED_QUEUE_H
 #define BOUNDED_QUEUE_H
 
@@ -15,8 +14,6 @@
 /** @brief 有界队列累计状态，用于观察背压和丢帧而不干扰热路径。 */
 struct BoundedQueueStats
 {
-    size_t pushed;
-    size_t popped;
     size_t dropped;
     size_t maximum_depth;
     size_t current_depth;
@@ -40,8 +37,6 @@ public:
     explicit BoundedQueue(size_t capacity)
         : capacity_(capacity ? capacity : 1),
           closed_(false),
-          pushed_(0),
-          popped_(0),
           dropped_(0),
           maximum_depth_(0)
     {
@@ -65,7 +60,6 @@ public:
         }
 
         queue_.push_back(std::move(value));
-        ++pushed_;
         if(queue_.size() > maximum_depth_)
             maximum_depth_ = queue_.size();
 
@@ -93,7 +87,6 @@ public:
 
         value = std::move(queue_.front());
         queue_.pop_front();
-        ++popped_;
         return true;
     }
 
@@ -122,13 +115,7 @@ public:
     BoundedQueueStats stats() const
     {
         std::lock_guard<std::mutex> lock(mutex_);
-        BoundedQueueStats result;
-        result.pushed = pushed_;
-        result.popped = popped_;
-        result.dropped = dropped_;
-        result.maximum_depth = maximum_depth_;
-        result.current_depth = queue_.size();
-        return result;
+        return {dropped_, maximum_depth_, queue_.size()};
     }
 
 private:
@@ -137,8 +124,6 @@ private:
     std::condition_variable not_empty_;
     std::deque<T> queue_;
     bool closed_;
-    size_t pushed_;
-    size_t popped_;
     size_t dropped_;
     size_t maximum_depth_;
 };

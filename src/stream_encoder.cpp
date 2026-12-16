@@ -2,7 +2,6 @@
  * MPP 编码端：配置 H.264、码率、帧率和 GOP，把 NV12 frame 编为 Annex-B packet。
  * 编码包复制到 EncodedPacket 后释放 MPP packet；本类同时提供 SPS/PPS 和请求 IDR 接口。
  */
-// 核心实现模块：保留实时性、帧所有权与硬件资源约束。
 // 教学重点：MPP Encoder 将 NV12 编为 H.264；IDR 携带 SPS/PPS 便于新播放器恢复。
 #include "stream_encoder.h"
 
@@ -24,7 +23,6 @@ StreamEncoder::StreamEncoder()
       ver_stride_(0),
       fps_(0),
       frame_index_(0),
-      last_idr_pts_(-1),
       initialized_(false)
 {
 }
@@ -265,11 +263,8 @@ bool StreamEncoder::encode(
     // 重连还会通过 requestIdr() 单独触发。
     const bool request_idr = frame_index_ == 1 ||
         (frame_index_ > 0 && frame_index_ % (fps_ * 2) == 0);
-    if(request_idr)
-    {
-        if(!requestIdr())
-            return false;
-    }
+    if(request_idr && !requestIdr())
+        return false;
 
     MppFrame frame = nullptr;
     MPP_RET ret = mpp_frame_init(&frame);
@@ -314,8 +309,6 @@ bool StreamEncoder::encode(
     if(meta)
         mpp_meta_get_s32(meta, KEY_OUTPUT_INTRA, &is_intra);
     output_packet.key_frame = is_intra != 0;
-    if(output_packet.key_frame)
-        last_idr_pts_ = output_pts;
 
     ++frame_index_;
     mpp_packet_deinit(&packet);

@@ -1,7 +1,6 @@
 /*
  * 绘制接口：接收原帧和检测列表，返回原图或独立绘制缓冲区的视图。
  */
-// 核心模块接口：职责、数据边界与资源约束见对应实现文件和 architecture.md。
 #ifndef VIDEO_OVERLAY_H
 #define VIDEO_OVERLAY_H
 
@@ -94,7 +93,7 @@ private:
         const YuvColor& color) const;
 
     /** @brief 在 CPU 读写 DMA buffer 前后执行 MPP cache 同步。 */
-    bool syncBuffer(const VideoFrame& frame, uint64_t flags) const;
+    void syncBuffer(const VideoFrame& frame, uint64_t flags) const;
     /** @brief 按当前 stride 尺寸申请或复用独立 Overlay buffer。 */
     bool ensureOutputBuffer(size_t size);
     /** @brief 释放本类拥有的 Overlay buffer/group。 */
@@ -106,7 +105,6 @@ private:
     size_t rendered_frame_count_;
     size_t rendered_detection_count_;
     mutable bool sync_warning_printed_;
-    bool first_overlay_printed_;
 };
 
 #endif

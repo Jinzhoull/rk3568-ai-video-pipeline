@@ -1,7 +1,6 @@
 /*
  * 公共数据结构：编码包、NV12 帧视图、检测框、Pipeline 配置及帧引用所有者。
  */
-// 核心模块接口：职责、数据边界与资源约束见对应实现文件和 architecture.md。
 #ifndef COMMON_H
 #define COMMON_H
 
@@ -100,8 +99,6 @@ struct LatencyStats
     /** @brief 构造空统计值，尚未采样时最小值在实现中使用最大整数占位。 */
     LatencyStats();
 
-    /** @brief 清空全部样本。 */
-    void reset();
     /** @brief 加入一次 steady_clock 耗时；steady_clock 不受系统时间校准影响。 */
     void add(const std::chrono::steady_clock::duration& duration);
     /** @brief 返回平均耗时（毫秒），无样本时返回 0。 */

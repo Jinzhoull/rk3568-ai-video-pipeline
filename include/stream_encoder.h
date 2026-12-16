@@ -1,7 +1,6 @@
 /*
  * 编码接口：配置 NV12 格式、请求关键帧、获取参数头和输出 H.264 编码包。
  */
-// 核心模块接口：职责、数据边界与资源约束见对应实现文件和 architecture.md。
 #ifndef STREAM_ENCODER_H
 #define STREAM_ENCODER_H
 
@@ -58,7 +57,6 @@ private:
     int ver_stride_;
     int fps_;
     int frame_index_;
-    int64_t last_idr_pts_;
     bool initialized_;
 };
 

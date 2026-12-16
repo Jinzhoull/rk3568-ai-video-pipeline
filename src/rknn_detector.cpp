@@ -2,7 +2,6 @@
  * RKNN 推理端：加载模型与标签，提交 UINT8 NHWC 输入，取得浮点检测头。
  * 后处理解析三个原始头，筛选置信度，映射原图坐标并执行同类 NMS。
  */
-// 核心实现模块：保留实时性、帧所有权与硬件资源约束。
 // 教学重点：RKNN 输入 RGB tensor，输出 YOLO head；后处理负责解码、NMS 和坐标映射。
 #include "rknn_detector.h"
 
@@ -10,8 +9,6 @@
 #include <chrono>
 #include <cmath>
 #include <stdio.h>
-#include <stdlib.h>
-#include <string.h>
 
 namespace
 {
@@ -22,17 +19,14 @@ const int kYoloValuesPerCandidate = 85;
 const int kYoloClassCount = 80;
 }
 
-/** @brief 构造空 RKNN detector，并清零尚未查询的 tensor 属性。 */
+/** @brief 构造空 RKNN detector，输入尺寸由加载模型时的查询确定。 */
 RKNNDetector::RKNNDetector()
     : context_(0),
       input_width_(0),
       input_height_(0),
       input_channels_(0),
-      initialized_(false),
-      runtime_perf_run_available_(false)
+      initialized_(false)
 {
-    memset(&io_count_, 0, sizeof(io_count_));
-    memset(&input_attribute_, 0, sizeof(input_attribute_));
 }
 
 /**
@@ -117,18 +111,19 @@ bool RKNNDetector::loadModel(
         printf("query RKNN Runtime/Driver version failed: %d\n", ret);
     }
 
+    rknn_input_output_num io_count = {};
     ret = rknn_query(
-        context_, RKNN_QUERY_IN_OUT_NUM, &io_count_, sizeof(io_count_));
-    if(ret < 0 || io_count_.n_input != 1 || io_count_.n_output == 0)
+        context_, RKNN_QUERY_IN_OUT_NUM, &io_count, sizeof(io_count));
+    if(ret < 0 || io_count.n_input != 1 || io_count.n_output == 0)
     {
         printf("query RKNN input/output count failed: %d\n", ret);
         return false;
     }
 
-    input_attribute_.index = 0;
+    rknn_tensor_attr input_attribute = {};
     ret = rknn_query(
         context_, RKNN_QUERY_INPUT_ATTR,
-        &input_attribute_, sizeof(input_attribute_));
+        &input_attribute, sizeof(input_attribute));
     if(ret < 0)
     {
         printf("query RKNN input attribute failed: %d\n", ret);
@@ -137,25 +132,25 @@ bool RKNNDetector::loadModel(
 
     // NHWC 与 NCHW 只是维度排列不同，RGA resize 尺寸不能硬编码为 640，必须
     // 从当前 320 INT8 或历史对照模型的实际 input tensor 推导。
-    if(input_attribute_.fmt == RKNN_TENSOR_NHWC)
+    if(input_attribute.fmt == RKNN_TENSOR_NHWC)
     {
-        input_height_ = input_attribute_.dims[1];
-        input_width_ = input_attribute_.dims[2];
-        input_channels_ = input_attribute_.dims[3];
+        input_height_ = input_attribute.dims[1];
+        input_width_ = input_attribute.dims[2];
+        input_channels_ = input_attribute.dims[3];
     }
     else
     {
-        input_channels_ = input_attribute_.dims[1];
-        input_height_ = input_attribute_.dims[2];
-        input_width_ = input_attribute_.dims[3];
+        input_channels_ = input_attribute.dims[1];
+        input_height_ = input_attribute.dims[2];
+        input_width_ = input_attribute.dims[3];
     }
 
     // 保存每个输出的元素数量和量化信息，后处理据此推导三个 detection head
     // 的 feature-map grid，而不是把 640 模型的 80/40/20 写死。
-    output_attributes_.resize(io_count_.n_output);
-    for(uint32_t index = 0; index < io_count_.n_output; ++index)
+    output_attributes_.resize(io_count.n_output);
+    for(uint32_t index = 0; index < io_count.n_output; ++index)
     {
-        memset(&output_attributes_[index], 0, sizeof(rknn_tensor_attr));
+        output_attributes_[index] = {};
         output_attributes_[index].index = index;
         ret = rknn_query(
             context_, RKNN_QUERY_OUTPUT_ATTR,
@@ -171,22 +166,22 @@ bool RKNNDetector::loadModel(
 
     printf(
         "RKNN model loaded: input=%dx%dx%d, outputs=%u\n",
-        input_width_, input_height_, input_channels_, io_count_.n_output);
-    printf("RKNN input: index=%u dims=", input_attribute_.index);
-    for(uint32_t dim = 0; dim < input_attribute_.n_dims; ++dim)
-        printf("%s%u", dim ? "x" : "", input_attribute_.dims[dim]);
+        input_width_, input_height_, input_channels_, io_count.n_output);
+    printf("RKNN input: index=%u dims=", input_attribute.index);
+    for(uint32_t dim = 0; dim < input_attribute.n_dims; ++dim)
+        printf("%s%u", dim ? "x" : "", input_attribute.dims[dim]);
     printf(
         " type=%s format=%s qnt_type=%s scale=%g zero_point=%d\n",
-        get_type_string(input_attribute_.type),
-        get_format_string(input_attribute_.fmt),
-        get_qnt_type_string(input_attribute_.qnt_type),
-        input_attribute_.scale,
-        input_attribute_.zp);
+        get_type_string(input_attribute.type),
+        get_format_string(input_attribute.fmt),
+        get_qnt_type_string(input_attribute.qnt_type),
+        input_attribute.scale,
+        input_attribute.zp);
 
     // 实际属性同时用于确认模型是否为 INT8 affine 输出；日志是部署环境的
     // 可复现证据，不依赖模型文件名猜测精度类型。
-    bool all_outputs_int8_affine = !output_attributes_.empty();
-    for(uint32_t index = 0; index < io_count_.n_output; ++index)
+    bool all_outputs_int8_affine = true;
+    for(uint32_t index = 0; index < io_count.n_output; ++index)
     {
         const rknn_tensor_attr& attribute = output_attributes_[index];
         printf("RKNN output %u: dims=", index);
@@ -242,14 +237,13 @@ bool RKNNDetector::inference(
         return false;
 
     //  配置输入
-    rknn_input input;
-    memset(&input, 0, sizeof(input));
+    rknn_input input = {};
     input.index = 0;
     input.buf = const_cast<uint8_t*>(input_data);
     input.size = expected_size;
     input.type = RKNN_TENSOR_UINT8;//数据是 uint8
     input.fmt = RKNN_TENSOR_NHWC; //内存排列NHWC
-    input.pass_through = 0;//不直接传递给 NPU，Runtime 会把 UINT8 转为 FP32
+    input.pass_through = 0;  // 由 Runtime 按模型输入属性转换 RGB 数据。
 
     const std::chrono::steady_clock::time_point api_start =
         std::chrono::steady_clock::now();
@@ -275,9 +269,9 @@ bool RKNNDetector::inference(
     }
 
     // 构造 output 描述符
-    std::vector<rknn_output> outputs(io_count_.n_output);//模型输出个数
-    memset(outputs.data(), 0, outputs.size() * sizeof(rknn_output));
-    for(uint32_t index = 0; index < io_count_.n_output; ++index)
+    const uint32_t output_count = output_attributes_.size();
+    std::vector<rknn_output> outputs(output_count);
+    for(uint32_t index = 0; index < output_count; ++index)
     {
         outputs[index].index = index;
         outputs[index].want_float = 1;//让 Runtime 把量化输出反量化成 float
@@ -287,7 +281,7 @@ bool RKNNDetector::inference(
     //取输出
     operation_start = std::chrono::steady_clock::now();
     ret = rknn_outputs_get(
-        context_, io_count_.n_output, outputs.data(), nullptr);
+        context_, output_count, outputs.data(), nullptr);
     outputs_get_stats_.add(
         std::chrono::steady_clock::now() - operation_start);
     benchmark_.latency("outputs_get_ms", operation_start);
@@ -305,7 +299,6 @@ bool RKNNDetector::inference(
         context_, RKNN_QUERY_PERF_RUN, &perf_run, sizeof(perf_run));
     if(ret == 0 && perf_run.run_duration >= 0)
     {
-        runtime_perf_run_available_ = true;
         runtime_perf_run_stats_.add(std::chrono::microseconds(
             perf_run.run_duration));
     }
@@ -318,7 +311,7 @@ bool RKNNDetector::inference(
         detections);
 
     //归还输出 buffer
-    rknn_outputs_release(context_, io_count_.n_output, outputs.data());
+    rknn_outputs_release(context_, output_count, outputs.data());
     return success;
 }
 
@@ -351,7 +344,7 @@ void RKNNDetector::printProfilingStats() const
                       candidate_generation_stats_);
     printLatencyStats("YOLO sort + NMS", sort_nms_stats_);
     printLatencyStats("YOLO postprocess total", postprocess_stats_);
-    if(runtime_perf_run_available_)
+    if(runtime_perf_run_stats_.count > 0)
         printLatencyStats("RKNN runtime reported NPU run", runtime_perf_run_stats_);
     else
         printf("[AI profile] RKNN runtime reported NPU run: unavailable\n");
@@ -360,12 +353,11 @@ void RKNNDetector::printProfilingStats() const
 /**
  * @brief 读取每行一个类别名称的标签文件。
  * @param labels_path labels.txt 路径。
- * @return 至少读取到一个非空标签时为 true。
  *
  * 标签缺失不阻止 NPU 推理，后处理会退回 class_N 文本；因此 loadModel 记录
  * 错误但仍能用于诊断模型输出。
  */
-bool RKNNDetector::loadLabels(const std::string& labels_path)
+void RKNNDetector::loadLabels(const std::string& labels_path)
 {
     labels_.clear();
 
@@ -373,7 +365,7 @@ bool RKNNDetector::loadLabels(const std::string& labels_path)
     if(!file)
     {
         printf("labels unavailable, detections will use class ids\n");
-        return false;
+        return;
     }
 
     char line[256];
@@ -391,7 +383,6 @@ bool RKNNDetector::loadLabels(const std::string& labels_path)
     }
 
     fclose(file);
-    return !labels_.empty();
 }
 
 /**
@@ -416,13 +407,14 @@ bool RKNNDetector::postprocessRawOutputs(
     int source_width,
     int source_height,
     std::vector<Detection>& detections)
-{   //模型输出至少 4个，output[0] 是额外输出（不用），output[1..3] 是三个 YOLO head
-    if(outputs.size() < 4 || output_attributes_.size() < 4)
+{
+    // outputs 按 output_attributes_ 的长度创建，索引 1～3 对应三个检测头。
+    if(outputs.size() < 4)
     {
         printf("YOLOv5 requires three raw detection-head outputs\n");
         return false;
     }
-    //YOLOv5s 的标准 anchor
+    // YOLOv5 的标准 anchor
     static const float anchors[3][3][2] = {
         {{10.0f, 13.0f}, {16.0f, 30.0f}, {33.0f, 23.0f}}, // 小目标（P3/8）
         {{30.0f, 61.0f}, {62.0f, 45.0f}, {59.0f, 119.0f}}, // 中目标（P4/16）

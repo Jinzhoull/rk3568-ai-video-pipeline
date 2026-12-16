@@ -1,11 +1,9 @@
 /*
  * 摄像头接口：管理 V4L2 fd、MMAP 采集槽位与每次返回的 MPP 图像缓冲区。
  */
-// 核心模块接口：职责、数据边界与资源约束见对应实现文件和 architecture.md。
 #ifndef CAMERA_VIDEO_SOURCE_H
 #define CAMERA_VIDEO_SOURCE_H
 
-#include <atomic>
 #include <string>
 #include <vector>
 
@@ -33,16 +31,16 @@ public:
     bool readFrame(VideoFrame& frame, int timeout_ms);
     /** @brief 按 STREAMOFF、munmap、释放 MPP group、close 的顺序回收资源。 */
     void close();
-    /** @brief 返回驱动最终接受的有效宽度。 */
-    int width() const { return width_; }
-    /** @brief 返回驱动最终接受的有效高度。 */
-    int height() const { return height_; }
     /** @brief 返回请求并用于 Pipeline 编码时序的采集帧率。 */
     int fps() const { return fps_; }
 private:
     /** @brief 一块由 V4L2 驱动分配、通过 mmap 映射到用户空间的采集内存。 */
     struct Buffer { void* data; size_t length; };
-    int fd_, width_, height_, fps_, bytes_per_line_, size_image_; // 设备与最终格式信息。
+    int fd_;
+    int width_;
+    int height_;
+    int fps_;
+    int bytes_per_line_;  // 驱动返回的行跨度，可能包含对齐填充。
     MppBufferGroup group_;       // 为每帧独立副本分配 DMA32 MppBuffer。
     std::vector<Buffer> buffers_; // 驱动 MMAP 采集缓冲区集合。
     std::string name_;            // 日志中的流名称。
