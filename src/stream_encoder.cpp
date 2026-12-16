@@ -74,28 +74,28 @@ bool StreamEncoder::init(
     ver_stride_ = ver_stride;
     fps_ = fps;
 
-    MPP_RET ret = mpp_create(&context_, &mpi_);
+    MPP_RET ret = mpp_create(&context_, &mpi_);//创建 MPP 上下文
     if(ret != MPP_OK)
     {
         printf("MPP encoder create failed: %d\n", ret);
         return false;
     }
 
-    ret = mpp_init(context_, MPP_CTX_ENC, MPP_VIDEO_CodingAVC);
+    ret = mpp_init(context_, MPP_CTX_ENC, MPP_VIDEO_CodingAVC);//设置工作类型和编码格式
     if(ret != MPP_OK)
     {
         printf("MPP encoder init failed: %d\n", ret);
         return false;
     }
 
-    ret = mpp_enc_cfg_init(&config_);
+    ret = mpp_enc_cfg_init(&config_);// 创建配置对象
     if(ret != MPP_OK)
     {
         printf("MPP encoder config allocation failed: %d\n", ret);
         return false;
     }
 
-    ret = mpi_->control(context_, MPP_ENC_GET_CFG, config_);
+    ret = mpi_->control(context_, MPP_ENC_GET_CFG, config_);// 获取当前编码器配置
     if(ret != MPP_OK)
     {
         printf("MPP encoder get config failed: %d\n", ret);
@@ -107,6 +107,7 @@ bool StreamEncoder::init(
     if(bitrate < 512000)
         bitrate = 512000;
 
+    // 设置编码器参数
     // prep 使用 NV12(YUV420SP)；stride 来自 decoder/camera/画布真实 buffer。
     mpp_enc_cfg_set_s32(config_, "prep:width", width_);
     mpp_enc_cfg_set_s32(config_, "prep:height", height_);
@@ -141,7 +142,7 @@ bool StreamEncoder::init(
     mpp_enc_cfg_set_s32(config_, "h264:cabac_idc", 0);
     mpp_enc_cfg_set_s32(config_, "h264:trans8x8", 0);
 
-    ret = mpi_->control(context_, MPP_ENC_SET_CFG, config_);
+    ret = mpi_->control(context_, MPP_ENC_SET_CFG, config_);// 提交配置
     if(ret != MPP_OK)
     {
         printf("MPP encoder set config failed: %d\n", ret);
@@ -283,9 +284,9 @@ bool StreamEncoder::encode(
     mpp_frame_set_ver_stride(frame, ver_stride_);
     mpp_frame_set_fmt(frame, MPP_FMT_YUV420SP);
     mpp_frame_set_pts(frame, output_pts);
-    mpp_frame_set_buffer(frame, source_frame.buffer);
+    mpp_frame_set_buffer(frame, source_frame.buffer);// 设置输入图像对应的 MppBuffer
 
-    ret = mpi_->encode_put_frame(context_, frame);
+    ret = mpi_->encode_put_frame(context_, frame);//将图像送入编码器
     mpp_frame_deinit(&frame);
     if(ret != MPP_OK)
     {
@@ -301,7 +302,7 @@ bool StreamEncoder::encode(
         return false;
     }
 
-    uint8_t* data = static_cast<uint8_t*>(mpp_packet_get_pos(packet));
+    uint8_t* data = static_cast<uint8_t*>(mpp_packet_get_pos(packet));//获取码流数据
     size_t size = mpp_packet_get_length(packet);
     output_packet.data.assign(data, data + size);
     output_packet.pts = output_pts;

@@ -222,7 +222,7 @@ bool RKNNDetector::loadModel(
  * 对 FP16/INT8 对照模型共用同一套数学逻辑。Runtime 分配的 output buffer 必须
  * 在后处理完成后用 rknn_outputs_release 归还，不能跨下一次 inference 保存。
  *
- * @param input_data 模型尺寸、NHWC 排列的 RGB888 数据。
+ * @param input_data RGA 输出的 RGB888 buffer。
  * @param input_size 输入 buffer 可用字节数。
  * @param source_width/source_height 原视频有效尺寸。
  * @param detections 输出当前帧检测结果，进入函数时先清空。
@@ -241,21 +241,20 @@ bool RKNNDetector::inference(
     if(!initialized_ || !input_data || input_size < expected_size)
         return false;
 
-    // pass_through=0 表示 Runtime 按模型输入属性完成必要的数据转换/量化；
-    // 调用方提供的是 UINT8 RGB 像素，而不是自行构造的量化 tensor 内存。
+    //  配置输入
     rknn_input input;
     memset(&input, 0, sizeof(input));
     input.index = 0;
     input.buf = const_cast<uint8_t*>(input_data);
     input.size = expected_size;
-    input.type = RKNN_TENSOR_UINT8;
-    input.fmt = RKNN_TENSOR_NHWC;
-    input.pass_through = 0;
+    input.type = RKNN_TENSOR_UINT8;//数据是 uint8
+    input.fmt = RKNN_TENSOR_NHWC; //内存排列NHWC
+    input.pass_through = 0;//不直接传递给 NPU，Runtime 会把 UINT8 转为 FP32
 
     const std::chrono::steady_clock::time_point api_start =
         std::chrono::steady_clock::now();
     std::chrono::steady_clock::time_point operation_start = api_start;
-    int ret = rknn_inputs_set(context_, 1, &input);
+    int ret = rknn_inputs_set(context_, 1, &input);//设置输入
     inputs_set_stats_.add(std::chrono::steady_clock::now() - operation_start);
     benchmark_.latency("inputs_set_ms", operation_start);
     if(ret < 0)
@@ -264,9 +263,9 @@ bool RKNNDetector::inference(
         return false;
     }
 
-    // rknn_run 是真正提交 NPU 执行模型的同步调用，也是主要推理耗时来源。
+    //NPU 同步执行
     operation_start = std::chrono::steady_clock::now();
-    ret = rknn_run(context_, nullptr);
+    ret = rknn_run(context_, nullptr);//阻塞的，调用线程会一直等到 NPU 算完才返回
     rknn_run_stats_.add(std::chrono::steady_clock::now() - operation_start);
     benchmark_.latency("run_ms", operation_start);
     if(ret < 0)
@@ -275,17 +274,17 @@ bool RKNNDetector::inference(
         return false;
     }
 
-    // output descriptor 只在本次调用内存在。is_prealloc=0 让 Runtime 提供 buffer，
-    // 后续必须逐 context 调用 outputs_release，避免 Runtime 内存泄漏。
-    std::vector<rknn_output> outputs(io_count_.n_output);
+    // 构造 output 描述符
+    std::vector<rknn_output> outputs(io_count_.n_output);//模型输出个数
     memset(outputs.data(), 0, outputs.size() * sizeof(rknn_output));
     for(uint32_t index = 0; index < io_count_.n_output; ++index)
     {
         outputs[index].index = index;
-        outputs[index].want_float = 1;
-        outputs[index].is_prealloc = 0;
+        outputs[index].want_float = 1;//让 Runtime 把量化输出反量化成 float
+        outputs[index].is_prealloc = 0;//Runtime 自己分配 buffer，调用方不预分配
     }
 
+    //取输出
     operation_start = std::chrono::steady_clock::now();
     ret = rknn_outputs_get(
         context_, io_count_.n_output, outputs.data(), nullptr);
@@ -300,8 +299,7 @@ bool RKNNDetector::inference(
     inference_api_stats_.add(std::chrono::steady_clock::now() - api_start);
     benchmark_.latency("api_total_ms", api_start);
 
-    // 某些 Runtime 支持查询纯 NPU run_duration；该数据与 API 墙钟耗时分开记录，
-    // 若驱动不支持则保持 unavailable，不假设接口一定存在。
+    // 查询 NPU上一次执行耗时
     rknn_perf_run perf_run = {};
     ret = rknn_query(
         context_, RKNN_QUERY_PERF_RUN, &perf_run, sizeof(perf_run));
@@ -312,13 +310,14 @@ bool RKNNDetector::inference(
             perf_run.run_duration));
     }
 
-    // 后处理复制需要保留的检测数值，随后归还本次 Runtime 输出缓冲区。
+    // 后处理 把 RKNN 的原始输出（YOLO 的 grid/box/class 张量）解码成 Detection
     bool success = postprocessRawOutputs(
         outputs,
         source_width,
         source_height,
         detections);
 
+    //归还输出 buffer
     rknn_outputs_release(context_, io_count_.n_output, outputs.data());
     return success;
 }
@@ -417,13 +416,13 @@ bool RKNNDetector::postprocessRawOutputs(
     int source_width,
     int source_height,
     std::vector<Detection>& detections)
-{
+{   //模型输出至少 4个，output[0] 是额外输出（不用），output[1..3] 是三个 YOLO head
     if(outputs.size() < 4 || output_attributes_.size() < 4)
     {
         printf("YOLOv5 requires three raw detection-head outputs\n");
         return false;
     }
-
+    //YOLOv5s 的标准 anchor
     static const float anchors[3][3][2] = {
         {{10.0f, 13.0f}, {16.0f, 30.0f}, {33.0f, 23.0f}}, // 小目标（P3/8）
         {{30.0f, 61.0f}, {62.0f, 45.0f}, {59.0f, 119.0f}}, // 中目标（P4/16）
@@ -433,8 +432,7 @@ bool RKNNDetector::postprocessRawOutputs(
     std::vector<Detection> candidates;
     candidates.reserve(256);
 
-    // 模型当前采用直接 resize，而非 letterbox，因此 x/y 分别按原图与模型尺寸
-    // 的比例反变换。即使源画面不是正方形，框仍能回到正确像素坐标。
+    // 坐标缩放 模型当前采用直接 resize
     const float x_scale =
         static_cast<float>(source_width) / input_width_;
     const float y_scale =
@@ -452,6 +450,7 @@ bool RKNNDetector::postprocessRawOutputs(
         std::chrono::steady_clock::now();
     for(int head_index = 0; head_index < 3; ++head_index)
     {
+        //推导 grid 尺寸
         // output 0 是当前模型导出的额外输出；经过板端验证的原始 YOLO 三头位于
         // 1~3。每头的 grid 从 n_elems / (3 anchors * 85 values) 求平方根得到。
         const int output_index = head_index + 1;
@@ -467,9 +466,10 @@ bool RKNNDetector::postprocessRawOutputs(
                 output_attributes_[output_index].n_elems);
             return false;
         }
-
+        //grid = sqrt(element_count / 255)
         const size_t grid_cells = element_count / values_per_grid_cell;
         const int grid = static_cast<int>(std::sqrt(grid_cells));
+        //校验
         if(grid <= 0 || static_cast<size_t>(grid) * grid != grid_cells ||
            input_width_ % grid != 0 || input_height_ % grid != 0)
         {
@@ -490,12 +490,13 @@ bool RKNNDetector::postprocessRawOutputs(
             {
                 for(int x = 0; x < grid; ++x)
                 {
-                    // 每个 anchor 有 grid 行，每行有 grid 组候选数据。
+                    // 遍历 anchor / y / x
                     const size_t row = static_cast<size_t>(anchor) * grid + y;
                     const size_t candidate_index = row * grid + x;
                     const float* values = output +
                         candidate_index * kYoloValuesPerCandidate;
 
+                    // 置信度筛选
                     float raw_objectness = values[4];
                     if(!std::isfinite(raw_objectness))
                         continue;
@@ -503,7 +504,7 @@ bool RKNNDetector::postprocessRawOutputs(
                     float objectness = sigmoid(raw_objectness);
                     if(objectness < kConfidenceThreshold)
                         continue;
-
+                    // 找最高类别分数
                     int best_class = 0;
                     float first_score = values[5];
                     if(!std::isfinite(first_score))
@@ -531,7 +532,7 @@ bool RKNNDetector::postprocessRawOutputs(
 
                     if(!valid_scores)
                         continue;
-
+                    //最终置信度
                     float confidence = objectness * best_class_score;
                     if(!std::isfinite(confidence) ||
                        confidence < kConfidenceThreshold)
@@ -550,8 +551,7 @@ bool RKNNDetector::postprocessRawOutputs(
                         continue;
                     }
 
-                    // YOLOv5 解码公式：中心点相对 grid cell 偏移，宽高相对 anchor
-                    // 缩放。随后乘 x_scale/y_scale 回到原视频坐标。
+                    // 根据YOLOv5 解码公式计算解码框
                     float center_x =
                         (sigmoid(raw_x) * 2.0f - 0.5f + x) * x_stride;
                     float center_y =
@@ -563,6 +563,7 @@ bool RKNNDetector::postprocessRawOutputs(
                         sigmoid(raw_height) * 2.0f, 2.0f) *
                         anchors[head_index][anchor][1];
 
+                    // 映射回原视频坐标
                     center_x *= x_scale;
                     center_y *= y_scale;
                     width *= x_scale;
@@ -571,6 +572,7 @@ bool RKNNDetector::postprocessRawOutputs(
                     Detection detection;
                     detection.class_id = best_class;
                     detection.confidence = confidence;
+                    //裁剪到 [0, source_width-1] × [0, source_height-1]，防止框越界。
                     detection.x1 = std::max(
                         0.0f, center_x - width * 0.5f);
                     detection.y1 = std::max(
@@ -581,16 +583,18 @@ bool RKNNDetector::postprocessRawOutputs(
                     detection.y2 = std::min(
                         static_cast<float>(source_height - 1),
                         center_y + height * 0.5f);
+                    //丢弃无效框    
                     if(detection.x2 <= detection.x1 ||
                        detection.y2 <= detection.y1)
                     {
                         continue;
                     }
-
+                    //填 label,有标签文件就用标签名，否则用 class_N 兜底。
                     if(best_class < static_cast<int>(labels_.size()))
                         detection.label = labels_[best_class];
                     else
                         detection.label = "class_" + std::to_string(best_class);
+                    //加入候选    
                     candidates.push_back(detection);
                 }
             }
@@ -603,7 +607,8 @@ bool RKNNDetector::postprocessRawOutputs(
 
     const std::chrono::steady_clock::time_point nms_start =
         std::chrono::steady_clock::now();
-    // NMS 必须先按置信度从高到低处理，后遇到的重叠框才会被更可信结果抑制。
+    // NMS：按置信度排序 + 同类别抑制
+    // 按置信度从高到低排序
     std::sort(
         candidates.begin(), candidates.end(),
         [](const Detection& lhs, const Detection& rhs)
@@ -611,6 +616,7 @@ bool RKNNDetector::postprocessRawOutputs(
             return lhs.confidence > rhs.confidence;
         });
 
+    //同类别框，计算交并比，大于阈值（同一个目标），丢弃
     for(const Detection& candidate : candidates)
     {
         bool suppressed = false;

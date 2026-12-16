@@ -210,15 +210,16 @@ bool StreamPipeline::run(
         }
 
         bool frame_failed = false;
-        if(inference_failed_)
+        if(inference_failed_)//推理失败，不再处理后续帧
         {
             frame_failed = true;
         }
-        else if(!processVideoFrame(managed_frame.frame()))//处理视频帧
+        else if(!processVideoFrame(managed_frame.frame()))//处理视频帧 取最新检测结果、画框、编码、推流。
         {
             frame_failed = true;
         }
 
+        // 检查是否达到最大帧数限制
         const bool reached_max_frames = config_.max_frames > 0 &&
             frame_count_ >= config_.max_frames;
         // 先释放消费者持有的 buffer 引用，再减少正在消费的线程计数。
@@ -636,20 +637,20 @@ void StreamPipeline::endInputReconnect()
 }
 
 /**
- * @brief 在消费一个 frame 前登记活动读者。
+ * @brief 消费帧之前调用 计数加一。
  * @return 正在重连返回false，否则返回true。
  */
 bool StreamPipeline::beginFrameConsumer()
 {
     std::lock_guard<std::mutex> lock(reconnect_mutex_);
-    if(input_reconnecting_)// // 正在重连：这帧来自旧输入，别读了，丢弃
+    if(input_reconnecting_)// // 正在重连：这帧来自旧输入
         return false;
 
-    ++active_frame_consumers_;
+    ++active_frame_consumers_;//当前有几个线程正在读帧
     return true;
 }
 
-/** @brief 注销活动 frame 读者，并通知可能等待 reset decoder 的重连线程。 */
+/** @brief 消费帧之后调用，计数减一，并通知可能等待计数归零的重连线程。 */
 void StreamPipeline::endFrameConsumer()
 {
     std::lock_guard<std::mutex> lock(reconnect_mutex_);
@@ -841,8 +842,8 @@ bool StreamPipeline::queueDecodedFrames(int timeout_ms)
 /**
  * @brief Video 消费路径：取得最新检测、生成 Overlay，并发布 Mosaic 或编码推流。
  *
- * 该函数从不等待 AI 对“同一 frame”完成。latestDetectionsForFrame 复制当前有效
- * snapshot，Overlay 在独立 DMA buffer 上绘制，保持 decoder reference frame
+ * 该函数不等待 AI 。latestDetectionsForFrame 取最近一次完整发布的检测结果，
+ * Overlay 在独立 DMA buffer 上绘制，保持 decoder reference frame
  * 只读。Mosaic 模式到 publish 即完成；独立模式执行 Encoder→RtmpSink。网络
  * 暂断时丢弃当前输出而不积压历史帧，下一帧继续尝试，维持低延迟。
  *
@@ -850,18 +851,18 @@ bool StreamPipeline::queueDecodedFrames(int timeout_ms)
  */
 bool StreamPipeline::processVideoFrame(const VideoFrame& frame)
 {
-    if(mosaic_compositor_)
+    if(mosaic_compositor_)//多路模式
     {
         int64_t detection_pts = -1;
         const std::vector<Detection> detections =
-            latestDetectionsForFrame(frame, detection_pts);
+            latestDetectionsForFrame(frame, detection_pts);//取最近一次有效检测结果
         VideoFrame overlay_frame = {};
         const auto overlay_start = BenchmarkStats::Clock::now();
-        if(!overlay_.draw(frame, detections, overlay_frame))
+        if(!overlay_.draw(frame, detections, overlay_frame))//在独立的 overlay_frame 上画框，不修改 frame
             return false;
         benchmark_.latency("overlay_ms", overlay_start);
         const auto publish_start = BenchmarkStats::Clock::now();
-        if(!mosaic_compositor_->publish(mosaic_stream_index_, overlay_frame))
+        if(!mosaic_compositor_->publish(mosaic_stream_index_, overlay_frame))//把画好的帧放到 Mosaic 的第 index 个槽位
             return false;
         benchmark_.latency("publish_ms", publish_start);
         benchmark_.add("snapshot");
@@ -886,11 +887,11 @@ bool StreamPipeline::processVideoFrame(const VideoFrame& frame)
         }
         return true;
     }
-
-    if(!output_initialized_ && !initializeOutput(frame))
+    //单路模式
+    if(!output_initialized_ && !initializeOutput(frame))//初始化与格式检查
         return false;
 
-    if(!encoder_.matchesFrame(frame))
+    if(!encoder_.matchesFrame(frame))//检查后续帧的格式是否和初始化时一致
     {
         printf(
             "[%s] decoded frame format changed after output initialization; "
@@ -901,39 +902,41 @@ bool StreamPipeline::processVideoFrame(const VideoFrame& frame)
 
     int64_t detection_pts = -1;
     const std::vector<Detection> detections =
-        latestDetectionsForFrame(frame, detection_pts);
+        latestDetectionsForFrame(frame, detection_pts);//取最近一次有效检测结果
 
     VideoFrame output_frame = {};
-    if(!overlay_.draw(frame, detections, output_frame))
+    if(!overlay_.draw(frame, detections, output_frame))//在独立 output_frame 上画框
         return false;
 
+    //确保 RTMP 连接
     if(!ensureSinkConnected())
     {
-        if(!isRetryableRtmpOutput(config_.output_url))
+        if(!isRetryableRtmpOutput(config_.output_url))//不可恢复错误
             return false;
-        paceRealtimeOutput();
+        paceRealtimeOutput();//按实时节奏等待 丢弃当前帧
         return true;
     }
 
-    // 保证送 Encoder 的 PTS 严格单调，但不伪造生产速度；RTMP Sink 会进一步用
-    // 实际 steady_clock 生成实时毫秒时序。
+    // 保证送 Encoder 的 PTS 严格单调
     int64_t output_pts = frame.pts;
     if(output_pts <= last_output_pts_)
         output_pts = last_output_pts_ + 1;
     last_output_pts_ = output_pts;
 
+    //编码
     EncodedPacket encoded_packet;
     if(!encoder_.encode(output_frame, output_pts, encoded_packet))
         return false;
 
-    paceRealtimeOutput();
+    paceRealtimeOutput();//按实际墙钟时间节流，让输出节奏接近 output_fps_。
 
-    if(!sink_.write(encoded_packet))
+    if(!sink_.write(encoded_packet))//发送编码后的 packet 到 RTMP 服务器
     {
-        markSinkDisconnected();
+        markSinkDisconnected();//发生写错误，关闭 sink 并安排下一次连接尝试
         return true;
     }
 
+    //统计与日志
     ++frame_count_;
     const std::chrono::steady_clock::time_point now =
         std::chrono::steady_clock::now();
@@ -979,7 +982,7 @@ bool StreamPipeline::initializeOutput(const VideoFrame& frame)
         return false;
     }
 
-    if(!encoder_.getHeader(codec_header_))
+    if(!encoder_.getHeader(codec_header_))//获取编码器的 SPS/PPS 等 codec header
         return false;
 
     output_width_ = frame.width;
@@ -992,7 +995,7 @@ bool StreamPipeline::initializeOutput(const VideoFrame& frame)
 }
 
 /**
- * @brief 建立或恢复本路 RTMP/FLV sink。
+ * @brief 检查 RTMP 是否连通，断线时尝试重连。
  *
  * RTMP 失败后按一秒退避，期间 Video 线程继续取新帧但不排队输出。连接成功后
  * 请求 IDR；配合 encoder 的 EACH_IDR SPS/PPS，新会话可从关键帧建立解码状态。

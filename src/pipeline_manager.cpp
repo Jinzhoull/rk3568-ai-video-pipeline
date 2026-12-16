@@ -207,6 +207,7 @@ bool PipelineManager::runMosaic()
 {
     std::vector<std::string> stream_names;
     stream_names.reserve(configs_.size());
+    //校验配置
     for(const PipelineConfig& config : configs_)
     {
         if(!config.output_url.empty())
@@ -216,11 +217,12 @@ bool PipelineManager::runMosaic()
         }
         stream_names.push_back(config.name);
     }
-
+    //创建并初始化 compositor
     MosaicCompositor compositor(mosaic_config_, stream_names);
     if(!compositor.init())
         return false;
 
+    //启动合成线程
     statuses_.clear();
     statuses_.resize(configs_.size());
     // compositor 是栈对象，但其生命周期覆盖 mosaic_worker 和所有 input worker。
@@ -231,6 +233,7 @@ bool PipelineManager::runMosaic()
     printf(
         "PipelineManager starting %zu mosaic input streams\n",
         configs_.size());
+    //启动 N 个输入 worker
     for(size_t index = 0; index < configs_.size(); ++index)
     {
         const PipelineConfig config = configs_[index];

@@ -151,7 +151,7 @@ bool RgaProcessor::init(int output_width, int output_height)
  */
 bool RgaProcessor::process(
     const VideoFrame& frame,
-    uint8_t*& rgb_data,
+    uint8_t*& rgb_data, 
     size_t& size)
 {
     const std::chrono::steady_clock::time_point preprocess_start =
@@ -171,6 +171,7 @@ bool RgaProcessor::process(
     }
 
     // RGA 通过 fd 访问 DMA buffer，不需要把像素先读回普通 CPU heap。
+    //将一个 DMA Buffer 的文件描述符（fd），包装成 RGA 硬件能够直接识别和操作的 rga_buffer_t 结构体。
     rga_buffer_t resized = wrapbuffer_fd(
         resized_nv12_fd_,
         output_width_,
@@ -197,10 +198,10 @@ bool RgaProcessor::process(
         {
             rga_buffer_t direct_source = wrapbuffer_fd(
                 decoded_fd,
-                frame.width,
+                frame.width,//有效
                 frame.height,
                 RK_FORMAT_YCbCr_420_SP,
-                frame.hor_stride,
+                frame.hor_stride,//内存占用
                 frame.ver_stride);
             status = imresize(direct_source, resized);
             resize_success = status == IM_STATUS_SUCCESS;
@@ -221,10 +222,10 @@ bool RgaProcessor::process(
             ++direct_frame_count_;
     }
 
-    // 某些来源的 MppBuffer fd 不能直接由 RGA 导入，此时复制完整 stride 区域到
-    // 本类自己的 DMA32 buffer，再执行相同的硬件 resize。
+    // MppBuffer直接导入RGA失败
     if(!resize_success)
     {
+        //frame.data 复制到 source_data_，再由 RGA 读取 source_data_ 进行 resize
         memcpy(source_data_, frame.data, required_source_size);
         rga_buffer_t copied_source = wrapbuffer_fd(
             source_fd_,
@@ -247,8 +248,7 @@ bool RgaProcessor::process(
 
     const std::chrono::steady_clock::time_point color_convert_start =
         std::chrono::steady_clock::now();
-    // RKNN YOLO 模型输入为 RGB888，而视频硬件链路使用 NV12；颜色转换继续交给
-    // RGA，避免在 Cortex-A55 上逐像素转换。
+    // 颜色转换：NV12 → RGB888
     status = imcvtcolor(
         resized,
         rgb,

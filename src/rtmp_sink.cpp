@@ -181,6 +181,7 @@ bool RtmpSink::write(const EncodedPacket& encoded_packet)
     if(!header_written_ || encoded_packet.data.empty())
         return false;
 
+    //分配 AVPacket 并拷贝数据
     AVPacket* packet = av_packet_alloc();
     if(!packet)
         return false;
@@ -194,12 +195,13 @@ bool RtmpSink::write(const EncodedPacket& encoded_packet)
 
     memcpy(packet->data, encoded_packet.data.data(), encoded_packet.data.size());
     packet->stream_index = video_stream_->index;
+    // 设置默认时间戳
     AVRational input_time_base = encoder_time_base_;
     packet->pts = encoded_packet.pts;
     packet->dts = encoded_packet.dts;
     packet->duration = 1;
 
-    if(realtime_output_)
+    if(realtime_output_)// 实时模式：用 steady_clock 生成 PTS
     {
         // steady_clock 不受 NTP/手动改系统时间影响，适合生成进程内连续媒体时钟。
         const std::chrono::steady_clock::time_point now =
@@ -230,14 +232,14 @@ bool RtmpSink::write(const EncodedPacket& encoded_packet)
         last_realtime_pts_ = realtime_pts;
         input_time_base = packet_time_base_;
     }
-
+    //关键帧标记
     if(encoded_packet.key_frame)
         packet->flags |= AV_PKT_FLAG_KEY;
 
-    // 在交给 muxer 前统一换算到 AVStream time_base；PTS/DTS 单位必须和
-    // time_base 配套，不能只改数值而不改单位。
+    // 时间基换算
     av_packet_rescale_ts(
         packet, input_time_base, video_stream_->time_base);
+    //写入 + flush
     beginIoTimeout();
     ret = av_interleaved_write_frame(format_context_, packet);
     if(ret >= 0 && format_context_->pb)
