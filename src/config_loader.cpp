@@ -1,8 +1,6 @@
 /*
- * 逐行读取固定 schema 的 YAML 子集，保存模型、队列、多路输入和 Mosaic 参数。
- * 每行按缩进和当前区块解析，检查必填字段和数值范围，重复名称由 PipelineManager 检查。
+ * 读取项目约定的 YAML 字段，生成各路输入和输出配置。
  */
-// 教学重点：仅解析项目需要的 YAML 子集，避免板端增加 yaml-cpp 依赖。
 #include "config_loader.h"
 
 #include <ctype.h>
@@ -139,17 +137,7 @@ bool parseStreamField(PipelineConfig& stream, const std::string& key, const std:
     return true;
 }
 
-/**
- * @brief 校验一条 stream 在独立/Mosaic 模式下必需的字段组合。
- * @param config 已解析的单路配置。
- * @param stream_index 用于错误信息定位的序号。
- * @param mosaic_enabled 当前是否统一合成输出。
- * @param error_message 失败原因。
- * @return name/input 存在且 output 规则正确时为 true。
- *
- * 重复 name/output 仍交给 PipelineManager 复用其既有检查，本层只阻止结构上
- * 不完整或和 Mosaic 模式冲突的配置进入运行阶段。
- */
+/** @brief 独立输出要求每路填写输出地址。多路输出模式只填写合成视频的输出地址。 */
 bool validateStream(
     const PipelineConfig& config,
     size_t stream_index,
@@ -188,19 +176,8 @@ std::string lineError(size_t line_number, const std::string& message)
 }
 
 /**
- * @brief 解析项目专用 YAML 子集并生成现有 PipelineConfig 列表。
- *
- * 选择轻量解析层是为了不向 RK3568 Buildroot 部署新增 yaml-cpp/libyaml 动态库。
- * 支持的结构严格限定为顶层 model/labels/max_frames/queue_capacity、可选 mosaic
- * mapping 和 streams sequence；未知、重复、缺失字段立即失败，不尝试猜测。
- * camera/rtsp/mp4 通过每路 input_type 与 input 字段区分，真正创建何种 source
- * 仍由 StreamPipeline 完成，因此这里没有第二套 Pipeline 管理逻辑。
- *
- * @param path 配置文件路径，相对路径按启动时工作目录解释。
- * @param configs 输出的每路配置；进入函数先清空。
- * @param mosaic_config 输出 Mosaic 开关与画布参数。
- * @param error_message 失败时返回明确原因。
- * @return 全文件语法、字段和必需条件均通过时为 true。
+ * @brief 按行读取配置，检查必填项、缩进和数值范围。
+ * 相对路径以程序启动目录为准，重复的流名称和输出地址由管理器检查。
  */
 bool ConfigLoader::load(
     const std::string& path,
@@ -246,8 +223,7 @@ bool ConfigLoader::load(
     std::string line;
     size_t line_number = 0;
 
-    // 单遍状态机足以表达固定 schema：顶层字段必须先出现，mosaic 是 mapping，
-    // streams 是最后的 sequence。严格顺序减少歧义，也让错误能精确定位到行。
+    // 先读公共参数和合成设置，再读各路输入。streams 必须放在最后。
     while(std::getline(input, line))
     {
         ++line_number;
@@ -350,8 +326,7 @@ bool ConfigLoader::load(
 
         if(section == ConfigSection::Mosaic)
         {
-            // Mosaic 只有一个共享 output 和一组画布/帧率参数；启用时各 stream
-            // 不应再配置独立 output。
+            // 多路输出模式共用一个推流地址、一张画布和同一输出帧率。
             if(!parseKeyValue(content, key, value) || value.empty())
             {
                 error_message = lineError(

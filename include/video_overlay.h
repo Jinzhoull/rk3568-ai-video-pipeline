@@ -12,13 +12,7 @@
 
 #include "common.h"
 
-/**
- * @brief 在 NV12 视频上绘制检测框、类别和置信度。
- *
- * 输入通常仍是 MPP 解码参考帧。H.264 解码器可能在后续帧继续读取该 buffer，
- * 原地写字/画框会污染参考图像并造成重影，因此 draw() 先复制到独立的 MPP
- * DMA buffer，只修改副本，再把副本交给编码器或 MosaicCompositor。
- */
+/** @brief 在 NV12 图像副本上绘制检测框、类别和置信度，保留解码参考帧原样。 */
 class VideoOverlay
 {
 public:
@@ -27,12 +21,7 @@ public:
     /** @brief 释放独立 MPP buffer 和 buffer group。 */
     ~VideoOverlay();
 
-    /**
-     * @brief 复制输入帧并在副本上绘制当前 Detection 列表。
-     * @param frame 来自 Video Queue 的只读 NV12 帧。
-     * @param detections 与该帧尺寸/PTS 匹配的最新检测快照。
-     * @param output_frame 返回可安全写入且供下游读取的独立帧。
-     */
+    /** @brief 有检测结果时返回画好框的副本，否则返回原帧。 */
     bool draw(
         const VideoFrame& frame,
         const std::vector<Detection>& detections,

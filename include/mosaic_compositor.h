@@ -1,5 +1,5 @@
 /*
- * 合成接口：各路调用 publish/invalidate，合成线程调用 run，管理器调用 stop。
+ * 多路输出模式将各路画面拼成一张图，只编码和推送一路视频。
  */
 #ifndef MOSAIC_COMPOSITOR_H
 #define MOSAIC_COMPOSITOR_H
@@ -16,7 +16,7 @@
 #include "rtmp_sink.h"
 #include "stream_encoder.h"
 
-/** @brief 一路输入在 Mosaic 画布中的目标矩形。 */
+/** @brief 一路画面在合成图中的位置和大小。 */
 struct MosaicTileLayout
 {
     size_t stream_index;
@@ -26,7 +26,7 @@ struct MosaicTileLayout
     int height;
 };
 
-/** @brief 根据有效路数生成的行列数和每路 tile 集合。 */
+/** @brief 合成图的行列数和各路画面的位置。 */
 struct MosaicLayout
 {
     size_t rows;
@@ -34,40 +34,34 @@ struct MosaicLayout
     std::vector<MosaicTileLayout> tiles;
 };
 
-/**
- * @brief 将多路最新 Overlay 帧动态排版到一张 NV12 画布并统一编码输出。
- *
- * 每路 publish 只覆盖自己的 latest snapshot（最新快照），合成线程按固定 FPS
- * 读取这些快照；慢路不会阻塞快路，也不会积压历史帧。RGA 按原宽高比缩放，
- * 剩余区域保留黑边。全部 tile 最终共用一个 StreamEncoder 和一个 RtmpSink。
- */
+/** @brief 合成线程按设定帧率读取各路最新画面。某一路没有新帧时，沿用它的上一帧。 */
 class MosaicCompositor
 {
 public:
-    /** @brief 保存画布配置和输入路数，按固定下标分配快照。 */
+    /** @brief 保存画布参数和输入路数。 */
     MosaicCompositor(const MosaicConfig& config, size_t stream_count);
-    /** @brief 停止线程并释放 snapshot、画布、编码器和输出资源。 */
+    /** @brief 释放各路画面、画布和输出资源。 */
     ~MosaicCompositor();
 
-    /** @brief 计算布局、分配双画布并初始化唯一的 MPP encoder。 */
+    /** @brief 计算布局，分配两张画布，初始化共用的编码器。 */
     bool init();
-    /** @brief 以配置 FPS 周期性合成 latest snapshot、编码并推流。 */
+    /** @brief 定时拼接各路画面，编码并推流。 */
     void run();
-    /** @brief 设置退出标记；run 在下一轮检查时结束。 */
+    /** @brief 通知合成线程在下一轮循环前退出。 */
     void stop();
 
-    /** @brief 深拷贝一路 Overlay 帧到该 stream 的 latest snapshot。 */
+    /** @brief 复制本路已画好检测框的画面，供合成线程读取。 */
     bool publish(size_t stream_index, const VideoFrame& overlay_frame);
-    /** @brief 输入重连/结束时使对应快照失效，避免画面长期停在旧帧。 */
+    /** @brief 断线或结束时清除该路旧画面，对应区域显示黑色。 */
     void invalidate(size_t stream_index);
 
-    /** @brief 返回成功输出的 Mosaic 帧数。 */
+    /** @brief 返回成功输出的合成帧数。 */
     int frameCount() const;
-    /** @brief 根据首末输出时刻计算实际 Mosaic FPS。 */
+    /** @brief 根据首末帧的输出时间计算实际帧率。 */
     double outputFps() const;
-    /** @brief 判断合成线程是否遇到不可恢复错误。 */
+    /** @brief 检查合成线程是否遇到无法恢复的错误。 */
     bool failed() const;
-    /** @brief 根据流数量和画布大小计算近似方形的动态网格布局。 */
+    /** @brief 根据输入路数计算网格布局。 */
     static MosaicLayout calculateLayout(
         size_t stream_count,
         int canvas_width,
@@ -76,28 +70,28 @@ public:
 private:
     struct Snapshot;
 
-    /** @brief 申请两个画布 buffer，在合成与硬件读取之间轮换。 */
+    /** @brief 交替使用两张画布，避免覆盖硬件正在读取的图像。 */
     bool allocateCanvasBuffers();
-    /** @brief 为某一路 snapshot 申请或调整独立 MPP buffer。 */
+    /** @brief 按本路帧的尺寸和行跨度分配缓冲区。 */
     bool allocateSnapshotBuffers(Snapshot& snapshot, const VideoFrame& frame);
-    /** @brief 清画布、逐路 RGA blit、编码并写出一帧。 */
+    /** @brief 清空画布，拼接各路画面，再编码输出。 */
     bool composeAndOutput();
-    /** @brief 打开或按退避时间重连 Mosaic RTMP sink。 */
+    /** @brief 连接推流服务器，失败后按间隔重试。 */
     bool ensureSinkConnected();
-    /** @brief 关闭失败 sink 并安排下一次重试。 */
+    /** @brief 关闭失效连接，安排下次重试。 */
     void markSinkDisconnected();
-    /** @brief 把包含 stride/padding 的整张 NV12 画布清为黑色。 */
+    /** @brief 把整张 NV12 画布填成黑色，包括对齐填充区。 */
     void clearCanvas(VideoFrame& canvas);
-    /** @brief 保持宽高比地将 snapshot 缩放到 tile 中央。 */
+    /** @brief 等比缩放画面，居中放到对应区域。 */
     bool blitSnapshot(
         const Snapshot& snapshot,
         const MosaicTileLayout& cell,
         VideoFrame& canvas);
-    /** @brief 在 CPU 与硬件交替访问 MppBuffer 时同步 cache。 */
+    /** @brief 在 CPU 和硬件交替访问缓冲区时同步缓存。 */
     void syncBuffer(MppBuffer buffer, uint64_t flags) const;
-    /** @brief 释放双画布及其 group。 */
+    /** @brief 释放两张画布及其缓冲区组。 */
     void releaseCanvasBuffers();
-    /** @brief 释放一路 latest snapshot 的独立 buffer。 */
+    /** @brief 释放本路保存画面的缓冲区。 */
     void releaseSnapshotBuffers(Snapshot& snapshot);
     /** @brief 向下取偶数，满足 NV12 色度采样的坐标/尺寸要求。 */
     static int evenFloor(int value);

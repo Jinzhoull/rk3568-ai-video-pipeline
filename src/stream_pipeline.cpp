@@ -1,6 +1,5 @@
 /*
- * 一路视频的运行流程：生产帧，分别放入视频队列与 AI 队列。
- * AI 线程更新检测快照；run 所在线程消费视频，完成 Overlay、编码或 Mosaic 发布。
+ * 每路视频有两个队列。视频线程负责画框和输出，AI 线程独立更新检测结果。
  */
 #include "stream_pipeline.h"
 
@@ -12,7 +11,7 @@
 
 namespace
 {
-const size_t kInferenceQueueCapacity = 1;
+const size_t kInferenceQueueCapacity = 1;// AI 队列容量固定为 1，保证最新帧覆盖旧帧。
 const int kReconnectDelayMs = 1000;
 
 /** @brief 判断输出是否需要按输入真实 FPS 节拍发送，防止文件源突发推送。 */
@@ -36,30 +35,23 @@ bool isRtspInput(const std::string& input_url)
 }
 
 /**
- * @brief 建立并运行一条完整 Video/AI 异步 Pipeline。
- *
- * 初始化顺序：绑定配置并创建队列 → 打开 Camera 或 FFmpeg+MPP → 加载 RKNN →
- * 按模型 tensor 配置 RGA → 启动 decode producer 与 AI consumer → 当前线程作为
- * Video consumer 完成 Overlay/Encode/RTMP 或发布 Mosaic snapshot。
- *
- * @param config 本路输入、输出、模型和队列配置。
- * @param mosaic_compositor 非空时不独立编码，而把 Overlay 帧发布给 Mosaic。
- * @param mosaic_stream_index 本路在 Mosaic snapshot 数组中的固定位置。
- * @return 视频与 AI 至少各完成一帧且线程无失败时为 true。
+ * @brief 启动一路视频处理。
+ * 取帧和推理各用一个线程，当前线程负责视频输出。
+ * 多路输出模式下，按配置顺序把画面交给合成线程。
  */
 bool StreamPipeline::run(
     const PipelineConfig& config,
     MosaicCompositor* mosaic_compositor,
     size_t mosaic_stream_index)
 {
-    // 每个 worker 独占一个新建的 Pipeline，计数和同步状态在成员声明处初始化。
+    // 每路单独创建处理实例，计数和线程状态互不影响。
     config_ = config;
     benchmark_.start(config.name);
     mosaic_compositor_ = mosaic_compositor;
     mosaic_stream_index_ = mosaic_stream_index;
     next_sink_retry_time_ = std::chrono::steady_clock::now();
 
-    // CLI 和配置文件入口已校验视频队列容量。AI 队列只保留最新一帧。
+    // 视频队列容量由配置指定；AI 队列容量固定为 1，保证最新帧覆盖旧帧。
     frame_queue_.reset(
         new BoundedQueue<ManagedVideoFrame>(config_.queue_capacity));
     inference_queue_.reset(
@@ -107,7 +99,7 @@ bool StreamPipeline::run(
     std::thread decode_thread(&StreamPipeline::decodeLoop, this);
     std::thread inference_thread(&StreamPipeline::inferenceLoop, this);
 
-    // 主循环：当前线程作为 Video 消费者，完成 Overlay、编码或 Mosaic 发布。
+    // 取出视频帧，画框后直接编码或交给合成线程。
     ManagedVideoFrame managed_frame;
     while(frame_queue_->waitPop(managed_frame))
     {
@@ -117,7 +109,7 @@ bool StreamPipeline::run(
             continue;
         }
 
-        // AI 线程失败后不再处理新帧，但仍需归还当前引用并退出重连屏障。
+        // 推理失败时跳过视频处理，仍需释放当前帧并通知重连线程。
         failed = inference_failed_ || !processVideoFrame(managed_frame.frame());
 
         const bool reached_max_frames = config_.max_frames > 0 &&
@@ -191,7 +183,7 @@ bool StreamPipeline::run(
     return !pipeline_failed;
 }
 
-/** @brief 返回成功输出或成功发布 Mosaic snapshot 的视频帧数。 */
+/** @brief 统计已写出的帧数。多路输出模式下，统计交给合成线程的帧数。 */
 int StreamPipeline::frameCount() const
 {
     return frame_count_;
@@ -264,12 +256,8 @@ double StreamPipeline::inferenceFps() const
 }
 
 /**
- * @brief 解码生产线程：持续取得 NV12 帧并送入 Video/AI 两条队列。
- *
- * Camera 路径调用 V4L2 readFrame；MP4/RTSP 路径执行 FFmpeg readPacket → MPP
- * sendPacket/getFrame。MPP 返回 BUFFER_FULL 时先排出已解码帧再重试原 packet，
- * 文件 EOF 时发送 EOS 排空 decoder。RTSP 错误进入 reconnect，不把网络暂时
- * 断开当作整个 Pipeline 的立即失败。
+ * @brief 把摄像头或解码器输出的 NV12 帧送入两个队列。
+ * 文件读完后取出解码器中剩余的帧。RTSP 中断时尝试重连。
  */
 void StreamPipeline::decodeLoop()
 {
@@ -387,14 +375,7 @@ void StreamPipeline::decodeLoop()
     inference_queue_->close();
 }
 
-/**
- * @brief 从 CameraVideoSource 读取一帧，并为 Video/AI 队列各创建一个引用。
- * @param timeout_ms V4L2 poll 最大等待时间。
- * @return 未取到帧且仍在运行时继续轮询；引用或入队失败时返回 false。
- *
- * Camera readFrame 返回的初始 MppBuffer 引用属于这里。两个 ManagedVideoFrame
- * 各 inc_ref 后立即 put 初始引用，最终只由两个队列/消费者的析构负责回收。
- */
+/** @brief 摄像头交出一份缓冲区引用。两个队列各自持有引用后，就能归还这一份。 */
 bool StreamPipeline::queueCameraFrame(int timeout_ms)
 {
     VideoFrame frame = {};
@@ -411,13 +392,9 @@ bool StreamPipeline::queueCameraFrame(int timeout_ms)
 }
 
 /**
- * @brief RTSP 断线后循环重开输入，并重建 MPP decoder 的参考状态。
- *
- * 先 close source 并进入 generation 屏障；每次尝试间隔一秒。新流若分辨率变化，
- * 当前 Encoder/RGA/Overlay 不支持动态重配，因此明确失败。成功 open 后必须
- * decoder.reset，清掉旧 SPS/PPS、parser 缓存和 H.264 reference frames。
- *
- * @return 重连并退出屏障时为 true；停止请求或不可恢复错误为 false。
+ * @brief 每秒重试一次 RTSP 连接。
+ * 新码流不能沿用旧参考帧，连接恢复后需要重建解码器。
+ * 若分辨率变了，已有编码器无法继续使用。
  */
 bool StreamPipeline::reconnectRtspInput()
 {
@@ -477,11 +454,8 @@ bool StreamPipeline::reconnectRtspInput()
 }
 
 /**
- * @brief 建立输入代际边界，等待所有旧帧消费者退出并清理历史状态。
- *
- * 步骤：标记 reconnecting → generation++ → clear 双队列 → 等待活动消费者归零 →
- * 清 Detection snapshot → 使 Mosaic tile 失效。这样旧画面/检测框不能跨越重连，
- * decoder.reset 时也没有 Video/AI 线程仍读取其 reference buffer。
+ * @brief 重连前清空两个队列，等视频和 AI 线程用完手里的帧。
+ * 随后清除旧检测结果和对应画面，防止断线前的内容出现在新视频里。
  */
 void StreamPipeline::beginInputReconnect()
 {
@@ -510,10 +484,7 @@ void StreamPipeline::endInputReconnect()
     input_reconnecting_ = false;
 }
 
-/**
- * @brief 消费帧之前调用 计数加一。
- * @return 正在重连返回false，否则返回true。
- */
+/** @brief 重连期间跳过旧帧，否则登记一个正在用帧的线程。 */
 bool StreamPipeline::beginFrameConsumer()
 {
     std::lock_guard<std::mutex> lock(reconnect_mutex_);
@@ -535,12 +506,8 @@ void StreamPipeline::endFrameConsumer()
 }
 
 /**
- * @brief AI 消费线程：取最新帧，执行 RGA/RKNN，并发布 Detection snapshot。
- *
- * waitPop 的队列容量为 1；推理期间到来的多个帧只保留最新一个。成功结果在
- * detection_mutex_ 下整体替换旧 vector，Video 线程随后可在多帧上复用它。
- * input_generation 在处理前后必须一致，否则该结果属于重连前图像，直接丢弃，
- * 防止历史框覆盖新连接画面。
+ * @brief AI 线程每次只取最新一帧。
+ * 若推理期间发生重连，丢弃这次结果，避免把旧画面的框画到新画面上。
  */
 void StreamPipeline::inferenceLoop()
 {
@@ -556,7 +523,7 @@ void StreamPipeline::inferenceLoop()
         }
 
         const VideoFrame& frame = managed_frame.frame();
-        // 记录本帧所属输入代；RGA/RKNN 耗时期间 RTSP 可能开始重连。
+        // 记下当前连接编号，推理结束后检查输入是否已重连。
         const uint64_t input_generation = input_generation_.load();
         const std::chrono::steady_clock::time_point pipeline_start =
             std::chrono::steady_clock::now();
@@ -600,7 +567,7 @@ void StreamPipeline::inferenceLoop()
             printDetections(detections, frame.pts, inference_frame_count_);
 
             {
-                // 发布最新检测结果，使用互斥锁，因为Video 线程会并发读 latest_detection_
+                // 加锁更新检测框和时间戳，避免视频线程读到不完整的结果。
                 std::lock_guard<std::mutex> lock(detection_mutex_);
                 if(input_generation == input_generation_.load())
                 {
@@ -634,13 +601,8 @@ void StreamPipeline::inferenceLoop()
 }
 
 /**
- * @brief 从 MPP 连续排出当前可用帧，并推入 Video/AI 队列。
- *
- * 第一次 getFrame 最多等待 timeout_ms，后续用 0 立即排空，避免一次调用无界
- * 阻塞。每个 MppFrame 的 buffer 分别 inc_ref 两次后 releaseFrame；Video/AI
- * ManagedVideoFrame 因而可异步消费，同时仍遵守 decoder reference frame 只读。
- *
- * @return 正常排空当前可用帧为 true；EOS、队列关闭或引用失败为 false。
+ * @brief 第一次取帧可以等待，后续只取已经解码好的帧。
+ * 归还解码器的帧之前，先给两个队列各保留一份缓冲区引用。
  */
 bool StreamPipeline::queueDecodedFrames(int timeout_ms)
 {
@@ -698,18 +660,12 @@ bool StreamPipeline::queueDecodedFrames(int timeout_ms)
 }
 
 /**
- * @brief Video 消费路径：取得最新检测、生成 Overlay，并发布 Mosaic 或编码推流。
- *
- * 该函数不等待 AI 。latestDetectionsForFrame 取最近一次完整发布的检测结果，
- * Overlay 在独立 DMA buffer 上绘制，保持 decoder reference frame
- * 只读。Mosaic 模式到 publish 即完成；独立模式执行 Encoder→RtmpSink。网络
- * 暂断时丢弃当前输出而不积压历史帧，下一帧继续尝试，维持低延迟。
- *
- * @return 本帧完成或被可恢复网络断开安全跳过时为 true。
+ * @brief 视频线程直接使用最近一次检测结果，无需等待推理。
+ * 独立输出时直接编码推流。多路输出模式下，把画好的帧交给合成线程。
  */
 bool StreamPipeline::processVideoFrame(const VideoFrame& frame)
 {
-    // 独立输出由本路编码，Mosaic 的编码器只接收合成画布。
+    // 独立输出模式的初始化
     if(!mosaic_compositor_)
     {
         if(!output_initialized_ && !initializeOutput(frame))
@@ -725,18 +681,22 @@ bool StreamPipeline::processVideoFrame(const VideoFrame& frame)
         }
     }
 
+    // 取最近一次检测结果
     int64_t detection_pts = -1;
     const auto detections = latestDetectionsForFrame(frame, detection_pts);
+    // 画框
     VideoFrame output_frame = {};
     const auto overlay_start = BenchmarkStats::Clock::now();
     if(!overlay_.draw(frame, detections, output_frame))
         return false;
 
+    // 独立输出路径 直接编码发送
     if(!mosaic_compositor_)
         return encodeAndWrite(output_frame, detection_pts);
 
     benchmark_.latency("overlay_ms", overlay_start);
     const auto publish_start = BenchmarkStats::Clock::now();
+    //多路模式  output_frame交给合成器
     if(!mosaic_compositor_->publish(mosaic_stream_index_, output_frame))
         return false;
 
@@ -793,13 +753,7 @@ void StreamPipeline::recordVideoOutput(int64_t detection_pts)
     }
 }
 
-/**
- * @brief 根据首个实际视频帧一次性初始化独立 MPP Encoder 和 codec header。
- *
- * Camera FPS 来自 V4L2 配置，MP4/RTSP FPS 来自 FFmpeg stream；尺寸和 stride
- * 必须直接取 frame。sink 延迟到 ensureSinkConnected 打开，使 RTMP Server 暂时
- * 不在线时 Pipeline 仍可继续处理和重试。
- */
+/** @brief 按首帧的有效尺寸和实际行跨度初始化编码器。连接推流服务器时再发送编码参数。 */
 bool StreamPipeline::initializeOutput(const VideoFrame& frame)
 {
     const int output_fps = config_.input_type == "camera"
@@ -827,11 +781,8 @@ bool StreamPipeline::initializeOutput(const VideoFrame& frame)
 }
 
 /**
- * @brief 检查 RTMP 是否连通，断线时尝试重连。
- *
- * RTMP 失败后按一秒退避，期间 Video 线程继续取新帧但不排队输出。连接成功后
- * 请求 IDR；配合 encoder 的 EACH_IDR SPS/PPS，新会话可从关键帧建立解码状态。
- * 文件输出不可重连，open 失败由调用者判定为致命错误。
+ * @brief 推流失败后每秒重试一次，等待期间跳过当前帧。
+ * 恢复连接后请求关键帧，让播放器拿到 SPS/PPS 后能立即开始解码。
  */
 bool StreamPipeline::ensureSinkConnected()
 {
@@ -906,12 +857,7 @@ void StreamPipeline::markSinkDisconnected()
         std::chrono::milliseconds(kReconnectDelayMs);
 }
 
-/**
- * @brief 按输入名义 FPS 对实时 URL 输出做单调时钟节拍限制。
- *
- * 本地 MP4 demux 可远快于实时，如果不 pacing 会瞬间推完整段视频。sleep_until
- * 只在处理快于帧周期时等待；若处理已经落后则不额外睡眠，也不补发历史帧。
- */
+/** @brief 按输入帧率控制发送节奏，避免本地文件被一次推完。已经落后时不再等待。 */
 void StreamPipeline::paceRealtimeOutput()
 {
     const int source_fps = config_.input_type == "camera"
@@ -944,13 +890,8 @@ void StreamPipeline::paceRealtimeOutput()
 }
 
 /**
- * @brief 复制一份可用于当前视频帧的 latest Detection snapshot。
- *
- * @param frame 当前 Video 消费帧。
- * @param detection_pts 返回快照来源 PTS，供状态日志观察延迟。
- * @return 尺寸一致且快照不来自未来时的检测列表，否则返回空列表。
- *
- * 返回 vector 副本后立即释放 mutex，Overlay 绘制不会长时间阻塞 AI 发布。
+ * @brief 只使用与当前画面尺寸一致、时间戳不晚于当前帧的检测结果。
+ * 同时返回检测所用原图的时间戳，便于查看结果有多旧。
  */
 std::vector<Detection> StreamPipeline::latestDetectionsForFrame(
     const VideoFrame& frame,

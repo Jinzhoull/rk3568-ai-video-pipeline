@@ -11,7 +11,7 @@
 
 class MosaicCompositor;
 
-/** @brief 一条 Pipeline 结束后的功能、吞吐、队列和错误状态快照。 */
+/** @brief 记录每路的帧率、丢帧数和退出原因。 */
 struct PipelineStatus
 {
     std::string name;
@@ -31,28 +31,25 @@ struct PipelineStatus
 };
 
 /**
- * @brief 创建并管理多条 StreamPipeline，汇总它们的最终状态。
- *
- * 独立模式中每路拥有自己的输出；Mosaic 模式中各 Pipeline 仍独立完成输入、
- * 解码、AI 与 Overlay，再把 latest frame 发布给一个 MosaicCompositor。Manager
- * 只管理生命周期和线程，不复制 StreamPipeline 内部处理逻辑。
+ * @brief 每路视频独立采集、检测和画框。
+ * 独立输出时各自编码推流，多路输出模式下先拼图，再共用一个编码器。
  */
 class PipelineManager
 {
 public:
     /** @brief 校验 name/output 不重复后追加一条配置。 */
     bool addPipeline(const PipelineConfig& config);
-    /** @brief 保存 Mosaic 输出配置；是否启用由 config.enabled 决定。 */
+    /** @brief 保存多路输出模式的画布和推流配置。 */
     void setMosaicConfig(const MosaicConfig& config);
-    /** @brief 根据 Mosaic 开关选择运行模式，并等待全部工作线程结束。 */
+    /** @brief 按配置启动各路视频，等待全部线程结束。 */
     bool runAll();
 
 private:
     /** @brief 检查新配置是否与已有 stream name 或独立 output URL 冲突。 */
     bool hasDuplicate(const PipelineConfig& config) const;
-    /** @brief 统一启动并等待各路 worker；只有 Mosaic 模式传入合成器。 */
+    /** @brief 启动并等待各路工作线程。只有多路输出模式需要合成器。 */
     void runWorkers(MosaicCompositor* compositor);
-    /** @brief 汇总所有已退出的 worker，同时判断是否全部成功。 */
+    /** @brief 汇总各路运行结果，全部成功时返回 true。 */
     bool printSummary() const;
 
     std::vector<PipelineConfig> configs_;

@@ -2,8 +2,6 @@
  * FFmpeg 输出端：创建 FLV stream，写入 H.264 参数头并提交编码包。
  * 文件沿用编码时间基；RTMP 使用连接内的单调时钟毫秒时间戳。
  */
-// 核心实现模块：保留实时性、帧所有权与硬件资源约束。
-// 教学重点：RTMP Sink 用 FLV 封装 H.264，断线后重连并请求下一帧 IDR。
 #include "rtmp_sink.h"
 
 #include <stdio.h>

@@ -118,12 +118,9 @@ struct LatencyStats
 void printLatencyStats(const char* label, const LatencyStats& stats);
 
 /**
- * @brief 跨线程安全持有一帧 MPP 视频缓冲区的移动型对象。
- *
- * 构造时对 MppBuffer 增加引用，析构时调用 mpp_buffer_put() 释放该引用。
- * 对象只允许 move、不允许 copy，避免同一份“所有权令牌”被无意复制；但它所
- * 持有的 MPP 引用使生产者释放原始 MppFrame 后，Video/AI 消费线程仍能安全
- * 使用底层 DMA buffer。
+ * @brief 每个对象持有一份 MPP 缓冲区引用，析构时归还。
+ * 对象只能移动，不能复制。视频和 AI 线程各持有一份引用，
+ * 即使解码器已归还原帧，两个线程仍能安全读取图像。
  */
 class ManagedVideoFrame
 {

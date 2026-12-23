@@ -1,8 +1,6 @@
 /*
- * 多路入口：检查配置，启动各路工作线程，join 后汇总各路完成状态。
- * Mosaic 模式还启动合成线程，各路发布画面快照，由合成线程统一编码输出。
+ * 启动各路视频处理线程，等所有线程结束后汇总结果。
  */
-// 教学重点：Manager 负责多路生命周期；独立输出与 Mosaic 输出在此分流。
 #include "pipeline_manager.h"
 
 #include <exception>
@@ -53,14 +51,7 @@ void printWorkerStatus(const PipelineStatus& status)
 }
 }
 
-/**
- * @brief 验证并追加一条 Pipeline 配置。
- * @param config 来自 CLI 或 ConfigLoader 的完整配置。
- * @return 必需字段存在且 name/output 不重复时为 true。
- *
- * Manager 在任何线程启动前完成重复检查，避免两个 worker 争用同一个 RTMP
- * 发布路径；Mosaic 模式允许每路 output 为空，因为它们统一发布给 compositor。
- */
+/** @brief 启动前检查必填项和重复的名称、推流地址，防止两路视频抢占同一路径。 */
 bool PipelineManager::addPipeline(const PipelineConfig& config)
 {
     if(config.name.empty() || config.input_url.empty() || config.model_path.empty() ||
@@ -82,16 +73,13 @@ bool PipelineManager::addPipeline(const PipelineConfig& config)
     return true;
 }
 
-/** @brief 保存 ConfigLoader/调用方提供的 Mosaic 运行配置。 */
+/** @brief 保存多路输出模式的配置。 */
 void PipelineManager::setMosaicConfig(const MosaicConfig& config)
 {
     mosaic_config_ = config;
 }
 
-/**
- * @brief 根据 mosaic.enabled 选择唯一运行模式，并同步等待全部线程结束。
- * @return 所有输入 Pipeline 及可选 compositor 都成功时为 true。
- */
+/** @brief 选择独立输出或多路输出模式，并等待各路处理结束。 */
 bool PipelineManager::runAll()
 {
     if(configs_.empty())
@@ -101,12 +89,13 @@ bool PipelineManager::runAll()
     }
 
     statuses_.assign(configs_.size(), PipelineStatus{});
+    // 独立输出模式：每路 Pipeline 自行编码并写入各自 output_url。
     if(!mosaic_config_.enabled)
     {
         runWorkers(nullptr);
         return printSummary();
     }
-
+     // 多路输出模式只允许设置一个合成视频地址。
     for(const PipelineConfig& config : configs_)
     {
         if(!config.output_url.empty())
@@ -116,16 +105,18 @@ bool PipelineManager::runAll()
         }
     }
 
-    // 合成器必须覆盖全部输入线程的生命周期，最后一个发布者退出后才能停止。
+    // 初始化compositor
     MosaicCompositor compositor(mosaic_config_, configs_.size());
     if(!compositor.init())
         return false;
 
+    // 先启动合成线程，等各路输入结束后再停止合成。
     std::thread mosaic_worker(&MosaicCompositor::run, &compositor);
     runWorkers(&compositor);
     compositor.stop();
     mosaic_worker.join();
 
+    // 汇总
     const bool inputs_ok = printSummary();
     printf(
         "Mosaic summary: output_frames=%d output_fps=%.3f failed=%s\n",
@@ -136,10 +127,8 @@ bool PipelineManager::runAll()
 }
 
 /**
- * @brief 每路独立运行，异常只记入该路的状态。
- *
- * 启动前已经分配好所有状态槽。线程只写自己的下标，主线程在 join 后汇总。
- * 独立输出与 Mosaic 使用同一套启动流程，区别在于帧的输出目标。
+ * @brief 每个线程只写自己对应的状态，某一路失败不影响其他路。
+ * 所有线程退出后，主线程再统一读取结果。
  */
 void PipelineManager::runWorkers(MosaicCompositor* compositor)
 {
@@ -150,7 +139,8 @@ void PipelineManager::runWorkers(MosaicCompositor* compositor)
 
     for(size_t index = 0; index < configs_.size(); ++index)
     {
-        workers.emplace_back([this, index, compositor]()
+        // 每路独立线程
+        workers.emplace_back([this, index, compositor]() 
         {
             const PipelineConfig& config = configs_[index];
             PipelineStatus& status = statuses_[index];
@@ -177,7 +167,7 @@ void PipelineManager::runWorkers(MosaicCompositor* compositor)
     }
 
     for(std::thread& worker : workers)
-        worker.join();
+        worker.join(); //阻塞等待全部线程结束
 }
 
 /**

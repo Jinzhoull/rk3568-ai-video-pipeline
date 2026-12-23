@@ -2,7 +2,6 @@
  * MPP 编码端：配置 H.264、码率、帧率和 GOP，把 NV12 frame 编为 Annex-B packet。
  * 编码包复制到 EncodedPacket 后释放 MPP packet；本类同时提供 SPS/PPS 和请求 IDR 接口。
  */
-// 教学重点：MPP Encoder 将 NV12 编为 H.264；IDR 携带 SPS/PPS 便于新播放器恢复。
 #include "stream_encoder.h"
 
 #include <stdio.h>
@@ -241,7 +240,7 @@ bool StreamEncoder::matchesFrame(const VideoFrame& frame) const
 /**
  * @brief 把一帧 NV12 MppBuffer 提交给 MPP 并同步取出 H.264 packet。
  *
- * @param source_frame Overlay 副本、无检测透传帧或 Mosaic 画布。
+ * @param source_frame 画好框的副本、未画框的原帧或合成画面。
  * @param output_pts 输出视频时间基中的单调 PTS。
  * @param output_packet 返回拥有自己 std::vector 数据的 H.264 packet。
  * @return 得到非空编码数据时为 true。

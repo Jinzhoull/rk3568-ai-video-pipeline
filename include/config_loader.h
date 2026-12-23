@@ -1,5 +1,5 @@
 /*
- * 配置接口：把固定格式文本解析成 PipelineConfig 列表及 MosaicConfig。
+ * 把配置文件转换成各路视频参数和合成输出参数。
  */
 #ifndef CONFIG_LOADER_H
 #define CONFIG_LOADER_H
@@ -9,26 +9,14 @@
 
 #include "common.h"
 
-/** @brief CLI 和配置文件共用的非负十进制整数解析，拒绝溢出和尾随字符。 */
+/** @brief 把一个字符串解析成非负的 int 整数。 */
 bool parseNonNegativeInteger(const std::string& text, int& value);
 
-/**
- * @brief 把项目固定 YAML 子集加载成现有 PipelineConfig/MosaicConfig。
- *
- * 为避免在 Buildroot 板端增加 yaml-cpp 等动态依赖，解析器只支持本项目配置
- * schema，不声称兼容完整 YAML。所有字段在启动 PipelineManager 前完成校验，
- * 因而错误配置不会进入硬件初始化阶段。
- */
+/** @brief 只解析项目约定的 YAML 字段，配置有误时在启动前报告。 */
 class ConfigLoader
 {
 public:
-    /**
-     * @brief 读取并校验配置文件。
-     * @param path YAML 子集文件路径；相对路径按进程工作目录解释。
-     * @param configs 输出每路 Pipeline 配置。
-     * @param mosaic_config 输出可选 Mosaic 配置。
-     * @param error_message 失败时返回包含行号/字段的可读错误。
-     */
+    /** @brief 读取配置。失败时返回出错的行号或字段。 */
     static bool load(
         const std::string& path,
         std::vector<PipelineConfig>& configs,

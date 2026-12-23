@@ -111,7 +111,7 @@ public:
         queue_.clear();
     }
 
-    /** @brief 在锁保护下复制当前统计快照，避免读写数据竞争。 */
+    /** @brief 加锁读取丢帧数和队列深度。 */
     BoundedQueueStats stats() const
     {
         std::lock_guard<std::mutex> lock(mutex_);

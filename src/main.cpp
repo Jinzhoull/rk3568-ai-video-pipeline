@@ -2,7 +2,6 @@
  * 运行入口：解析位置参数、重复 --stream 参数或 --config 配置文件。
  * 解析后的 PipelineConfig 交给单路 Pipeline 或多路 Manager 执行。
  */
-// 教学重点：入口区分旧 CLI 与配置文件模式，并把配置交给 PipelineManager。
 #include <stdio.h>
 #include <string.h>
 #include <signal.h>
@@ -160,13 +159,7 @@ bool runMultipleStreams(int argc, char* argv[])
     return manager.runAll();
 }
 
-/**
- * @brief 加载配置文件并用现有 PipelineManager 启动单路/多路/Mosaic。
- * @param path 项目 YAML 子集配置路径。
- * @return 加载、重复检查和运行都成功时为 true。
- *
- * ConfigLoader 只负责数据转换；这里没有重新实现线程或 Pipeline 生命周期。
- */
+/** @brief 读取配置，由管理器启动各路视频并按需合成输出。 */
 bool runConfigFile(const char* path)
 {
     std::vector<PipelineConfig> configs;
@@ -214,9 +207,9 @@ int main(int argc, char* argv[])
         return 0;
     }
 
-    // FFmpeg 网络全局初始化必须覆盖 RTSP 输入和 RTMP 输出的整个生命周期。
+    // FFmpeg全局初始化必须覆盖 RTSP 输入和 RTMP 输出的整个生命周期。
     avformat_network_init();
-    signal(SIGPIPE, SIG_IGN);
+    signal(SIGPIPE, SIG_IGN);// 忽略 SIGPIPE，避免 RTMP 对端断开时杀死进程。
 
     bool success = false;
     // 三种模式互斥：--config、以 --stream 开头的多路 CLI、单路位置参数。

@@ -141,12 +141,7 @@ bool ManagedVideoFrame::valid() const
     return frame_.buffer != nullptr;
 }
 
-/**
- * @brief 释放当前唯一的所有权令牌并清零元数据。
- *
- * 多线程共享的是 MPP 内部引用计数；每个 ManagedVideoFrame 最终只 put 一次。
- * 清零还能防止移动后的析构、重复赋值造成 double put。
- */
+/** @brief 归还本对象持有的引用并清空帧信息，避免重复释放。 */
 void ManagedVideoFrame::release()
 {
     if(frame_.buffer)

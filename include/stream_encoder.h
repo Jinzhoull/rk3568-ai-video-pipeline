@@ -15,7 +15,7 @@
 /**
  * @brief 使用 Rockchip MPP 把 NV12 视频帧硬件编码为 H.264。
  *
- * 输入来自 Overlay 或 Mosaic 画布，输出 EncodedPacket 交给 RtmpSink。编码器按
+ * 输入可以是单路画面或合成画面，输出 EncodedPacket 交给 RtmpSink。编码器按
  * 实际输入 FPS 配置码率、GOP 和时间戳；IDR 是不依赖旧参考帧的关键帧，网络
  * 重连后主动请求 IDR，播放器才能从新连接处尽快恢复解码。SPS/PPS 则描述
  * H.264 序列参数和图像参数，作为 codec header 提供给封装器。

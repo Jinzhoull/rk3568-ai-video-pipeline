@@ -2,7 +2,6 @@
  * RKNN 推理端：加载模型与标签，提交 UINT8 NHWC 输入，取得浮点检测头。
  * 后处理解析三个原始头，筛选置信度，映射原图坐标并执行同类 NMS。
  */
-// 教学重点：RKNN 输入 RGB tensor，输出 YOLO head；后处理负责解码、NMS 和坐标映射。
 #include "rknn_detector.h"
 
 #include <algorithm>
@@ -209,19 +208,8 @@ bool RKNNDetector::loadModel(
 }
 
 /**
- * @brief 对一帧 RGB tensor 执行 RKNN 推理并返回原图坐标 Detection。
- *
- * 数据流：RGA RGB888 → rknn_inputs_set → rknn_run(NPU) →
- * rknn_outputs_get → YOLO postprocess → Detection snapshot。
- * outputs_get 使用 want_float=1，让 Runtime 把量化输出反量化为 float，后处理可
- * 对 FP16/INT8 对照模型共用同一套数学逻辑。Runtime 分配的 output buffer 必须
- * 在后处理完成后用 rknn_outputs_release 归还，不能跨下一次 inference 保存。
- *
- * @param input_data RGA 输出的 RGB888 buffer。
- * @param input_size 输入 buffer 可用字节数。
- * @param source_width/source_height 原视频有效尺寸。
- * @param detections 输出当前帧检测结果，进入函数时先清空。
- * @return RKNN 三阶段和 YOLO 后处理均成功时为 true。
+ * @brief 把 RGA 输出的 RGB 图像交给 RKNN 推理。
+ * 先将模型输出解码为检测结果，再归还运行库分配的输出缓冲区。
  */
 bool RKNNDetector::inference(
     const uint8_t* input_data,

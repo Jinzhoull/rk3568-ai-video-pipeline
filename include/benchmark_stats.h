@@ -1,6 +1,6 @@
 /*
- * 可选性能采样：预热之后只记录指定秒数窗口内的事件、数值和每秒桶。
- * 每个阶段使用同一进程时间原点；结束时 dump 输出可供脚本提取的统计行。
+ * 性能采样工具：用于在程序运行期间统计指定"预热 + 窗口期"内的事件频率和数值分布，
+ * 并在结束时输出可供外部脚本解析的统计行。
  */
 #ifndef BENCHMARK_STATS_H
 #define BENCHMARK_STATS_H
@@ -107,7 +107,7 @@ private:
         return value;
     }
     int seconds_;
-    int warmup_;
+    int warmup_; //预热秒数，避免启动阶段的异常值污染统计
     std::string name_;
     Clock::time_point origin_;
     std::mutex mutex_;

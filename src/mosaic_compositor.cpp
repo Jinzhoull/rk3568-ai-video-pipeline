@@ -1,8 +1,6 @@
 /*
- * 多路画面合成：每路维护两块快照 buffer，publish 写后槽并切换前槽。
- * 合成线程按固定节拍读取前槽、缩放到画布，再完成一次编码和推流。
+ * 多路输出模式下，每路只保存最新画面。合成线程定时拼图，再统一编码推流。
  */
-// 教学重点：每路只保留最新快照，动态布局由 RGA 合成到单 Encoder 输出。
 #include "mosaic_compositor.h"
 
 #include <algorithm>
@@ -20,7 +18,7 @@ namespace
 {
 const int kReconnectDelayMs = 1000;
 
-/** @brief 判断 Mosaic 输出是否为可在运行中自动重试的 RTMP URL。 */
+/** @brief 只有 RTMP 输出需要断线重连。 */
 bool isRetryableRtmpOutput(const std::string& output_url)
 {
     return output_url.compare(0, 7, "rtmp://") == 0;
@@ -29,12 +27,7 @@ bool isRetryableRtmpOutput(const std::string& output_url)
 
 struct MosaicCompositor::Snapshot
 {
-    /**
-     * @brief 构造一路尚无画面的双 buffer 快照。
-     *
-     * publish 写 back buffer 后切换 front_index；合成线程只读取 front buffer，
-     * 避免 RGA 正在复制新帧时读到半更新内容。实际互斥仍由 snapshot_mutex_ 保证。
-     */
+    /** @brief 每路使用两块缓冲区。新画面写完后再切换，合成线程就不会读到半帧。 */
     Snapshot()
         : group(nullptr),
           buffer_size(0),
@@ -62,11 +55,7 @@ struct MosaicCompositor::Snapshot
     uint64_t last_composed_generation = 0;
 };
 
-/**
- * @brief 保存 Mosaic 配置和输入路数，建立可安全析构的空资源状态。
- * @param config 共享输出、画布尺寸和 FPS。
- * @param stream_count 每路按配置顺序对应一个 snapshot。
- */
+/** @brief 保存画布配置和输入路数。 */
 MosaicCompositor::MosaicCompositor(
     const MosaicConfig& config,
     size_t stream_count)
@@ -86,12 +75,7 @@ MosaicCompositor::MosaicCompositor(
     canvas_buffers_[1] = nullptr;
 }
 
-/**
- * @brief 请求停止并释放 sink、双画布和每路 snapshot buffer。
- *
- * PipelineManager 会先 join run 线程再让本对象析构；这里的 stop 是额外防护，
- * 不负责 join 外部线程。
- */
+/** @brief 管理器等所有线程退出后，才释放画布和各路图像。 */
 MosaicCompositor::~MosaicCompositor()
 {
     stop();
@@ -102,13 +86,8 @@ MosaicCompositor::~MosaicCompositor()
 }
 
 /**
- * @brief 校验配置、创建每路 latest snapshot、计算布局并初始化单 Encoder。
- *
- * 数据流在此建立为：多路 StreamPipeline::publish → snapshots_ → run 定时合成 →
- * 一个 MPP StreamEncoder → 一个 RtmpSink。画布宽高要求偶数以满足 NV12 2x2
- * 色度采样。snapshot buffer 延迟到各路首帧才按真实 stride 分配。
- *
- * @return 全部静态资源和 H.264 SPS/PPS 准备完成时为 true。
+ * @brief 根据输入路数划分画布，初始化共用的编码器。
+ * 各路图像的行跨度要到首帧才能确定，因此缓冲区在首次收到画面时分配。
  */
 bool MosaicCompositor::init()
 {
@@ -164,13 +143,7 @@ bool MosaicCompositor::init()
     return true;
 }
 
-/**
- * @brief Mosaic 专用输出线程，以配置 FPS 周期性生成合成帧。
- *
- * 每个 tick 读取当时的 latest snapshots；输入未更新时可复用上一快照，输入快
- * 于输出时中间历史帧自然被覆盖，不形成队列。sleep_until 维持稳定节拍；若
- * 某轮处理超时，则把下次 tick 重置为当前时间，避免追赶并突发输出多帧。
- */
+/** @brief 按设定帧率合成画面。处理超时时从当前时刻重新计时，避免连续补帧。 */
 void MosaicCompositor::run()
 {
     if(!initialized_)
@@ -179,6 +152,7 @@ void MosaicCompositor::run()
         return;
     }
 
+    // 按输出帧率计算两帧之间的时间
     const std::chrono::microseconds interval(
         1000000LL / config_.fps);
     std::chrono::steady_clock::time_point next_tick =
@@ -186,20 +160,20 @@ void MosaicCompositor::run()
 
     while(!stop_requested_)
     {
-        if(!composeAndOutput())
+        if(!composeAndOutput())//合成+输出一帧
         {
             failed_ = true;
             break;
         }
 
-        next_tick += interval;
+        next_tick += interval;// 下一帧的计划输出时间
         const std::chrono::steady_clock::time_point now =
             std::chrono::steady_clock::now();
-        if(next_tick > now)
+        if(next_tick > now) //正常 等到目标时刻
         {
             std::this_thread::sleep_until(next_tick);
         }
-        else
+        else//超时，重置
         {
             next_tick = now;
         }
@@ -219,15 +193,8 @@ void MosaicCompositor::stop()
 }
 
 /**
- * @brief 将一路最新 Overlay 帧复制进其 snapshot 的 back buffer 并原子切换。
- *
- * @param stream_index PipelineManager 分配的稳定流索引。
- * @param overlay_frame StreamPipeline 已完成框/文字的 NV12 帧。
- * @return index、帧和 RGA copy 都有效时为 true。
- *
- * 不能只保存 overlay_frame 的裸 MppBuffer：它属于 Pipeline 的临时帧，下一次
- * 解码/Overlay 后可能被复用或释放。这里用 RGA imcopy 深拷贝到 compositor 自有
- * DMA buffer，因此 Pipeline 与合成线程的生命周期完全解耦。
+ * @brief 把画好检测框的帧复制到本路备用缓冲区。
+ * 原图可能在下一帧被复用，合成线程不能长期保存它的地址。
  */
 bool MosaicCompositor::publish(
     size_t stream_index,
@@ -249,7 +216,7 @@ bool MosaicCompositor::publish(
         return false;
 
     const int source_fd = mpp_buffer_get_fd(overlay_frame.buffer);
-    // 当前前槽供合成读取，这次把输入图像复制到另一个槽。
+    // 合成线程读取当前画面，新图像写到另一块缓冲区。
     const int target_index = 1 - snapshot.front_index;
     const int target_fd = mpp_buffer_get_fd(snapshot.buffers[target_index]);
     if(source_fd < 0 || target_fd < 0)
@@ -279,19 +246,14 @@ bool MosaicCompositor::publish(
         return false;
     }
 
-    // RGA 拷贝完成后，将新槽标为前槽，并增加这一路的画面代次。
+    // 复制完成后切换缓冲区，更新本路帧序号。
     snapshot.front_index = target_index;
     snapshot.valid = true;
     ++snapshot.generation;
     return true;
 }
 
-/**
- * @brief 把指定流的 latest snapshot 标为无效。
- *
- * RTSP reconnect 时旧快照属于断线前内容；立即失效后对应 tile 保持黑色，直到
- * 新连接发布新帧，避免用户误以为冻结画面仍是实时输入。
- */
+/** @brief 断线时清掉本路画面，收到新帧前对应区域保持黑色。 */
 void MosaicCompositor::invalidate(size_t stream_index)
 {
     if(stream_index >= snapshots_.size())
@@ -301,13 +263,13 @@ void MosaicCompositor::invalidate(size_t stream_index)
     snapshots_[stream_index]->valid = false;
 }
 
-/** @brief 返回成功写入 sink 的 Mosaic 帧数。 */
+/** @brief 返回成功写出的合成帧数。 */
 int MosaicCompositor::frameCount() const
 {
     return frame_count_;
 }
 
-/** @brief 根据首末成功输出的 steady_clock 时刻计算真实 Mosaic FPS。 */
+/** @brief 用首末帧的输出时间计算实际帧率。 */
 double MosaicCompositor::outputFps() const
 {
     if(frame_count_ < 2)
@@ -325,13 +287,8 @@ bool MosaicCompositor::failed() const
 }
 
 /**
- * @brief 为任意流数量计算接近正方形的动态网格。
- * @param stream_count 输入路数。
- * @param canvas_width/canvas_height NV12 画布有效尺寸。
- * @return 行列数及每路固定 index 的 tile；无效输入返回空布局。
- *
- * cols=ceil(sqrt(N))，rows=ceil(N/cols)。边界按比例而非简单整数 cell 大小计算，
- * 可吸收除法余数；坐标向下取偶数，最后一行/列再贴齐画布边缘。
+ * @brief 按输入路数划分接近正方形的网格。
+ * 按比例计算每条分界线，避免整除留下空隙。NV12 要求分界线对齐到偶数坐标。
  */
 MosaicLayout MosaicCompositor::calculateLayout(
     size_t stream_count,
@@ -376,12 +333,7 @@ MosaicLayout MosaicCompositor::calculateLayout(
     return layout;
 }
 
-/**
- * @brief 申请两张完整 NV12 Mosaic 画布。
- *
- * 双 buffer 使当前画布交给 MPP Encoder 时，下一 tick 可选择另一张画布重新合成。
- * 画布 stride 等于配置宽高，大小为 width*height*3/2；优先 DMA32，回退 ION。
- */
+/** @brief 两张 NV12 画布轮换使用，避免下一帧覆盖编码器正在读取的画面。 */
 bool MosaicCompositor::allocateCanvasBuffers()
 {
     releaseCanvasBuffers();
@@ -420,15 +372,7 @@ bool MosaicCompositor::allocateCanvasBuffers()
     return true;
 }
 
-/**
- * @brief 按某路实际 width/height/stride 申请或复用双 snapshot buffer。
- * @param snapshot 该 stream 独占的资源。
- * @param frame 当前发布帧，仅用于尺寸和 buffer 大小。
- * @return 两块 DMA buffer 就绪时为 true。
- *
- * 分辨率或 stride 变化时必须整体重建，否则 RGA 会按旧布局读写。新 buffer 初始
- * valid=false，只有 publish 完成一次 RGA copy 后才允许合成线程读取。
- */
+/** @brief 输入尺寸和行跨度都没变时，复用本路的两块图像缓冲区。 */
 bool MosaicCompositor::allocateSnapshotBuffers(
     Snapshot& snapshot,
     const VideoFrame& frame)
@@ -485,13 +429,8 @@ bool MosaicCompositor::allocateSnapshotBuffers(
 }
 
 /**
- * @brief 生成一个 Mosaic tick：清黑、合成快照、编码并写出。
- *
- * snapshot mutex 只覆盖读取 latest 像素与 RGA blit；网络连接、MPP 编码和 RTMP
- * 写入均在锁外，避免慢网络阻塞各 StreamPipeline 的 publish。RTMP 暂时断开时
- * 当前 tick 被丢弃而不是积压，下一 tick 使用更新后的 snapshots，保持低延迟。
- *
- * @return 不可恢复错误为 false；可重连 RTMP 暂不可用仍返回 true 维持线程。
+ * @brief 清空画布，拼接各路最新画面，再编码推流。
+ * 拼图完成后立即解锁，避免网络写入阻塞各路画面更新。
  */
 bool MosaicCompositor::composeAndOutput()
 {
@@ -512,7 +451,7 @@ bool MosaicCompositor::composeAndOutput()
     }
 
     {
-        // 每一帧先恢复黑色背景；无效 stream 或保持宽高比后的空余区域自然为黑边。
+        // 每一帧先清黑画布
         std::lock_guard<std::mutex> lock(snapshot_mutex_);
         clearCanvas(canvas);
 
@@ -521,9 +460,9 @@ bool MosaicCompositor::composeAndOutput()
             Snapshot& snapshot = *snapshots_[cell.stream_index];
             if(!snapshot.valid)
                 continue;
-            if(!blitSnapshot(snapshot, cell, canvas))
+            if(!blitSnapshot(snapshot, cell, canvas))//拼接画面
                 return false;
-            // 仅当前槽代次发生变化时累计一次 tile 更新；重复采样同一画面不累计。
+            // 同一帧可能被多次用于拼图，只统计一次更新。
             if(snapshot.generation != snapshot.last_composed_generation)
             {
                 benchmark_.add(("tile" + std::to_string(cell.stream_index) + "_updates").c_str());
@@ -538,13 +477,14 @@ bool MosaicCompositor::composeAndOutput()
 
     EncodedPacket packet;
     const auto encode_start = BenchmarkStats::Clock::now();
-    if(!encoder_.encode(canvas, frame_count_, packet))
+    if(!encoder_.encode(canvas, frame_count_, packet))  //编码拼接后的画面
         return false;
     benchmark_.latency("encode_ms", encode_start);
     benchmark_.add("encoded");
 
     active_canvas_index_ = canvas_index;
     const auto write_start = BenchmarkStats::Clock::now();
+    //推流发送
     if(!sink_.write(packet))
     {
         benchmark_.add("write_error");
@@ -570,12 +510,7 @@ bool MosaicCompositor::composeAndOutput()
     return true;
 }
 
-/**
- * @brief 确保 Mosaic sink 已连接，并按一秒退避处理 RTMP 失败。
- *
- * 首连/重连成功后请求 IDR。SPS/PPS 已由 EACH_IDR 模式附带，新播放器因此能从
- * 该点建立完整 H.264 解码状态。文件输出不可重试，失败直接报告给 run。
- */
+/** @brief 推流中断后每秒重试一次，连上后请求关键帧，方便播放器恢复解码。 */
 bool MosaicCompositor::ensureSinkConnected()
 {
     if(sink_.isOpen())
@@ -650,12 +585,8 @@ void MosaicCompositor::clearCanvas(VideoFrame& canvas)
 }
 
 /**
- * @brief 用 RGA 把一路 front snapshot 等比缩放并居中写入目标 tile。
- *
- * scale 取宽高约束较小值，确保图像完整放入 tile 而不裁剪；多余空间保留为
- * clearCanvas 的黑边。目标坐标和尺寸取偶数以满足 NV12 色度采样对齐。
- *
- * @return 空/过小 tile 视为无需绘制并返回 true；RGA 错误返回 false。
+ * @brief 拼接画面 用 RGA 等比缩放并居中显示。
+ * 未填满的区域保留黑边，宽高和坐标都对齐到偶数。
  */
 bool MosaicCompositor::blitSnapshot(
     const Snapshot& snapshot,
@@ -668,7 +599,7 @@ bool MosaicCompositor::blitSnapshot(
         return true;
     }
 
-    // min(width ratio, height ratio) 是 letterbox 式缩放，保持原始 aspect ratio。
+    // 计算 letterbox 缩放比例
     const double scale = std::min(
         static_cast<double>(cell.width) / snapshot.width,
         static_cast<double>(cell.height) / snapshot.height);
@@ -679,9 +610,11 @@ bool MosaicCompositor::blitSnapshot(
         cell.height,
         std::max(2, static_cast<int>(std::floor(snapshot.height * scale)))));
 
-    // 缩放后的尺寸已限制在 tile 内，居中后再对齐到 NV12 偶数坐标。
+    // 计算居中坐标（偶数对齐）
     const int target_x = evenFloor(cell.x + (cell.width - target_width) / 2);
     const int target_y = evenFloor(cell.y + (cell.height - target_height) / 2);
+
+    //获取 DMA buffer 并包装为 RGA 描述符
     const int source_fd = mpp_buffer_get_fd(snapshot.buffers[snapshot.front_index]);
     const int canvas_fd = mpp_buffer_get_fd(canvas.buffer);
     if(source_fd < 0 || canvas_fd < 0)
@@ -709,6 +642,7 @@ bool MosaicCompositor::blitSnapshot(
     im_rect destination_rect = {
         target_x, target_y, target_width, target_height};
     im_rect pattern_rect = {};
+    //缩放 + 定位到画布指定坐标 
     const IM_STATUS status = improcess(
         source,
         destination,
@@ -729,7 +663,7 @@ bool MosaicCompositor::blitSnapshot(
     return true;
 }
 
-/** @brief 对 Mosaic CPU 写入使用的 dma-buf 执行 cache 同步，并只报告一次错误。 */
+/** @brief CPU 写画布前后同步缓存，同一类错误只提示一次。 */
 void MosaicCompositor::syncBuffer(MppBuffer buffer, uint64_t flags) const
 {
     const int fd = buffer ? mpp_buffer_get_fd(buffer) : -1;
@@ -764,10 +698,7 @@ void MosaicCompositor::releaseCanvasBuffers()
     canvas_group_ = nullptr;
 }
 
-/**
- * @brief 释放一路双 snapshot buffer/group，并清空全部布局和有效状态。
- * @param snapshot 要回收的 stream 快照。
- */
+/** @brief 释放本路的两块图像缓冲区，清空尺寸和显示状态。 */
 void MosaicCompositor::releaseSnapshotBuffers(Snapshot& snapshot)
 {
     for(size_t index = 0; index < 2; ++index)

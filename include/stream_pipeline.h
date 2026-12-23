@@ -1,5 +1,5 @@
 /*
- * 单路控制接口：持有输入、解码、AI、Overlay 和输出模块及两条帧队列。
+ * 每个实例处理一路视频，负责取帧、检测和输出。
  */
 #ifndef STREAM_PIPELINE_H
 #define STREAM_PIPELINE_H
@@ -25,30 +25,27 @@
 class MosaicCompositor;
 
 /**
- * @brief 一路视频从输入到 AI Overlay、编码和输出的完整运行单元。
- *
- * MP4/RTSP 通过 FFmpeg+MPP 得到 NV12，Camera 直接产生 NV12；两种来源从
- * ManagedVideoFrame 开始汇合。解码/采集线程把同一底层 buffer 的两个引用分别
- * 送入 Video Queue 与容量固定为 1 的 AI Queue。视频线程维持输入帧率，AI 线程
- * 以自身速度更新 latest Detection snapshot，因此慢推理不会阻塞编码推流。
+ * @brief 视频和 AI 分开处理，共用同一帧图像。
+ * 视频线程按输入节奏输出，使用最近一次检测结果。
+ * AI 队列只留一帧，推理忙时，新帧会替换还在等待的旧帧。
  */
 class StreamPipeline
 {
 public:
-    /** @brief 每个 worker 创建一个独立实例，运行一次并等待本路结束。 */
+    /** @brief 启动本路处理，等取帧和推理线程结束后返回。 */
     bool run(
         const PipelineConfig& config,
         MosaicCompositor* mosaic_compositor = nullptr,
         size_t mosaic_stream_index = 0);
-    /** @brief 返回成功编码/发布的视频帧数。 */
+    /** @brief 返回已输出或已交给合成线程的帧数。 */
     int frameCount() const;
     /** @brief 返回解码器或摄像头产生的帧数。 */
     int decodedFrameCount() const;
     /** @brief 返回完成 RKNN 推理的帧数。 */
     int inferenceFrameCount() const;
-    /** @brief 返回 Video Queue 因 drop-oldest 丢弃的帧数。 */
+    /** @brief 返回视频队列满时丢弃的旧帧数。 */
     size_t droppedFrameCount() const;
-    /** @brief 返回 Video Queue 历史最大深度。 */
+    /** @brief 返回视频队列中同时等待的最大帧数。 */
     size_t maximumQueueDepth() const;
     /** @brief 返回 AI Queue 被新帧覆盖的旧帧数。 */
     size_t inferenceDroppedFrameCount() const;
@@ -56,19 +53,17 @@ public:
     size_t inferenceMaximumQueueDepth() const;
     /** @brief 返回 RGA 直接读取 MPP DMA buffer 的帧数。 */
     size_t directRgaFrameCount() const;
-    /** @brief 返回 RGA fallback copy 的帧数。 */
+    /** @brief 返回 RGA 无法直接读取、需要先复制的帧数。 */
     size_t copiedRgaFrameCount() const;
-    /** @brief 返回真实视频输出 FPS，而非配置中伪造的名义值。 */
+    /** @brief 返回实际视频输出帧率。 */
     double videoOutputFps() const;
-    /** @brief 返回真实 AI 完成 FPS。 */
+    /** @brief 返回每秒完成的推理次数。 */
     double inferenceFps() const;
 
 private:
     /**
-     * @brief AI 线程发布、Video 线程读取的最新检测快照。
-     *
-     * snapshot 只保留最新结果，不建立历史队列。mutex 保证 vector 和元数据原子
-     * 更新；PTS 与帧尺寸用于拒绝网络重连前或其他分辨率的过期检测结果。
+     * @brief 保存本路最近一次检测结果。
+     * 检测框、原图尺寸和时间戳一起读写，避免把不同帧的数据混在一起。
      */
     struct DetectionSnapshot
     {
@@ -79,39 +74,39 @@ private:
         bool valid = false;
     };
 
-    /** @brief 生产线程：从 Camera 或 FFmpeg+MPP 连续取得 NV12 帧并送入双队列。 */
+    /** @brief 把采集或解码得到的 NV12 帧送入视频队列和 AI 队列。 */
     void decodeLoop();
-    /** @brief AI 消费线程：RGA 前处理、RKNN 推理并更新 Detection snapshot。 */
+    /** @brief 用 RGA 预处理图像，再用 RKNN 推理并更新检测结果。 */
     void inferenceLoop();
-    /** @brief 从 MPP 排出可用帧并各自创建 Video/AI 的 ManagedVideoFrame 引用。 */
+    /** @brief 取出已解码的帧，为两个队列分别保留一份缓冲区引用。 */
     bool queueDecodedFrames(int timeout_ms);
-    /** @brief 从 V4L2 取一帧并送入 Video/AI 队列。 */
+    /** @brief 从摄像头取一帧，交给视频线程和 AI 线程。 */
     bool queueCameraFrame(int timeout_ms);
-    /** @brief RTSP 断线后按退避策略重开 FFmpeg source 并重建 MPP decoder。 */
+    /** @brief 定时重试 RTSP 连接，连上后重建解码器。 */
     bool reconnectRtspInput();
-    /** @brief 进入重连屏障，等待当前帧消费者退出并清理旧代数据。 */
+    /** @brief 暂停取用新帧，等正在处理的旧帧释放后清空检测结果。 */
     void beginInputReconnect();
-    /** @brief 退出重连屏障，允许消费者处理新帧。 */
+    /** @brief 允许视频和 AI 线程继续处理新帧。 */
     void endInputReconnect();
-    /** @brief 消费帧前进入 generation 屏障，避免 decoder reset 与读取并发。 */
+    /** @brief 登记正在使用帧的线程，重连期间拒绝处理旧帧。 */
     bool beginFrameConsumer();
-    /** @brief 消费结束后递减活动计数并通知重连线程。 */
+    /** @brief 最后一个线程用完帧后，通知重连线程可以重建解码器。 */
     void endFrameConsumer();
-    /** @brief 获取当前 Detection snapshot、Overlay，然后编码或发布给 Mosaic。 */
+    /** @brief 画好检测框后，直接编码或交给合成线程。 */
     bool processVideoFrame(const VideoFrame& frame);
-    /** @brief 独立输出路径：重连、编码并写入 sink，成功写入后才计帧。 */
+    /** @brief 连接输出端、编码并写出，写入成功才计帧。 */
     bool encodeAndWrite(const VideoFrame& frame, int64_t detection_pts);
-    /** @brief 统计成功发布的快照或成功写出的编码帧。 */
+    /** @brief 统计本路实际输出或提交给合成线程的帧数和帧率。 */
     void recordVideoOutput(int64_t detection_pts);
-    /** @brief 根据首个实际帧尺寸/FPS 初始化 encoder 和 header。 */
+    /** @brief 按首帧尺寸和输入帧率初始化编码器，读取 SPS/PPS。 */
     bool initializeOutput(const VideoFrame& frame);
-    /** @brief 确保独立 RTMP sink 可写；失败时按时间退避重连。 */
+    /** @brief 检查推流连接，断开后按间隔重试。 */
     bool ensureSinkConnected();
-    /** @brief 标记 RTMP 断线、关闭旧 context 并安排重试。 */
+    /** @brief 关闭失效的推流连接，设置下次重试时间。 */
     void markSinkDisconnected();
     /** @brief 按真实输入 FPS 节拍输出，防止文件输入被瞬间推完。 */
     void paceRealtimeOutput();
-    /** @brief 在线程锁保护下复制与当前 frame 尺寸/时序相容的最新检测。 */
+    /** @brief 取出与当前帧尺寸和时间戳匹配的检测结果。 */
     std::vector<Detection> latestDetectionsForFrame(
         const VideoFrame& frame,
         int64_t& detection_pts) const;

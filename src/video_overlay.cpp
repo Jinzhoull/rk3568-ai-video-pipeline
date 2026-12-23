@@ -2,7 +2,6 @@
  * 在 NV12 图像上画检测矩形、标签和置信度，像素地址按 stride 计算。
  * 无检测时返回原帧视图；有检测时复制到本对象的独立输出 buffer 后绘制。
  */
-// 教学重点：Overlay 复制到独立 DMA buffer，不能修改 H.264 decoder reference frame。
 #include "video_overlay.h"
 
 #include <algorithm>
@@ -40,17 +39,8 @@ VideoOverlay::~VideoOverlay()
 }
 
 /**
- * @brief 把检测框、类别名称和置信度绘制到一份独立 NV12 帧副本。
- *
- * 输入来自 Video Queue，并可能仍是 MPP 的 H.264 reference frame：后续 P/B 帧
- * 会用它做运动补偿。若原地修改，框会进入解码参考链并形成历史框重影。因此有
- * Detection 时先复制完整 stride buffer，再只修改副本；没有 Detection 时直接
- * 透传只读帧，避免无意义拷贝。输出交给 StreamEncoder 或 MosaicCompositor。
- *
- * @param frame 当前只读 NV12 视频帧。
- * @param detections 已通过尺寸/PTS 校验的 Detection snapshot。
- * @param output_frame 返回透传帧或独立 Overlay 帧视图。
- * @return frame/buffer 合法且绘制完成时为 true。
+ * @brief 有检测框时先复制图像，再在副本上绘制。没有检测框时直接传递原帧。
+ * 解码器可能还要用原帧预测后续画面，直接改写会让旧框残留到后面的帧。
  */
 bool VideoOverlay::draw(
     const VideoFrame& frame,
